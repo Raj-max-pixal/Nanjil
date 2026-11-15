@@ -1,0 +1,31 @@
+services:
+  api:
+    build: ./backend
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://namma:namma@db:5432/namma_kumari
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: namma_kumari
+      POSTGRES_USER: namma
+      POSTGRES_PASSWORD: namma
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docs/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U namma -d namma_kumari"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes: ["redis_data:/data"]
+volumes:
+  postgres_data:
+  redis_data:

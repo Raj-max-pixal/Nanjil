@@ -1,0 +1,89 @@
+services:
+  - type: web
+    runtime: static
+    name: namma-kumari-web
+    buildCommand: >-
+      git clone https://github.com/flutter/flutter.git --branch stable --depth 1 /tmp/flutter
+      && /tmp/flutter/bin/flutter pub get
+      && /tmp/flutter/bin/flutter build web --release --no-tree-shake-icons --no-wasm-dry-run
+      --dart-define=API_BASE_URL=https://api.nanjil.earth/api/v1
+    staticPublishPath: ./build/web
+    rootDir: mobile
+    autoDeployTrigger: commit
+    domains:
+      - nanjil.earth
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=(self)
+
+  - type: web
+    runtime: python
+    name: namma-kumari-api
+    rootDir: backend
+    region: singapore
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    domains:
+      - api.nanjil.earth
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: namma-kumari-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MEDIA_UPLOAD_SECRET
+        generateValue: true
+      - key: AUTO_CREATE_DB
+        value: "true"
+      - key: SEED_DEMO_DATA
+        value: "true"
+      - key: PYTHON_VERSION
+        value: 3.13.9
+
+  - type: web
+    runtime: static
+    name: namma-kumari-admin
+    rootDir: admin
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    autoDeployTrigger: commit
+    domains:
+      - admin.nanjil.earth
+    envVars:
+      - key: VITE_API_URL
+        value: https://api.nanjil.earth/api/v1
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+
+databases:
+  - name: namma-kumari-db
+    databaseName: namma_kumari
+    user: namma_kumari
+    region: singapore
+    plan: free
+    postgresMajorVersion: "16"
+    ipAllowList: []

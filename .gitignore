@@ -1,0 +1,17 @@
+.venv/
+.tooling/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+node_modules/
+dist/
+*.tsbuildinfo
+.dart_tool/
+.flutter-plugins*
+build/
+.idea/
+.vscode/
+*.sqlite3
+*.db
+backend/media_uploads/

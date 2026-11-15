@@ -1,0 +1,297 @@
+from contextlib import asynccontextmanager
+from typing import Annotated
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi.responses import FileResponse
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
+from .schemas import BookingCreate, BookingUpdate, CommentCreate, CommentResponse, Complaint, ComplaintCreate, ComplaintStatusUpdate, EngagementResponse, FmStation, FollowResponse, JobListing, LocalEvent, LocalNews, LoginRequest, MediaAttachment, MediaUploadIntent, MediaUploadRequest, Metrics, Place, PlaceReview, PlaceReviewCreate, Post, PostCreate, Provider, RefreshRequest, RegisterRequest, RentalListing, ServiceBooking, ThreadCreate, ThreadPost, TokenPair, UserPublic
+from .security import authenticate, get_current_user, get_optional_user, issue_tokens, public_user, register, require_permission, rotate_refresh
+from .db import get_session, initialize_database
+from .repositories import CommunityRepository, ComplaintRepository, ContentRepository, PlaceRepository, ServiceRepository
+from .media_service import create_intent, finalize_upload, media_path
+from .models import MediaRecord
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    initialize_database()
+    yield
+
+app = FastAPI(title="Namma Kumari API", version="0.2.0", description="Community, civic and local services platform for Kanyakumari.", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "https://nanjil.earth",
+        "https://www.nanjil.earth",
+        "https://admin.nanjil.earth",
+    ],
+    allow_origin_regex=r"^http://(localhost|127\.0\.0\.1):\d+$",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.post("/api/v1/auth/register", response_model=TokenPair, status_code=status.HTTP_201_CREATED)
+def register_user(payload: RegisterRequest, session: Annotated[Session, Depends(get_session)]) -> TokenPair:
+    user = register(session, payload.username, payload.full_name, payload.password, payload.locality)
+    access, refresh, expires_in = issue_tokens(session, user)
+    return TokenPair(access_token=access, refresh_token=refresh, expires_in=expires_in, user=public_user(user))
+
+
+@app.post("/api/v1/auth/login", response_model=TokenPair)
+def login(payload: LoginRequest, session: Annotated[Session, Depends(get_session)]) -> TokenPair:
+    user = authenticate(session, payload.username, payload.password)
+    if not user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "invalid_credentials", "message": "Username or password is incorrect."})
+    access, refresh, expires_in = issue_tokens(session, user)
+    return TokenPair(access_token=access, refresh_token=refresh, expires_in=expires_in, user=public_user(user))
+
+
+@app.post("/api/v1/auth/refresh", response_model=TokenPair)
+def refresh(payload: RefreshRequest, session: Annotated[Session, Depends(get_session)]) -> TokenPair:
+    user, access, refresh_token, expires_in = rotate_refresh(session, payload.refresh_token)
+    return TokenPair(access_token=access, refresh_token=refresh_token, expires_in=expires_in, user=public_user(user))
+
+
+@app.get("/api/v1/users/me", response_model=UserPublic)
+def me(user: Annotated[dict, Depends(get_current_user)]) -> UserPublic:
+    return public_user(user)
+
+
+@app.get("/api/v1/feed", response_model=list[Post])
+def get_feed(session: Annotated[Session, Depends(get_session)], viewer: Annotated[dict | None, Depends(get_optional_user)], tab: str = "for_you", limit: int = Query(20, ge=1, le=100)) -> list[Post]:
+    return CommunityRepository(session).list_posts(tab, limit, viewer["id"] if viewer else None)
+
+
+@app.post("/api/v1/posts", response_model=Post, status_code=status.HTTP_201_CREATED)
+def create_post(payload: PostCreate, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> Post:
+    try:
+        return CommunityRepository(session).create_post(user["id"], payload)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "media_not_attachable", "message": "One or more attachments are unavailable or do not belong to this post."}) from None
+
+
+@app.post("/api/v1/media/intents", response_model=MediaUploadIntent, status_code=status.HTTP_201_CREATED)
+def prepare_media_upload(payload: MediaUploadRequest, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> MediaUploadIntent:
+    try:
+        return create_intent(session, user["id"], payload)
+    except ValueError as error:
+        message = "This file type is not supported." if str(error) == "unsupported_media_type" else "This file is larger than the allowed upload limit."
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail={"code": str(error), "message": message}) from None
+
+
+@app.put("/api/v1/media/{media_id}/content", response_model=MediaAttachment)
+async def upload_media_content(media_id: str, token: str, request: Request, session: Annotated[Session, Depends(get_session)]) -> MediaAttachment:
+    data = bytearray()
+    async for chunk in request.stream():
+        data.extend(chunk)
+        if len(data) > 50 * 1024 * 1024:
+            raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail={"code": "media_too_large", "message": "The upload exceeds the 50 MB limit."})
+    try:
+        record = finalize_upload(session, media_id, token, bytes(data))
+    except KeyError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "media_not_found", "message": "Upload was not found."}) from None
+    except ValueError as error:
+        code = str(error)
+        status_code = status.HTTP_401_UNAUTHORIZED if "token" in code else status.HTTP_422_UNPROCESSABLE_ENTITY
+        raise HTTPException(status_code=status_code, detail={"code": code, "message": "The attachment failed security validation."}) from None
+    return MediaAttachment(id=record.id, content_type=record.content_type, size_bytes=record.size_bytes or 0, status=record.status, url=f"/api/v1/media/{record.id}")
+
+
+@app.get("/api/v1/media/{media_id}")
+def get_media(media_id: str, session: Annotated[Session, Depends(get_session)]):
+    record = session.get(MediaRecord, media_id)
+    if not record:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "media_not_found", "message": "Attachment was not found."})
+    try:
+        path = media_path(record)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "media_unavailable", "message": "Attachment is not available."}) from None
+    return FileResponse(path, media_type=record.content_type, filename=record.original_name)
+
+
+@app.get("/api/v1/posts/{post_id}/comments", response_model=list[CommentResponse])
+def list_post_comments(post_id: str, session: Annotated[Session, Depends(get_session)]) -> list[CommentResponse]:
+    return CommunityRepository(session).list_comments(post_id)
+
+
+@app.post("/api/v1/posts/{post_id}/comments", response_model=CommentResponse, status_code=status.HTTP_201_CREATED)
+def add_post_comment(post_id: str, payload: CommentCreate, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> CommentResponse:
+    try:
+        return CommunityRepository(session).add_comment(post_id, user["id"], payload)
+    except KeyError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "post_or_parent_not_found", "message": "Post or parent comment was not found."}) from None
+
+
+@app.post("/api/v1/posts/{post_id}/like", response_model=EngagementResponse)
+def toggle_post_like(post_id: str, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> EngagementResponse:
+    try:
+        return CommunityRepository(session).toggle_like(post_id, user["id"])
+    except KeyError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "post_not_found", "message": "Post was not found."}) from None
+
+
+@app.post("/api/v1/posts/{post_id}/save", response_model=EngagementResponse)
+def toggle_post_save(post_id: str, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> EngagementResponse:
+    try:
+        return CommunityRepository(session).toggle_save(post_id, user["id"])
+    except KeyError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "post_not_found", "message": "Post was not found."}) from None
+
+
+@app.post("/api/v1/users/{user_id}/follow", response_model=FollowResponse)
+def toggle_user_follow(user_id: str, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> FollowResponse:
+    try:
+        return CommunityRepository(session).toggle_follow(user["id"], user_id)
+    except KeyError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "user_not_found", "message": "User was not found."}) from None
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "cannot_follow_self", "message": "You cannot follow your own account."}) from None
+
+
+@app.get("/api/v1/complaints", response_model=list[Complaint])
+def list_complaints(session: Annotated[Session, Depends(get_session)], status_filter: str | None = None) -> list[Complaint]:
+    return ComplaintRepository(session).list(status_filter)
+
+
+@app.post("/api/v1/complaints", response_model=Complaint, status_code=status.HTTP_201_CREATED)
+def submit_complaint(payload: ComplaintCreate, user: Annotated[dict, Depends(require_permission("complaint:create"))], session: Annotated[Session, Depends(get_session)]) -> Complaint:
+    try:
+        return ComplaintRepository(session).create(payload, user["id"])
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "media_not_attachable", "message": "One or more report attachments are unavailable."}) from None
+
+
+@app.get("/api/v1/complaints/{complaint_id}", response_model=Complaint)
+def get_complaint(complaint_id: str, session: Annotated[Session, Depends(get_session)]) -> Complaint:
+    complaint = ComplaintRepository(session).get(complaint_id)
+    if not complaint:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "complaint_not_found", "message": "Complaint was not found."})
+    return complaint
+
+
+@app.patch("/api/v1/complaints/{complaint_id}/status", response_model=Complaint)
+def change_complaint_status(complaint_id: str, payload: ComplaintStatusUpdate, user: Annotated[dict, Depends(require_permission("complaint:manage"))], session: Annotated[Session, Depends(get_session)]) -> Complaint:
+    try:
+        return ComplaintRepository(session).update_status(complaint_id, payload.status, user["id"], payload.department, payload.public_note)
+    except KeyError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "complaint_not_found", "message": "Complaint was not found."}) from None
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "invalid_status_transition", "message": "That complaint status change is not allowed."}) from None
+
+
+@app.get("/api/v1/services/providers", response_model=list[Provider])
+def list_providers(session: Annotated[Session, Depends(get_session)], category: str | None = None, locality: str | None = None) -> list[Provider]:
+    return ServiceRepository(session).list_providers(category, locality)
+
+
+@app.post("/api/v1/bookings", response_model=ServiceBooking, status_code=status.HTTP_201_CREATED)
+def create_booking(payload: BookingCreate, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> ServiceBooking:
+    try:
+        return ServiceRepository(session).create_booking(user["id"], payload)
+    except KeyError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "provider_not_found", "message": "Service provider was not found."}) from None
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "provider_unavailable", "message": "This provider is not accepting bookings right now."}) from None
+
+
+@app.get("/api/v1/bookings", response_model=list[ServiceBooking])
+def list_bookings(user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> list[ServiceBooking]:
+    return ServiceRepository(session).list_bookings(user["id"], user.get("roles", []))
+
+
+@app.patch("/api/v1/bookings/{booking_id}", response_model=ServiceBooking)
+def update_booking(booking_id: str, payload: BookingUpdate, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> ServiceBooking:
+    try:
+        return ServiceRepository(session).update_booking(booking_id, user["id"], user.get("roles", []), payload)
+    except KeyError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "booking_not_found", "message": "Booking was not found."}) from None
+    except PermissionError:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": "booking_forbidden", "message": "You cannot make that booking change."}) from None
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "invalid_booking_transition", "message": "That booking status change is not allowed."}) from None
+
+
+@app.get("/api/v1/places", response_model=list[Place])
+def list_places(session: Annotated[Session, Depends(get_session)], category: str | None = None) -> list[Place]:
+    return PlaceRepository(session).list(category)
+
+
+@app.get("/api/v1/places/{place_id}", response_model=Place)
+def get_place(place_id: str, session: Annotated[Session, Depends(get_session)]) -> Place:
+    try:
+        return PlaceRepository(session).get(place_id)
+    except KeyError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "place_not_found", "message": "Place was not found."}) from None
+
+
+@app.get("/api/v1/places/{place_id}/posts", response_model=list[Post])
+def list_place_posts(place_id: str, session: Annotated[Session, Depends(get_session)]) -> list[Post]:
+    try:
+        place = PlaceRepository(session).get_record(place_id)
+    except KeyError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "place_not_found", "message": "Place was not found."}) from None
+    return CommunityRepository(session).list_place_posts(place)
+
+
+@app.get("/api/v1/places/{place_id}/reviews", response_model=list[PlaceReview])
+def list_place_reviews(place_id: str, session: Annotated[Session, Depends(get_session)]) -> list[PlaceReview]:
+    try:
+        return PlaceRepository(session).list_reviews(place_id)
+    except KeyError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "place_not_found", "message": "Place was not found."}) from None
+
+
+@app.post("/api/v1/places/{place_id}/reviews", response_model=PlaceReview, status_code=status.HTTP_201_CREATED)
+def create_place_review(place_id: str, payload: PlaceReviewCreate, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> PlaceReview:
+    try:
+        return PlaceRepository(session).add_review(place_id, user["id"], payload)
+    except KeyError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "place_not_found", "message": "Place was not found."}) from None
+
+
+@app.get("/api/v1/threads", response_model=list[ThreadPost])
+def list_threads(session: Annotated[Session, Depends(get_session)], limit: int = Query(50, ge=1, le=100)) -> list[ThreadPost]:
+    return ContentRepository(session).list_threads(limit)
+
+
+@app.post("/api/v1/threads", response_model=ThreadPost, status_code=status.HTTP_201_CREATED)
+def create_thread(payload: ThreadCreate, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> ThreadPost:
+    return ContentRepository(session).create_thread(user["id"], payload)
+
+
+@app.get("/api/v1/work", response_model=list[JobListing])
+def list_work(session: Annotated[Session, Depends(get_session)], locality: str | None = "Nagercoil") -> list[JobListing]:
+    return ContentRepository(session).list_jobs(locality)
+
+
+@app.get("/api/v1/rentals", response_model=list[RentalListing])
+def list_rentals(session: Annotated[Session, Depends(get_session)], rental_type: str | None = None) -> list[RentalListing]:
+    return ContentRepository(session).list_rentals(rental_type)
+
+
+@app.get("/api/v1/events", response_model=list[LocalEvent])
+def list_events(session: Annotated[Session, Depends(get_session)]) -> list[LocalEvent]:
+    return ContentRepository(session).list_events()
+
+
+@app.get("/api/v1/news", response_model=list[LocalNews])
+def list_news(session: Annotated[Session, Depends(get_session)], limit: int = Query(30, ge=1, le=100)) -> list[LocalNews]:
+    return ContentRepository(session).list_news(limit)
+
+
+@app.get("/api/v1/fm/stations", response_model=list[FmStation])
+def list_fm_stations(session: Annotated[Session, Depends(get_session)]) -> list[FmStation]:
+    return ContentRepository(session).list_fm_stations()
+
+
+@app.get("/api/v1/admin/metrics", response_model=Metrics)
+def admin_metrics(_: Annotated[dict, Depends(require_permission("complaint:manage"))]) -> Metrics:
+    return Metrics(active_users=2847, open_complaints=146, resolution_rate=72.4, pending_verifications=38, service_bookings=214, median_response_hours=5.8)

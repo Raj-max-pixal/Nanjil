@@ -1,0 +1,388 @@
+from datetime import UTC, datetime
+
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    JSON,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from .db import Base
+
+
+def utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+class UserRecord(Base):
+    __tablename__ = "users_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    username: Mapped[str] = mapped_column(String(30), unique=True, index=True)
+    full_name: Mapped[str] = mapped_column(String(100))
+    password_hash: Mapped[str] = mapped_column(String(255))
+    roles: Mapped[list[str]] = mapped_column(JSON, default=lambda: ["citizen"])
+    badge: Mapped[str] = mapped_column(String(32), default="citizen")
+    locality: Mapped[str] = mapped_column(String(100), index=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+
+
+class RefreshSessionRecord(Base):
+    __tablename__ = "refresh_sessions_app"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users_app.id", ondelete="CASCADE"), index=True
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+
+
+class PostRecord(Base):
+    __tablename__ = "posts_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    author_id: Mapped[str] = mapped_column(
+        ForeignKey("users_app.id", ondelete="CASCADE"), index=True
+    )
+    category: Mapped[str] = mapped_column(String(80), index=True)
+    body: Mapped[str] = mapped_column(Text)
+    location: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    official_source: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    place_id: Mapped[str | None] = mapped_column(
+        ForeignKey("places_app.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, index=True
+    )
+
+
+class CommentRecord(Base):
+    __tablename__ = "comments_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    post_id: Mapped[str] = mapped_column(
+        ForeignKey("posts_app.id", ondelete="CASCADE"), index=True
+    )
+    author_id: Mapped[str] = mapped_column(
+        ForeignKey("users_app.id", ondelete="CASCADE"), index=True
+    )
+    parent_id: Mapped[str | None] = mapped_column(
+        ForeignKey("comments_app.id", ondelete="CASCADE"), nullable=True
+    )
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+
+
+class LikeRecord(Base):
+    __tablename__ = "likes_app"
+
+    post_id: Mapped[str] = mapped_column(
+        ForeignKey("posts_app.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+
+
+class SavedPostRecord(Base):
+    __tablename__ = "saved_posts_app"
+
+    post_id: Mapped[str] = mapped_column(
+        ForeignKey("posts_app.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+
+
+class MediaRecord(Base):
+    __tablename__ = "media_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    owner_id: Mapped[str] = mapped_column(
+        ForeignKey("users_app.id", ondelete="CASCADE"), index=True
+    )
+    purpose: Mapped[str] = mapped_column(String(24), index=True)
+    original_name: Mapped[str] = mapped_column(String(180))
+    content_type: Mapped[str] = mapped_column(String(80))
+    declared_size_bytes: Mapped[int] = mapped_column(Integer)
+    size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sha256: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    status: Mapped[str] = mapped_column(String(24), default="pending", index=True)
+    storage_key: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    post_id: Mapped[str | None] = mapped_column(
+        ForeignKey("posts_app.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    complaint_id: Mapped[str | None] = mapped_column(
+        ForeignKey("complaints_app.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, index=True
+    )
+
+
+class FollowRecord(Base):
+    __tablename__ = "follows_app"
+
+    follower_id: Mapped[str] = mapped_column(
+        ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True
+    )
+    followed_id: Mapped[str] = mapped_column(
+        ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+
+    __table_args__ = (
+        UniqueConstraint("follower_id", "followed_id", name="uq_follow_pair"),
+    )
+
+
+class PlaceRecord(Base):
+    __tablename__ = "places_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    name: Mapped[str] = mapped_column(String(140), index=True)
+    category: Mapped[str] = mapped_column(String(40), index=True)
+    locality: Mapped[str] = mapped_column(String(100), index=True)
+    summary: Mapped[str] = mapped_column(Text)
+    rating: Mapped[float] = mapped_column(Float, default=0)
+    review_count: Mapped[int] = mapped_column(Integer, default=0)
+    price_range: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    latitude: Mapped[float] = mapped_column(Float)
+    longitude: Mapped[float] = mapped_column(Float)
+    open_now: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+
+
+class PlaceReviewRecord(Base):
+    __tablename__ = "place_reviews_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    place_id: Mapped[str] = mapped_column(
+        ForeignKey("places_app.id", ondelete="CASCADE"), index=True
+    )
+    author_id: Mapped[str] = mapped_column(
+        ForeignKey("users_app.id", ondelete="CASCADE"), index=True
+    )
+    rating: Mapped[float] = mapped_column(Float)
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+
+    __table_args__ = (
+        UniqueConstraint("place_id", "author_id", name="uq_place_review_author"),
+    )
+
+
+class ThreadRecord(Base):
+    __tablename__ = "threads_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    author_id: Mapped[str] = mapped_column(
+        ForeignKey("users_app.id", ondelete="CASCADE"), index=True
+    )
+    body: Mapped[str] = mapped_column(Text)
+    reply_count: Mapped[int] = mapped_column(Integer, default=0)
+    repost_count: Mapped[int] = mapped_column(Integer, default=0)
+    like_count: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, index=True
+    )
+
+
+class JobRecord(Base):
+    __tablename__ = "jobs_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    title: Mapped[str] = mapped_column(String(140))
+    company: Mapped[str] = mapped_column(String(140))
+    category: Mapped[str] = mapped_column(String(40), index=True)
+    locality: Mapped[str] = mapped_column(String(100), index=True)
+    pay: Mapped[str] = mapped_column(String(80))
+    description: Mapped[str] = mapped_column(Text)
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+
+
+class RentalRecord(Base):
+    __tablename__ = "rentals_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    title: Mapped[str] = mapped_column(String(140))
+    rental_type: Mapped[str] = mapped_column(String(40), index=True)
+    locality: Mapped[str] = mapped_column(String(100), index=True)
+    price: Mapped[str] = mapped_column(String(80))
+    details: Mapped[str] = mapped_column(Text)
+    contact_name: Mapped[str] = mapped_column(String(100))
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_available: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+
+
+class EventRecord(Base):
+    __tablename__ = "events_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    title: Mapped[str] = mapped_column(String(160))
+    venue: Mapped[str] = mapped_column(String(160))
+    locality: Mapped[str] = mapped_column(String(100), index=True)
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    summary: Mapped[str] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(String(40), index=True)
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class NewsRecord(Base):
+    __tablename__ = "news_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    category: Mapped[str] = mapped_column(String(40), index=True)
+    title: Mapped[str] = mapped_column(String(180))
+    summary: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(140))
+    locality: Mapped[str] = mapped_column(String(100), index=True)
+    published_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, index=True
+    )
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class FmStationRecord(Base):
+    __tablename__ = "fm_stations_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    frequency: Mapped[str] = mapped_column(String(20))
+    description: Mapped[str] = mapped_column(String(200))
+    stream_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    is_live: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class ServiceProviderRecord(Base):
+    __tablename__ = "service_providers_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    provider_user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users_app.id", ondelete="SET NULL"), nullable=True, unique=True
+    )
+    name: Mapped[str] = mapped_column(String(140), index=True)
+    category: Mapped[str] = mapped_column(String(80), index=True)
+    locality: Mapped[str] = mapped_column(String(100), index=True)
+    description: Mapped[str] = mapped_column(Text)
+    service_area: Mapped[str] = mapped_column(String(180))
+    rating: Mapped[float] = mapped_column(Float, default=0)
+    jobs_completed: Mapped[int] = mapped_column(Integer, default=0)
+    availability: Mapped[str] = mapped_column(String(80))
+    average_response_minutes: Mapped[int | None] = mapped_column(
+        Integer, nullable=True
+    )
+    starting_price: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    is_available: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+
+
+class ServiceBookingRecord(Base):
+    __tablename__ = "service_bookings_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    customer_id: Mapped[str] = mapped_column(
+        ForeignKey("users_app.id", ondelete="CASCADE"), index=True
+    )
+    provider_id: Mapped[str] = mapped_column(
+        ForeignKey("service_providers_app.id", ondelete="RESTRICT"), index=True
+    )
+    service_type: Mapped[str] = mapped_column(String(100))
+    description: Mapped[str] = mapped_column(Text)
+    locality: Mapped[str] = mapped_column(String(100), index=True)
+    preferred_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    status: Mapped[str] = mapped_column(String(32), default="requested", index=True)
+    quoted_price: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, index=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+    __table_args__ = (
+        Index("ix_service_bookings_customer_status", "customer_id", "status"),
+    )
+
+
+class ComplaintRecord(Base):
+    __tablename__ = "complaints_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    reference: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    title: Mapped[str] = mapped_column(String(140))
+    category: Mapped[str] = mapped_column(String(80), index=True)
+    description: Mapped[str] = mapped_column(Text)
+    locality: Mapped[str] = mapped_column(String(120), index=True)
+    status: Mapped[str] = mapped_column(String(32), index=True)
+    acknowledgement: Mapped[str] = mapped_column(
+        String(32), default="community_submitted"
+    )
+    department: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now
+    )
+
+    __table_args__ = (
+        Index("ix_complaints_app_queue", "status", "created_at"),
+    )
+
+
+class ComplaintHistoryRecord(Base):
+    __tablename__ = "complaint_history_app"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    complaint_id: Mapped[str] = mapped_column(String(36), index=True)
+    from_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    to_status: Mapped[str] = mapped_column(String(32))
+    actor_id: Mapped[str] = mapped_column(String(36), index=True)
+    public_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
