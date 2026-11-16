@@ -6,7 +6,7 @@ services:
       git clone https://github.com/flutter/flutter.git --branch stable --depth 1 /tmp/flutter
       && /tmp/flutter/bin/flutter pub get
       && /tmp/flutter/bin/flutter build web --release --no-tree-shake-icons --no-wasm-dry-run
-      --dart-define=API_BASE_URL=https://api.nanjil.earth/api/v1
+      --dart-define=API_BASE_URL=https://namma-kumari-api-2kf8.onrender.com/api/v1
     staticPublishPath: ./build/web
     rootDir: mobile
     autoDeployTrigger: commit
@@ -40,8 +40,6 @@ services:
       && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     autoDeployTrigger: commit
-    domains:
-      - api.nanjil.earth
     envVars:
       - key: DATABASE_URL
         sync: false
@@ -63,11 +61,9 @@ services:
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
     autoDeployTrigger: commit
-    domains:
-      - admin.nanjil.earth
     envVars:
       - key: VITE_API_URL
-        value: https://api.nanjil.earth/api/v1
+        value: https://namma-kumari-api-2kf8.onrender.com/api/v1
     routes:
       - type: rewrite
         source: /*

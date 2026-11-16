@@ -25,6 +25,7 @@ app.add_middleware(
         "https://nanjil.earth",
         "https://www.nanjil.earth",
         "https://admin.nanjil.earth",
+        "https://namma-kumari-admin-2kf8.onrender.com",
     ],
     allow_origin_regex=r"^http://(localhost|127\.0\.0\.1):\d+$",
     allow_credentials=True,
