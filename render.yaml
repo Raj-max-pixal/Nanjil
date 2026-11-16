@@ -34,16 +34,17 @@ services:
     region: singapore
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    startCommand: >-
+      export DATABASE_URL="$(python -m app.prepare_shared_database)"
+      && alembic upgrade head
+      && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     autoDeployTrigger: commit
     domains:
       - api.nanjil.earth
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: namma-kumari-db
-          property: connectionString
+        value: sqlite:///./namma_kumari.sqlite3
       - key: JWT_SECRET
         generateValue: true
       - key: MEDIA_UPLOAD_SECRET
@@ -78,12 +79,3 @@ services:
       - path: /*
         name: X-Frame-Options
         value: DENY
-
-databases:
-  - name: namma-kumari-db
-    databaseName: namma_kumari
-    user: namma_kumari
-    region: singapore
-    plan: free
-    postgresMajorVersion: "16"
-    ipAllowList: []
