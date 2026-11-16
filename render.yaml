@@ -44,7 +44,7 @@ services:
       - api.nanjil.earth
     envVars:
       - key: DATABASE_URL
-        value: sqlite:///./namma_kumari.sqlite3
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: MEDIA_UPLOAD_SECRET
