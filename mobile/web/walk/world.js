@@ -1,0 +1,439 @@
+/* People of Kumari: a stylised, walkable 3D Nagercoil.
+ * Real OpenStreetMap data (buildings, roads, parks, shops) from OpenFreeMap vector tiles,
+ * drawn in a hand-made low-poly style with Three.js. Approved community members stand
+ * in the streets as characters. Nothing about a person is invented. */
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const P = new URLSearchParams(location.search);
+const START = { lat: parseFloat(P.get('lat')) || 8.1833, lng: parseFloat(P.get('lng')) || 77.4119 };
+const API = P.get('api') || 'https://namma-kumari-api-2kf8.onrender.com/api/v1';
+const Z = 14, TILEJSON = 'https://tiles.openfreemap.org/planet';
+const M_LAT = 111320, M_LNG = 111320 * Math.cos(START.lat * Math.PI / 180);
+const toX = (lng) => (lng - START.lng) * M_LNG, toN = (lat) => (lat - START.lat) * M_LAT;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function hash(s) { let h = 7; s = String(s); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+function rnd(n) { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); }
+
+// ---------- vector tile decoding ----------
+function Reader(buf) { this.b = new Uint8Array(buf); this.p = 0; }
+Reader.prototype.varint = function () { var r = 0, m = 1, c; do { c = this.b[this.p++]; r += (c & 127) * m; m *= 128; } while (c & 128); return r; };
+Reader.prototype.skip = function (t) { if (t === 0) this.varint(); else if (t === 2) this.p += this.varint(); else if (t === 5) this.p += 4; else this.p += 8; };
+function zig(n) { return (n >> 1) ^ -(n & 1); }
+function decodeTile(buf, wanted) {
+  var rd = new Reader(buf), out = {};
+  while (rd.p < rd.b.length) {
+    var tag = rd.varint(), f = tag >> 3, t = tag & 7;
+    if (f !== 3) { rd.skip(t); continue; }
+    var len = rd.varint(), end = rd.p + len, name = '', feats = [], keys = [], vals = [], extent = 4096, lr = rd;
+    while (lr.p < end) {
+      var tg = lr.varint(), lf = tg >> 3, lt = tg & 7;
+      if (lf === 1) { var l = lr.varint(); name = String.fromCharCode.apply(null, Array.prototype.slice.call(lr.b.subarray(lr.p, lr.p + l))); try { name = decodeURIComponent(escape(name)); } catch (e) {} lr.p += l; }
+      else if (lf === 2) { var fl = lr.varint(); feats.push([lr.p, lr.p + fl]); lr.p += fl; }
+      else if (lf === 3) { var kl = lr.varint(); keys.push(utf8(lr.b, lr.p, kl)); lr.p += kl; }
+      else if (lf === 4) { var vl = lr.varint(), ve = lr.p + vl, v = null; while (lr.p < ve) { var vt = lr.varint(), vf = vt >> 3, vty = vt & 7;
+          if (vf === 1) { var sl = lr.varint(); v = utf8(lr.b, lr.p, sl); lr.p += sl; } else if (vf === 2) { v = new DataView(lr.b.buffer, lr.b.byteOffset + lr.p, 4).getFloat32(0, true); lr.p += 4; }
+          else if (vf === 3) { v = new DataView(lr.b.buffer, lr.b.byteOffset + lr.p, 8).getFloat64(0, true); lr.p += 8; } else if (vf === 4 || vf === 5) { v = lr.varint(); } else if (vf === 6) { v = zig(lr.varint()); } else if (vf === 7) { v = !!lr.varint(); } else lr.skip(vty); }
+        vals.push(v); lr.p = ve; }
+      else if (lf === 5) { extent = lr.varint(); } else lr.skip(lt);
+    }
+    if (wanted.indexOf(name) >= 0) {
+      out[name] = { extent: extent, feats: feats.map(function (fp) { return decodeFeature(lr.b, fp[0], fp[1], keys, vals); }) };
+    }
+    rd.p = end;
+  }
+  return out;
+}
+function utf8(b, p, l) { var s = String.fromCharCode.apply(null, Array.prototype.slice.call(b, p, p + l)); try { return decodeURIComponent(escape(s)); } catch (e) { return s; } }
+function decodeFeature(b, p, end, keys, vals) {
+  var rd = new Reader(b); rd.p = p; var props = {}, type = 0, geom = null;
+  while (rd.p < end) {
+    var tg = rd.varint(), f = tg >> 3, t = tg & 7;
+    if (f === 2) { var l = rd.varint(), e = rd.p + l; var ts = []; while (rd.p < e) ts.push(rd.varint()); for (var i = 0; i + 1 < ts.length; i += 2) props[keys[ts[i]]] = vals[ts[i + 1]]; }
+    else if (f === 3) type = rd.varint();
+    else if (f === 4) { var gl = rd.varint(), ge = rd.p + gl, g = []; while (rd.p < ge) g.push(rd.varint()); geom = g; }
+    else rd.skip(t);
+  }
+  return { type: type, props: props, rings: geom ? rings(geom, type) : [] };
+}
+function rings(g, type) {   // returns list of point arrays [[x,y]...]
+  var out = [], cur = null, x = 0, y = 0, i = 0;
+  while (i < g.length) {
+    var c = g[i++], id = c & 7, cnt = c >> 3;
+    if (id === 7) { if (cur) { out.push(cur); cur = null; } continue; }
+    for (var k = 0; k < cnt; k++) {
+      x += zig(g[i++]); y += zig(g[i++]);
+      if (id === 1) { if (cur && type !== 3) out.push(cur); if (type === 1) { out.push([[x, y]]); cur = null; } else cur = [[x, y]]; }
+      else if (cur) cur.push([x, y]);
+    }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+function ringArea(r) { var a = 0; for (var i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return a / 2; }
+
+
+// ---------- renderer, sky, light ----------
+const canvas = $('gl');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { $('nogl').hidden = false; $('loader').classList.add('done'); throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+const scene = new THREE.Scene();
+const SKY = 0xe9a070;
+(function sky() {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, '#3b3a6e'); g.addColorStop(.45, '#b4617f'); g.addColorStop(.8, '#f0a36e'); g.addColorStop(1, '#f7cf94');
+  x.fillStyle = g; x.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
+})();
+scene.fog = new THREE.Fog(0xf0b283, 90, 520);
+scene.add(new THREE.HemisphereLight(0xffe2bd, 0x6c5a7c, 1.25));
+const sun = new THREE.DirectionalLight(0xffb070, 1.5); sun.position.set(-140, 80, -60); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.5, 1400);
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xd9c79c }));
+ground.position.y = -0.05; scene.add(ground);
+
+// ---------- materials ----------
+const WALLS = ['#ead3b0', '#d98e73', '#cdb06c', '#a9bfd0', '#c9dba9', '#dcc3d8', '#b9514a', '#efe6cf', '#e8b55c', '#8fb8a6'];
+function wallMats() {
+  return WALLS.map((col, k) => {
+    const mk = (lit) => {
+      const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
+      x.fillStyle = lit ? '#000' : col; x.fillRect(0, 0, 512, 512);
+      for (let r = 0; r < 4; r++) for (let q = 0; q < 4; q++) {
+        const wx = q * 128 + 30, wy = r * 128 + 26, on = rnd(k * 97 + r * 7 + q * 3) < .32;
+        if (lit) { if (on) { x.fillStyle = '#ffd27a'; x.fillRect(wx, wy, 68, 62); } continue; }
+        x.fillStyle = '#f6f1e6'; x.fillRect(wx - 5, wy - 5, 78, 72);
+        x.fillStyle = '#2d405c'; x.fillRect(wx, wy, 68, 62);
+        x.fillStyle = 'rgba(255,255,255,.16)'; x.fillRect(wx, wy, 68, 20);
+        if (rnd(k * 31 + r * 11 + q) < .4) { x.fillStyle = '#2a2a33'; x.fillRect(wx - 10, wy + 64, 88, 7); }
+      }
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 12, 1 / 12.8);
+      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+    };
+    return new THREE.MeshLambertMaterial({ map: mk(false), emissiveMap: mk(true), emissive: 0xffffff, emissiveIntensity: .95 });
+  });
+}
+const WALL_MATS = wallMats();
+const ROOF_MAT = new THREE.MeshLambertMaterial({ color: 0x8c8c98 });
+const TANK_MAT = new THREE.MeshLambertMaterial({ color: 0x23232b });
+const ROAD_MAT = new THREE.MeshLambertMaterial({ color: 0x41414d });
+const PATH_MAT = new THREE.MeshLambertMaterial({ color: 0xc2b08e });
+const GRASS_MAT = new THREE.MeshLambertMaterial({ color: 0x78b04e });
+const FIELD_MAT = new THREE.MeshLambertMaterial({ color: 0xc9cf86 });
+const WOOD_MAT = new THREE.MeshLambertMaterial({ color: 0x4f8f3f });
+const WATER_MAT = new THREE.MeshLambertMaterial({ color: 0x5ba9d3 });
+
+// ---------- trees (instanced) ----------
+const MAX_TREES = 5000;
+const canopyGeo = new THREE.IcosahedronGeometry(1, 1);
+const canopy = new THREE.InstancedMesh(canopyGeo, new THREE.MeshLambertMaterial({ flatShading: true }), MAX_TREES * 3);
+const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.18, .28, 1, 6).translate(0, .5, 0), new THREE.MeshLambertMaterial({ color: 0x6b4a2b }), MAX_TREES);
+canopy.count = 0; trunk.count = 0; canopy.frustumCulled = false; trunk.frustumCulled = false; scene.add(canopy, trunk);
+const GREENS = [0x3f8f3a, 0x4a9d3f, 0x2f7d3a, 0x5aa848, 0x3a8a4f], BLOOM = [0xd9503a, 0xe2762f, 0xe8b838];
+let nTrees = 0, treeDirty = false; const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color();
+function addTree(x, z, seed) {
+  if (nTrees >= MAX_TREES) return;
+  const s = .85 + rnd(seed) * .7, h = 2.6 * s;
+  _p.set(x, 0, z); _s.set(1, h, 1); _m.compose(_p, _q.identity(), _s); trunk.setMatrixAt(nTrees, _m);
+  const bloom = rnd(seed + 5) < .12, col = bloom ? BLOOM[Math.floor(rnd(seed + 7) * BLOOM.length)] : GREENS[Math.floor(rnd(seed + 9) * GREENS.length)];
+  const blobs = [[0, 0, 0, 2.3], [1.2, -.3, .4, 1.6], [-1.0, -.4, -.6, 1.5]];
+  blobs.forEach((b, i) => {
+    const r = b[3] * s, k = nTrees * 3 + i;
+    _p.set(x + b[0] * s, h + 1.2 * s + b[1] * s, z + b[2] * s); _s.set(r, r * .88, r); _m.compose(_p, _q.identity(), _s);
+    canopy.setMatrixAt(k, _m); canopy.setColorAt(k, _c.setHex(col).offsetHSL((rnd(seed + i) - .5) * .02, 0, (rnd(seed + 2 + i) - .5) * .06));
+  });
+  nTrees++; trunk.count = nTrees; canopy.count = nTrees * 3;
+  treeDirty = true;
+}
+
+// ---------- collision index ----------
+const CELL = 40, grid = new Map();
+function inPoly(x, n, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+    if (((yi > n) !== (yj > n)) && (x < (xj - xi) * (n - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function addFootprint(pts) {
+  let x0 = 1e9, x1 = -1e9, n0 = 1e9, n1 = -1e9;
+  pts.forEach((p) => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); n0 = Math.min(n0, p[1]); n1 = Math.max(n1, p[1]); });
+  const f = { pts, x0, x1, n0, n1 };
+  for (let ix = Math.floor(x0 / CELL); ix <= Math.floor(x1 / CELL); ix++) for (let iz = Math.floor(n0 / CELL); iz <= Math.floor(n1 / CELL); iz++) {
+    const k = ix + ',' + iz; (grid.get(k) || grid.set(k, []).get(k)).push(f);
+  }
+}
+function solid(x, n) {   // x east, n north
+  const list = grid.get(Math.floor(x / CELL) + ',' + Math.floor(n / CELL)); if (!list) return false;
+  for (const f of list) if (x >= f.x0 && x <= f.x1 && n >= f.n0 && n <= f.n1 && inPoly(x, n, f.pts)) return true;
+  return false;
+}
+const R = .5;
+const blocked = (x, n) => solid(x, n) || solid(x + R, n) || solid(x - R, n) || solid(x, n + R) || solid(x, n - R);
+
+// ---------- tiles ----------
+let tileUrl = null;
+const tilesLoaded = new Map();      // key -> state
+let pendingB = [], pendingP = [], pendingR = [];
+const pois = [];
+let totalBuilt = 0;
+const SHOP = new Set(['shop', 'restaurant', 'cafe', 'fast_food', 'bar', 'bank', 'pharmacy', 'hospital', 'school', 'college', 'place_of_worship', 'grocery', 'clothing_store', 'bakery', 'hotel', 'lodging', 'fuel', 'atm', 'ice_cream', 'library', 'post', 'police', 'townhall', 'marketplace', 'bus', 'mall', 'supermarket', 'jewelry', 'convenience', 'butcher', 'florist', 'books']);
+const ROAD_W = { motorway: 13, trunk: 12, primary: 10, secondary: 8.5, tertiary: 7, minor: 5.5, service: 3.8, residential: 5.5, path: 2.2, pedestrian: 3, track: 3, footway: 2 };
+
+const lonLatToTile = (lng, lat) => { const n = 2 ** Z, r = lat * Math.PI / 180; return { x: Math.floor((lng + 180) / 360 * n), y: Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n) }; };
+const tileBounds = (x, y) => { const n = 2 ** Z, la = (yy) => Math.atan(Math.sinh(Math.PI * (1 - 2 * yy / n))) * 180 / Math.PI; return { w: x / n * 360 - 180, e: (x + 1) / n * 360 - 180, n: la(y), s: la(y + 1) }; };
+
+async function loadTile(tx, ty) {
+  const key = tx + ':' + ty; if (tilesLoaded.has(key)) return; tilesLoaded.set(key, 'loading');
+  try {
+    if (!tileUrl) tileUrl = (await fetch(TILEJSON).then((r) => r.json())).tiles[0];
+    const buf = await fetch(tileUrl.replace('{z}', Z).replace('{x}', tx).replace('{y}', ty)).then((r) => { if (!r.ok) throw new Error('tile'); return r.arrayBuffer(); });
+    const L = decodeTile(buf, ['building', 'poi', 'park', 'landcover', 'water', 'transportation']);
+    ingest(tx, ty, L); tilesLoaded.set(key, 'ok');
+  } catch (e) { tilesLoaded.delete(key); setTimeout(() => loadTile(tx, ty), 2500); }
+}
+function ingest(tx, ty, L) {
+  const b = tileBounds(tx, ty);
+  const loc = (pt, ext) => [toX(b.w + pt[0] / ext * (b.e - b.w)), toN(b.n - pt[1] / ext * (b.n - b.s))];
+  const polys = (layer, filt) => { const out = []; if (!L[layer]) return out; L[layer].feats.forEach((f) => { if (f.type !== 3 || (filt && !filt(f))) return;
+      f.rings.forEach((r) => { if (r.length >= 3 && ringArea(r) < 0) out.push({ pts: r.map((q) => loc(q, L[layer].extent)), p: f.props }); }); }); return out; };
+  // buildings -> pending + collision
+  polys('building').forEach((o) => {
+    const h = Math.max(5, Math.min(o.p.render_height != null ? o.p.render_height : 9, 60)), mh = Math.min(o.p.render_min_height || 0, h - 3);
+    addFootprint(o.pts); pendingB.push({ pts: o.pts, h, mh, x: o.pts[0][0], n: o.pts[0][1] });
+  });
+  // ground cover merged per tile
+  const groups = { grass: [], field: [], wood: [], water: [] };
+  const flat = (pts, y) => { try { const s = new THREE.Shape(); pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1])); return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2).translate(0, y, 0); } catch (e) { return null; } };
+  polys('landcover').forEach((o) => { const c = o.p.class;
+    if (c === 'wood' || c === 'forest') { const g = flat(o.pts, .03); g && groups.wood.push(g); pendingP.push({ pts: o.pts, dens: 11 }); }
+    else if (c === 'farmland') { const g = flat(o.pts, .02); g && groups.field.push(g); }
+    else if (c === 'grass' || c === 'wetland') { const g = flat(o.pts, .03); g && groups.grass.push(g); } });
+  polys('park').forEach((o) => { const g = flat(o.pts, .04); g && groups.grass.push(g); pendingP.push({ pts: o.pts, dens: 13 }); });
+  polys('water').forEach((o) => { const g = flat(o.pts, .05); g && groups.water.push(g); });
+  [['grass', GRASS_MAT], ['field', FIELD_MAT], ['wood', WOOD_MAT], ['water', WATER_MAT]].forEach(([k, m]) => { if (groups[k].length) { const mesh = new THREE.Mesh(mergeGeometries(groups[k]), m); scene.add(mesh); } });
+  // roads
+  if (L.transportation) {
+    const pos = [], idx = [], ppos = [], pidx = [];
+    L.transportation.feats.forEach((f) => { if (f.type !== 2) return; const cls = f.props.class; const w = ROAD_W[cls]; if (!w || f.props.brunnel === 'tunnel') return;
+      const isPath = w < 3.5 || cls === 'path' || cls === 'pedestrian' || cls === 'footway' || cls === 'track';
+      f.rings.forEach((r) => { if (r.length < 2) return; const pts = r.map((q) => loc(q, L.transportation.extent));
+        const P = isPath ? ppos : pos, I = isPath ? pidx : idx;
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const a = pts[i], c = pts[i + 1], dx = c[0] - a[0], dn = c[1] - a[1], len = Math.hypot(dx, dn); if (len < .01) continue;
+          const px = -(-dn) / len * w / 2, pz = dx / len * w / 2, base = P.length / 3;   // perpendicular in world (x, z=-n)
+          P.push(a[0] + px, .06, -a[1] + pz, a[0] - px, .06, -a[1] - pz, c[0] + px, .06, -c[1] + pz, c[0] - px, .06, -c[1] - pz);
+          I.push(base, base + 1, base + 2, base + 1, base + 3, base + 2, base, base + 2, base + 1, base + 1, base + 2, base + 3);
+        }
+        if (!isPath && w >= 5) pendingR.push({ pts, w, x: pts[0][0], n: pts[0][1] }); }); });
+    const mk = (p, i, m) => { if (!p.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(i); g.computeVertexNormals();
+      const nrm = g.attributes.normal; for (let k = 0; k < nrm.count; k++) nrm.setXYZ(k, 0, 1, 0); scene.add(new THREE.Mesh(g, m)); };
+    mk(pos, idx, ROAD_MAT); mk(ppos, pidx, PATH_MAT);
+  }
+  // shops & places
+  if (L.poi) L.poi.feats.forEach((f) => { const p = f.props; if (!p.name || !f.rings.length || !(SHOP.has(p.class) || SHOP.has(p.subclass))) return;
+    const q = loc(f.rings[0][0], L.poi.extent); pois.push({ name: p.name, kind: String(p.subclass || p.class || '').replace(/_/g, ' '), x: q[0], n: q[1], id: pois.length }); });
+}
+
+// ---------- streaming builders ----------
+const wallGroups = []; for (let i = 0; i < WALL_MATS.length; i++) wallGroups.push([]);
+function buildBatch(px, pn, radius, max) {
+  const r2 = radius * radius; let built = 0; const roofs = [], tanks = [];
+  const keep = [];
+  for (const it of pendingB) {
+    if (built >= max || (it.x - px) ** 2 + (it.n - pn) ** 2 > r2) { keep.push(it); continue; }
+    built++;
+    try {
+      const s = new THREE.Shape(); it.pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1]));
+      const g = new THREE.ExtrudeGeometry(s, { depth: it.h - it.mh, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, it.mh, 0);
+      const caps = g.groups[0], sides = g.groups[1], part = (grp) => { const o = new THREE.BufferGeometry();
+        ['position', 'normal', 'uv'].forEach((nme) => { const a = g.attributes[nme], k = a.itemSize; o.setAttribute(nme, new THREE.BufferAttribute(a.array.slice(grp.start * k, (grp.start + grp.count) * k), k)); }); return o; };
+      const st = hash(Math.round(it.x * 3) + ',' + Math.round(it.n * 3)) % WALL_MATS.length;
+      wallGroups[st].push(part(sides)); roofs.push(part(caps)); g.dispose();
+      if (it.h > 6 && hash(Math.round(it.x) + ':' + Math.round(it.n)) % 3 === 0) {
+        let cx = 0, cn = 0; it.pts.forEach((p) => { cx += p[0]; cn += p[1]; }); cx /= it.pts.length; cn /= it.pts.length;
+        if (inPoly(cx, cn, it.pts)) tanks.push(new THREE.CylinderGeometry(.8, .8, 1.3, 8).translate(cx, it.h + .65, -cn));
+      }
+    } catch (e) {}
+  }
+  pendingB = keep;
+  wallGroups.forEach((list, i) => { if (list.length) { scene.add(new THREE.Mesh(mergeGeometries(list), WALL_MATS[i])); list.length = 0; } });
+  if (roofs.length) scene.add(new THREE.Mesh(mergeGeometries(roofs), ROOF_MAT));
+  if (tanks.length) scene.add(new THREE.Mesh(mergeGeometries(tanks), TANK_MAT));
+  totalBuilt += built; return built;
+}
+function streamTrees(px, pn, radius) {
+  const r2 = radius * radius, keepP = [], keepR = [];
+  for (const it of pendingP) {
+    const c = it.pts[0]; if ((c[0] - px) ** 2 + (c[1] - pn) ** 2 > r2) { keepP.push(it); continue; }
+    let x0 = 1e9, x1 = -1e9, n0 = 1e9, n1 = -1e9; it.pts.forEach((p) => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); n0 = Math.min(n0, p[1]); n1 = Math.max(n1, p[1]); });
+    let cnt = 0; const seed = Math.abs(Math.floor(x0 * 7 + n0 * 3));
+    for (let x = x0; x < x1 && cnt < 140; x += it.dens) for (let n = n0; n < n1 && cnt < 140; n += it.dens) {
+      const jx = x + (rnd(x * 3.1 + seed) - .5) * it.dens, jn = n + (rnd(n * 2.7 + seed) - .5) * it.dens;
+      if (inPoly(jx, jn, it.pts) && !solid(jx, jn)) { addTree(jx, -jn, seed + cnt); cnt++; } }
+  }
+  pendingP = keepP;
+  for (const it of pendingR) {
+    const near = it.pts.some((p) => (p[0] - px) ** 2 + (p[1] - pn) ** 2 < r2); if (!near) { keepR.push(it); continue; }
+    let acc = 0, side = 1;
+    for (let i = 0; i + 1 < it.pts.length; i++) {
+      const a = it.pts[i], c = it.pts[i + 1], dx = c[0] - a[0], dn = c[1] - a[1], len = Math.hypot(dx, dn); if (len < 1) continue;
+      for (let t = acc; t < len; t += 17) {
+        const sd = Math.floor(a[0] * 5 + a[1] * 3 + t); side = -side;
+        if (rnd(sd) > .62) continue;
+        const off = it.w / 2 + 2.4, tx = a[0] + dx / len * t + (-dn / len) * off * side, tn = a[1] + dn / len * t + (dx / len) * off * side;
+        if (!solid(tx, tn) && !solid(tx + 2, tn) && !solid(tx - 2, tn)) addTree(tx, -tn, sd);
+      }
+      acc = ((len - acc) % 17 + 17) % 17;
+    }
+  }
+  pendingR = keepR;
+}
+
+// ---------- characters ----------
+function makeChar(shirt, pants, skin, pack) {
+  const g = new THREE.Group(), mat = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); return m; };
+  const torso = box(.55, .72, .32, shirt, 0, 1.12, 0), head = new THREE.Mesh(new THREE.SphereGeometry(.24, 10, 8), mat(skin)); head.position.y = 1.72;
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(.25, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x2b2230)); hair.position.y = 1.76;
+  const mkLimb = (w, h, c, x, y) => { const pv = new THREE.Group(); pv.position.set(x, y, 0); const m = box(w, h, w, c, 0, -h / 2, 0); pv.add(m); return pv; };
+  g.userData.legL = mkLimb(.22, .8, pants, -.15, .8); g.userData.legR = mkLimb(.22, .8, pants, .15, .8);
+  g.userData.armL = mkLimb(.16, .7, shirt, -.38, 1.46); g.userData.armR = mkLimb(.16, .7, shirt, .38, 1.46);
+  g.add(torso, head, hair, g.userData.legL, g.userData.legR, g.userData.armL, g.userData.armR);
+  if (pack) g.add(box(.42, .5, .2, pack, 0, 1.15, -.26));
+  return g;
+}
+function label(text, bg, fs = 30) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); x.font = `800 ${fs}px 'Barlow Condensed', Impact, sans-serif`;
+  const w = Math.ceil(x.measureText(text).width) + 36; c.width = w; c.height = fs + 22; x.font = `800 ${fs}px 'Barlow Condensed', Impact, sans-serif`;
+  x.fillStyle = bg; x.fillRect(0, 0, w, c.height); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(text, 18, c.height / 2 + 2);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, fog: false })); sp.scale.set(w / 26, c.height / 26, 1); sp.renderOrder = 10; return sp;
+}
+
+// ---------- player ----------
+const me = makeChar(0x7c3aed, 0x2f3b52, 0xf0c7a0, 0xffa85c); scene.add(me);
+const state = { x: 0, n: 0, yaw: 0, cam: 0, pitch: .42, dist: 9, moving: false, t: 0 };
+const keys = {}; const stick = { x: 0, y: 0 };
+addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); keys[k] = true; if (k === 'e') tryMeet(); if (k === 'escape') $('card').hidden = true; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault(); });
+addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+let drag = null;
+canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', (e) => { if (!drag) return; state.cam -= (e.clientX - drag.x) * .006; state.pitch = Math.max(.12, Math.min(1.1, state.pitch + (e.clientY - drag.y) * .004)); drag = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener('pointerup', () => { drag = null; });
+canvas.addEventListener('wheel', (e) => { state.dist = Math.max(4, Math.min(22, state.dist + e.deltaY * .01)); e.preventDefault(); }, { passive: false });
+const pad = $('stick'), knob = $('knob'); let padOn = false;
+function movePad(e) { const r = pad.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } stick.x = x; stick.y = y; knob.style.transform = `translate(${x * 36}px,${y * 36}px)`; }
+pad.addEventListener('pointerdown', (e) => { padOn = true; pad.setPointerCapture(e.pointerId); movePad(e); e.stopPropagation(); });
+pad.addEventListener('pointermove', (e) => { if (padOn) movePad(e); });
+pad.addEventListener('pointerup', () => { padOn = false; stick.x = stick.y = 0; knob.style.transform = ''; });
+$('meet').addEventListener('click', () => tryMeet());
+$('cardx').addEventListener('click', () => { $('card').hidden = true; });
+
+// ---------- people ----------
+const people = [];
+const OUTFITS = [0xff4d8d, 0x22b8cf, 0xf59e0b, 0x10b981, 0x6366f1, 0xef4444];
+async function loadPeople() {
+  try {
+    const list = await fetch(API + '/city/people').then((r) => r.json());
+    list.forEach((p) => {
+      const sd = hash(p.id || p.name), ch = makeChar(OUTFITS[sd % OUTFITS.length], 0x3a3f52, 0xe9b98f, null);
+      const x = toX(p.longitude), n = toN(p.latitude); ch.position.set(x, 0, -n); ch.rotation.y = (sd % 628) / 100; scene.add(ch);
+      const tag = label(p.name, 'rgba(255,77,141,.92)'); tag.position.set(x, 2.9, -n); scene.add(tag);
+      people.push({ p, x, n, ch, phase: sd % 10 });
+    });
+    $('note').textContent = people.length ? '' : 'No one has joined this city yet. Be the first: open the app and tap “Put me on the map”.';
+  } catch (e) { $('note').textContent = 'Could not load people right now.'; }
+}
+let near = null;
+function tryMeet() {
+  if (!near) return; const p = near.p;
+  const link = p.link && /^https:\/\//.test(p.link) ? `<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(p.link)}">Say hi 👋</a>` : '';
+  $('cardbody').innerHTML = `<h2>${esc(p.name)}</h2><p class="sub">${esc(p.headline)}</p><p><span class="tag">📍 ${esc(p.town)}</span></p><p><b>Building:</b> ${esc(p.building)}</p>${link}`;
+  $('card').hidden = false;
+}
+
+// ---------- shop labels (lazy, near the player) ----------
+const shopObjs = new Map(); const AWN = [0xe0533d, 0x2fa6c4, 0xf2a900, 0x5bb85d, 0x9b5de5];
+function refreshShops() {
+  const want = pois.map((q) => ({ q, d: Math.hypot(q.x - state.x, q.n - state.n) })).filter((o) => o.d < 110).sort((a, b) => a.d - b.d).slice(0, 28);
+  const keep = new Set(want.map((o) => o.q.id));
+  for (const [id, o] of shopObjs) if (!keep.has(id)) { scene.remove(o); o.traverse((c) => { if (c.material) { c.material.map && c.material.map.dispose(); c.material.dispose(); } if (c.geometry && c.geometry.dispose && c.type !== 'Sprite') c.geometry.dispose(); }); shopObjs.delete(id); }
+  want.forEach(({ q }) => { if (shopObjs.has(q.id)) return;
+    const g = new THREE.Group(); g.position.set(q.x, 0, -q.n);
+    const aw = new THREE.Mesh(new THREE.BoxGeometry(3.4, .22, 1.5), new THREE.MeshLambertMaterial({ color: AWN[q.id % AWN.length], flatShading: true })); aw.position.y = 2.7; g.add(aw);
+    [-1.5, 1.5].forEach((dx) => { const pl = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.7, 5), new THREE.MeshLambertMaterial({ color: 0x3a3a44 })); pl.position.set(dx, 1.35, .6); g.add(pl); });
+    const sp = label(q.name, 'rgba(28,31,43,.88)', 26); sp.position.y = 4.2; g.add(sp);
+    scene.add(g); shopObjs.set(q.id, g); });
+}
+
+// ---------- main loop ----------
+const clock = new THREE.Clock(); let acc = 0, accStream = 0, lastRefresh = 0;
+function ensureTiles() {
+  const c = lonLatToTile(START.lng + state.x / M_LNG, START.lat + state.n / M_LAT), b = tileBounds(c.x, c.y), mm = 600;
+  const lng = START.lng + state.x / M_LNG, lat = START.lat + state.n / M_LAT;
+  loadTile(c.x, c.y);
+  const W = (lng - b.w) * M_LNG < mm, E = (b.e - lng) * M_LNG < mm, N = (b.n - lat) * M_LAT < mm, S = (lat - b.s) * M_LAT < mm;
+  if (W) loadTile(c.x - 1, c.y); if (E) loadTile(c.x + 1, c.y); if (N) loadTile(c.x, c.y - 1); if (S) loadTile(c.x, c.y + 1);
+  if (W && N) loadTile(c.x - 1, c.y - 1); if (E && N) loadTile(c.x + 1, c.y - 1); if (W && S) loadTile(c.x - 1, c.y + 1); if (E && S) loadTile(c.x + 1, c.y + 1);
+}
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), .05); state.t += dt;
+  let ix = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0) + stick.x;
+  let iz = (keys['s'] || keys['arrowdown'] ? 1 : 0) - (keys['w'] || keys['arrowup'] ? 1 : 0) + stick.y;
+  const mag = Math.hypot(ix, iz); state.moving = mag > .1;
+  if (state.moving) {
+    ix /= Math.max(1, mag); iz /= Math.max(1, mag);
+    const sp = (keys['shift'] ? 9 : 4.6) * Math.min(1, mag) * dt, c = Math.cos(state.cam), s = Math.sin(state.cam);
+    const wx = ix * c + iz * s, wz = -ix * s + iz * c;            // world dir (x east, z south)
+    const nx = state.x + wx * sp, nn = state.n - wz * sp;
+    if (!blocked(nx, nn)) { state.x = nx; state.n = nn; } else if (!blocked(nx, state.n)) state.x = nx; else if (!blocked(state.x, nn)) state.n = nn;
+    const target = Math.atan2(wx, wz); let d = target - state.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); state.yaw += d * Math.min(1, dt * 12);
+  }
+  me.position.set(state.x, 0, -state.n); me.rotation.y = state.yaw;
+  const sw = state.moving ? Math.sin(state.t * (keys['shift'] ? 14 : 9)) * .8 : 0, u = me.userData;
+  u.legL.rotation.x = sw; u.legR.rotation.x = -sw; u.armL.rotation.x = -sw * .8; u.armR.rotation.x = sw * .8;
+  const cx = state.x - Math.sin(state.cam) * Math.cos(state.pitch) * state.dist, cz = -state.n + Math.cos(state.cam) * Math.cos(state.pitch) * state.dist, cy = 1.4 + Math.sin(state.pitch) * state.dist;
+  camera.position.set(cx, cy, cz); camera.lookAt(state.x, 1.5, -state.n);
+  ground.position.x = Math.round(state.x / 100) * 100; ground.position.z = Math.round(-state.n / 100) * 100;
+  people.forEach((q) => { const w = Math.sin(state.t * 4 + q.phase) * .5; q.ch.userData.armR.rotation.z = -2.4 + w * .6; q.ch.userData.armL.rotation.x = 0; });
+  acc += dt; accStream += dt;
+  if (accStream > .09) { accStream = 0; buildBatch(state.x, state.n, 520, 110); streamTrees(state.x, state.n, 420); }
+  if (acc > .4) { acc = 0; ensureTiles(); refreshShops();
+    near = null; let bd = 9; people.forEach((q) => { const d = Math.hypot(q.x - state.x, q.n - state.n); if (d < bd) { bd = d; near = q; } });
+    let txt = '';
+    if (near) txt = `👋 ${near.p.name} · ${near.p.headline} — press E to meet`; else { let b2 = 30, bp = null; pois.forEach((q) => { const d = Math.hypot(q.x - state.x, q.n - state.n); if (d < b2) { b2 = d; bp = q; } }); if (bp) txt = `📍 ${bp.name} · ${bp.kind} · ${Math.round(b2)} m`; }
+    $('prompt').textContent = txt; $('meet').hidden = !near; }
+  if (treeDirty) { treeDirty = false; trunk.instanceMatrix.needsUpdate = true; canopy.instanceMatrix.needsUpdate = true; if (canopy.instanceColor) canopy.instanceColor.needsUpdate = true; }
+  renderer.render(scene, camera);
+}
+
+// ---------- boot ----------
+(async function boot() {
+  const pct = (v, label) => { $('barfill').style.width = v + '%'; $('barpct').textContent = Math.round(v) + '%'; if (label) $('barlabel').textContent = label; };
+  pct(8);
+  const c = lonLatToTile(START.lng, START.lat); await loadTile(c.x, c.y);
+  let tries = 0; while (tilesLoaded.get(c.x + ':' + c.y) !== 'ok' && tries++ < 40) { await new Promise((r) => setTimeout(r, 500)); }
+  // spawn on the nearest road, so you start in a street not inside a building
+  let best = null, bd = 1e9; pendingR.forEach((r) => r.pts.forEach((p) => { const d = Math.hypot(p[0], p[1]); if (d < bd && !blocked(p[0], p[1])) { bd = d; best = p; } }));
+  if (best) { state.x = best[0]; state.n = best[1]; }
+  pct(25, 'PAINTING THE CITY…'); frame();
+  const total = Math.max(1, pendingB.filter((b) => (b.x - state.x) ** 2 + (b.n - state.n) ** 2 < 300 * 300).length);
+  const t0 = performance.now();
+  await new Promise((resolve) => { (function step() {
+    buildBatch(state.x, state.n, 300, 160); streamTrees(state.x, state.n, 300);
+    const v = 25 + 70 * Math.min(1, totalBuilt / total); pct(v);
+    if (totalBuilt >= total * .98 || performance.now() - t0 > 25000) resolve(); else setTimeout(step, 30); })(); });
+  pct(100); ensureTiles(); loadPeople(); $('hud').hidden = false; $('loader').classList.add('done');
+  window.__walk = { state, counts: () => ({ built: totalBuilt, pendingB: pendingB.length, trees: nTrees, pois: pois.length, tiles: tilesLoaded.size }) };
+})();

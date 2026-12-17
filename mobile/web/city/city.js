@@ -106,9 +106,7 @@
 
   var walker = window.KumariWalkInit ? window.KumariWalkInit(viewer, { onMeet: function (p) { showPerson(p); } }) : null;
   function startWalk(lat, lng) {
-    if (!walker) return;
-    stopTour(); card.hidden = true;
-    walker.start(lat, lng);
+    window.location.href = '../walk/index.html?lat=' + lat.toFixed(6) + '&lng=' + lng.toFixed(6);
   }
   document.getElementById('walk').addEventListener('click', function () {
     var c = viewer.camera.pickEllipsoid(new Cesium.Cartesian2(viewer.canvas.clientWidth / 2, viewer.canvas.clientHeight / 2));
