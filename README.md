@@ -64,7 +64,7 @@ The platform-generation command is needed once because generated Android/Web run
 
 The clients contain demo content so they are useful without infrastructure. Set `VITE_API_URL` or Flutter's `--dart-define=API_BASE_URL=...` to connect the API.
 
-The admin dashboard automatically connects to the local API, authenticates the demo administrator, and falls back to clearly labelled offline demo data when the API is unavailable. Bundled demo credentials must be replaced with an interactive login before production.
+The admin dashboard now requires an interactive sign-in by an `official` or `platform_admin` account and shows only live API data.
 
 The implemented MVP covers the launch spine: community feed, civic reporting/tracking, services, explorer, identity language, and operations. See `docs/` for the complete product and scale-out plan.
 

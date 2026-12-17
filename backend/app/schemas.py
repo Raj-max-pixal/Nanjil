@@ -332,3 +332,115 @@ class ComplaintStatusUpdate(BaseModel):
     status: ComplaintStatus
     department: str | None = Field(default=None, max_length=120)
     public_note: str | None = Field(default=None, max_length=1000)
+
+
+# --- Trust, safety and official communication -------------------------------
+
+class VerificationStatus(StrEnum):
+    pending = "pending"
+    approved = "approved"
+    rejected = "rejected"
+
+
+class VerificationRequestCreate(BaseModel):
+    badge: Badge
+    organisation: str | None = Field(default=None, max_length=160)
+    evidence_note: str = Field(min_length=20, max_length=2000)
+
+
+class VerificationDecision(BaseModel):
+    approve: bool
+    review_note: str | None = Field(default=None, max_length=1000)
+
+
+class VerificationRequest(BaseModel):
+    id: str
+    user_id: str
+    username: str
+    full_name: str
+    badge: Badge
+    organisation: str | None
+    evidence_note: str
+    status: VerificationStatus
+    review_note: str | None
+    created_at: datetime
+    reviewed_at: datetime | None
+
+
+class ReportReason(StrEnum):
+    spam = "spam"
+    harassment = "harassment"
+    misinformation = "misinformation"
+    scam = "scam"
+    impersonation = "impersonation"
+    inappropriate = "inappropriate"
+    other = "other"
+
+
+class ReportTarget(StrEnum):
+    post = "post"
+    comment = "comment"
+    thread = "thread"
+    listing = "listing"
+    user = "user"
+
+
+class ContentReportCreate(BaseModel):
+    target_type: ReportTarget
+    target_id: str = Field(min_length=1, max_length=64)
+    reason: ReportReason
+    detail: str | None = Field(default=None, max_length=1000)
+
+
+class ReportDecision(BaseModel):
+    action_taken: bool
+    review_note: str | None = Field(default=None, max_length=1000)
+
+
+class ContentReport(BaseModel):
+    id: str
+    target_type: ReportTarget
+    target_id: str
+    reason: ReportReason
+    detail: str | None
+    status: str
+    review_note: str | None
+    created_at: datetime
+    reviewed_at: datetime | None
+
+
+class AnnouncementSeverity(StrEnum):
+    info = "info"
+    advisory = "advisory"
+    emergency = "emergency"
+
+
+class AnnouncementCreate(BaseModel):
+    title: str = Field(min_length=4, max_length=140)
+    body: str = Field(min_length=10, max_length=4000)
+    severity: AnnouncementSeverity = AnnouncementSeverity.info
+    locality: str | None = Field(default=None, max_length=120)
+    expires_in_hours: int | None = Field(default=None, ge=1, le=24 * 90)
+
+
+class Announcement(BaseModel):
+    id: str
+    title: str
+    body: str
+    severity: AnnouncementSeverity
+    locality: str | None
+    author_name: str
+    author_badge: Badge
+    created_at: datetime
+    expires_at: datetime | None
+
+
+class AuditEntry(BaseModel):
+    id: int
+    actor_id: str
+    actor_username: str | None
+    action: str
+    target_type: str
+    target_id: str
+    detail: dict
+    created_at: datetime

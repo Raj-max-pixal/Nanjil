@@ -47,6 +47,10 @@ services:
         generateValue: true
       - key: MEDIA_UPLOAD_SECRET
         generateValue: true
+      # Render appends to a client-supplied X-Forwarded-For, so the rate limiter
+      # only trusts headers set by the Cloudflare edge in front of Render.
+      - key: CLIENT_IP_HEADER
+        value: true-client-ip,cf-connecting-ip
       - key: AUTO_CREATE_DB
         value: "true"
       - key: SEED_DEMO_DATA

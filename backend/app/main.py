@@ -10,6 +10,9 @@ from .db import get_session, initialize_database
 from .repositories import CommunityRepository, ComplaintRepository, ContentRepository, PlaceRepository, ServiceRepository
 from .media_service import create_intent, finalize_upload, media_path
 from .models import MediaRecord
+from .ratelimit import login_limiter, refresh_limiter, register_limiter, report_limiter, verification_limiter
+from .schemas import Announcement, AnnouncementCreate, AuditEntry, ContentReport, ContentReportCreate, ReportDecision, VerificationDecision, VerificationRequest, VerificationRequestCreate
+from .trust import TrustRepository
 
 
 @asynccontextmanager
@@ -39,14 +42,14 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/api/v1/auth/register", response_model=TokenPair, status_code=status.HTTP_201_CREATED)
+@app.post("/api/v1/auth/register", response_model=TokenPair, status_code=status.HTTP_201_CREATED, dependencies=[Depends(register_limiter)])
 def register_user(payload: RegisterRequest, session: Annotated[Session, Depends(get_session)]) -> TokenPair:
     user = register(session, payload.username, payload.full_name, payload.password, payload.locality)
     access, refresh, expires_in = issue_tokens(session, user)
     return TokenPair(access_token=access, refresh_token=refresh, expires_in=expires_in, user=public_user(user))
 
 
-@app.post("/api/v1/auth/login", response_model=TokenPair)
+@app.post("/api/v1/auth/login", response_model=TokenPair, dependencies=[Depends(login_limiter)])
 def login(payload: LoginRequest, session: Annotated[Session, Depends(get_session)]) -> TokenPair:
     user = authenticate(session, payload.username, payload.password)
     if not user:
@@ -55,7 +58,7 @@ def login(payload: LoginRequest, session: Annotated[Session, Depends(get_session
     return TokenPair(access_token=access, refresh_token=refresh, expires_in=expires_in, user=public_user(user))
 
 
-@app.post("/api/v1/auth/refresh", response_model=TokenPair)
+@app.post("/api/v1/auth/refresh", response_model=TokenPair, dependencies=[Depends(refresh_limiter)])
 def refresh(payload: RefreshRequest, session: Annotated[Session, Depends(get_session)]) -> TokenPair:
     user, access, refresh_token, expires_in = rotate_refresh(session, payload.refresh_token)
     return TokenPair(access_token=access, refresh_token=refresh_token, expires_in=expires_in, user=public_user(user))
@@ -294,5 +297,86 @@ def list_fm_stations(session: Annotated[Session, Depends(get_session)]) -> list[
 
 
 @app.get("/api/v1/admin/metrics", response_model=Metrics)
-def admin_metrics(_: Annotated[dict, Depends(require_permission("complaint:manage"))]) -> Metrics:
-    return Metrics(active_users=2847, open_complaints=146, resolution_rate=72.4, pending_verifications=38, service_bookings=214, median_response_hours=5.8)
+def admin_metrics(_: Annotated[dict, Depends(require_permission("complaint:manage"))], session: Annotated[Session, Depends(get_session)]) -> Metrics:
+    return TrustRepository(session).metrics()
+
+
+def _error(code: int, key: str, message: str) -> HTTPException:
+    return HTTPException(status_code=code, detail={"code": key, "message": message})
+
+
+@app.get("/api/v1/announcements", response_model=list[Announcement])
+def list_announcements(session: Annotated[Session, Depends(get_session)], locality: str | None = None, limit: int = Query(30, ge=1, le=100)) -> list[Announcement]:
+    return TrustRepository(session).list_announcements(locality, limit)
+
+
+@app.post("/api/v1/announcements", response_model=Announcement, status_code=status.HTTP_201_CREATED)
+def publish_announcement(payload: AnnouncementCreate, user: Annotated[dict, Depends(require_permission("announcement:create"))], session: Annotated[Session, Depends(get_session)]) -> Announcement:
+    return TrustRepository(session).create_announcement(user["id"], payload)
+
+
+@app.post("/api/v1/verification/requests", response_model=VerificationRequest, status_code=status.HTTP_201_CREATED, dependencies=[Depends(verification_limiter)])
+def request_verification(payload: VerificationRequestCreate, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> VerificationRequest:
+    try:
+        return TrustRepository(session).request_verification(user["id"], payload)
+    except ValueError as error:
+        messages = {
+            "not_requestable": "That badge cannot be requested.",
+            "already_verified": "Your account already has that badge.",
+            "already_pending": "You already have a verification request awaiting review.",
+        }
+        raise _error(status.HTTP_409_CONFLICT, str(error), messages.get(str(error), "Request cannot be submitted.")) from None
+
+
+@app.get("/api/v1/verification/requests/mine", response_model=list[VerificationRequest])
+def my_verification_requests(user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> list[VerificationRequest]:
+    return TrustRepository(session).my_verifications(user["id"])
+
+
+@app.get("/api/v1/admin/verification/requests", response_model=list[VerificationRequest])
+def list_verification_requests(_: Annotated[dict, Depends(require_permission("verification:manage"))], session: Annotated[Session, Depends(get_session)], status_filter: str | None = "pending") -> list[VerificationRequest]:
+    return TrustRepository(session).list_verifications(status_filter)
+
+
+@app.post("/api/v1/admin/verification/requests/{request_id}/decision", response_model=VerificationRequest)
+def decide_verification(request_id: str, payload: VerificationDecision, user: Annotated[dict, Depends(require_permission("verification:manage"))], session: Annotated[Session, Depends(get_session)]) -> VerificationRequest:
+    try:
+        return TrustRepository(session).decide_verification(request_id, user["id"], payload.approve, payload.review_note)
+    except KeyError:
+        raise _error(status.HTTP_404_NOT_FOUND, "request_not_found", "Verification request was not found.") from None
+    except PermissionError:
+        raise _error(status.HTTP_403_FORBIDDEN, "self_review", "You cannot review your own verification request.") from None
+    except ValueError as error:
+        messages = {"already_decided": "This request has already been reviewed.", "reason_required": "A reason is required when rejecting a request."}
+        raise _error(status.HTTP_409_CONFLICT, str(error), messages.get(str(error), "Decision cannot be recorded.")) from None
+
+
+@app.post("/api/v1/reports", response_model=ContentReport, status_code=status.HTTP_201_CREATED, dependencies=[Depends(report_limiter)])
+def report_content(payload: ContentReportCreate, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> ContentReport:
+    try:
+        return TrustRepository(session).create_report(user["id"], payload)
+    except KeyError:
+        raise _error(status.HTTP_404_NOT_FOUND, "target_not_found", "The reported item no longer exists.") from None
+    except ValueError as error:
+        messages = {"duplicate": "You have already reported this item.", "self_report": "You cannot report your own account."}
+        raise _error(status.HTTP_409_CONFLICT, str(error), messages.get(str(error), "Report cannot be submitted.")) from None
+
+
+@app.get("/api/v1/admin/reports", response_model=list[ContentReport])
+def list_reports(_: Annotated[dict, Depends(require_permission("moderation:manage"))], session: Annotated[Session, Depends(get_session)], status_filter: str | None = "open") -> list[ContentReport]:
+    return TrustRepository(session).list_reports(status_filter)
+
+
+@app.post("/api/v1/admin/reports/{report_id}/decision", response_model=ContentReport)
+def decide_report(report_id: str, payload: ReportDecision, user: Annotated[dict, Depends(require_permission("moderation:manage"))], session: Annotated[Session, Depends(get_session)]) -> ContentReport:
+    try:
+        return TrustRepository(session).decide_report(report_id, user["id"], payload.action_taken, payload.review_note)
+    except KeyError:
+        raise _error(status.HTTP_404_NOT_FOUND, "report_not_found", "Report was not found.") from None
+    except ValueError:
+        raise _error(status.HTTP_409_CONFLICT, "already_decided", "This report has already been reviewed.") from None
+
+
+@app.get("/api/v1/admin/audit-log", response_model=list[AuditEntry])
+def audit_log(_: Annotated[dict, Depends(require_permission("audit:read"))], session: Annotated[Session, Depends(get_session)], limit: int = Query(100, ge=1, le=500)) -> list[AuditEntry]:
+    return TrustRepository(session).list_audit(limit)

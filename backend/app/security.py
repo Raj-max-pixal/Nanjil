@@ -32,7 +32,9 @@ PERMISSIONS = {
     "platform_admin": {
         "complaint:create",
         "complaint:manage",
+        "announcement:create",
         "verification:manage",
+        "moderation:manage",
         "user:manage",
         "audit:read",
         "profile:self",

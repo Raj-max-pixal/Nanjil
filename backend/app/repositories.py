@@ -56,6 +56,7 @@ from .schemas import (
 )
 from .store import ALLOWED_TRANSITIONS
 from .media_service import claim_media
+from .trust import add_audit
 
 
 BOOKING_TRANSITIONS = {
@@ -165,6 +166,14 @@ class ComplaintRepository:
                 actor_id=actor_id,
                 public_note=public_note,
             )
+        )
+        add_audit(
+            self.session,
+            actor_id,
+            "complaint.status_changed",
+            "complaint",
+            record.id,
+            {"from": current.value, "to": next_status.value, "department": record.department},
         )
         self.session.commit()
         return complaint_schema(record)

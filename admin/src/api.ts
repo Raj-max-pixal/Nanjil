@@ -35,20 +35,30 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-async function adminToken(): Promise<string> {
-  const result = await request<{access_token: string}>('/auth/login', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      username: import.meta.env.VITE_ADMIN_USERNAME ?? 'admin',
-      password: import.meta.env.VITE_ADMIN_PASSWORD ?? 'Admin@123',
-    }),
-  });
-  return result.access_token;
+export type Session = {token: string; name: string; roles: string[]};
+
+const SESSION_KEY = 'nk_admin_session';
+
+export function savedSession(): Session | null {
+  try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null'); } catch { return null; }
 }
 
-export async function loadDashboard(): Promise<{metrics: DashboardMetrics; complaints: ComplaintRow[]}> {
-  const token = await adminToken();
+export function clearSession() { sessionStorage.removeItem(SESSION_KEY); }
+
+export async function signIn(username: string, password: string): Promise<Session> {
+  const result = await request<{access_token: string; user: {full_name: string; roles: string[]}}>('/auth/login', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({username, password}),
+  });
+  const allowed = ['platform_admin', 'official'];
+  if (!result.user.roles.some((role) => allowed.includes(role))) throw new Error('This account is not authorised for operations access.');
+  const session = {token: result.access_token, name: result.user.full_name, roles: result.user.roles};
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  return session;
+}
+
+export async function loadDashboard(token: string): Promise<{metrics: DashboardMetrics; complaints: ComplaintRow[]}> {
   const headers = {Authorization: `Bearer ${token}`};
   const [metrics, records] = await Promise.all([
     request<DashboardMetrics>('/admin/metrics', {headers}),
