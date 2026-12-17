@@ -488,3 +488,22 @@ class AnnouncementRecord(Base):
     expires_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+
+
+class CityPersonRecord(Base):
+    """An opt-in pin on the 3D "People of Kumari" map (one per account)."""
+
+    __tablename__ = "city_people"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(36), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(120), default="")
+    headline: Mapped[str] = mapped_column(String(80), default="")
+    building: Mapped[str] = mapped_column(String(240), default="")
+    town: Mapped[str] = mapped_column(String(40), index=True, default="")
+    latitude: Mapped[float] = mapped_column(Float, default=0)
+    longitude: Mapped[float] = mapped_column(Float, default=0)
+    link: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    status: Mapped[str] = mapped_column(String(12), default="pending", index=True)
+    review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

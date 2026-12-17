@@ -158,6 +158,31 @@ class EngagementResult {
       EngagementResult(json['active'] as bool, json['count'] as int? ?? 0);
 }
 
+class CityPin {
+  final String id, name, headline, building, town, status;
+  final String? link, reviewNote;
+  const CityPin({
+    required this.id,
+    required this.name,
+    required this.headline,
+    required this.building,
+    required this.town,
+    required this.status,
+    this.link,
+    this.reviewNote,
+  });
+  factory CityPin.fromJson(Map<String, dynamic> json) => CityPin(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        headline: json['headline'] as String,
+        building: json['building'] as String,
+        town: json['town'] as String,
+        status: json['status'] as String,
+        link: json['link'] as String?,
+        reviewNote: json['review_note'] as String?,
+      );
+}
+
 class PlaceReviewSummary {
   final String id, authorName, body, createdAt;
   final double rating;
@@ -541,6 +566,30 @@ class ApiClient {
         if (videoUrl != null) 'video_url': videoUrl,
       });
 
+  Future<CityPin?> getMyCityPin() async {
+    final data = await _authorized('GET', '/city/people/mine');
+    return data.isEmpty ? null : CityPin.fromJson(data);
+  }
+
+  Future<CityPin> saveMyCityPin({
+    required String headline,
+    required String building,
+    required String town,
+    String? link,
+  }) async {
+    final data = await _authorized('PUT', '/city/people/mine', body: {
+      'headline': headline.trim(),
+      'building': building.trim(),
+      'town': town,
+      'link': (link == null || link.trim().isEmpty) ? null : link.trim(),
+    });
+    return CityPin.fromJson(data);
+  }
+
+  Future<void> deleteMyCityPin() async {
+    await _authorized('DELETE', '/city/people/mine');
+  }
+
   Future<List<PlaceReviewSummary>> getPlaceReviews(String placeId) async =>
       (await _getList('/places/$placeId/reviews'))
           .map(PlaceReviewSummary.fromJson)
@@ -784,15 +833,17 @@ class ApiClient {
           await http.post(uri, headers: headers, body: jsonEncode(body ?? {})),
         'PATCH' =>
           await http.patch(uri, headers: headers, body: jsonEncode(body ?? {})),
+        'PUT' =>
+          await http.put(uri, headers: headers, body: jsonEncode(body ?? {})),
+        'DELETE' => await http.delete(uri, headers: headers),
         _ => await http.get(uri, headers: headers),
       };
     } catch (_) {
       throw const ApiException(
           'Cannot reach Namma Kumari. Check that the API is running.');
     }
-    final decoded = response.body.isEmpty
-        ? <String, dynamic>{}
-        : jsonDecode(response.body) as Map<String, dynamic>;
+    final raw = response.body.isEmpty ? null : jsonDecode(response.body);
+    final decoded = raw is Map<String, dynamic> ? raw : <String, dynamic>{};
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final detail = decoded['detail'];
       final message = detail is Map<String, dynamic>

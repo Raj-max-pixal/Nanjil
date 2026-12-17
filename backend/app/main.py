@@ -10,10 +10,11 @@ from .db import get_session, initialize_database, session_factory
 from .repositories import CommunityRepository, ComplaintRepository, ContentRepository, PlaceRepository, ServiceRepository
 from .media_service import create_intent, finalize_upload, media_path
 from .models import MediaRecord
-from .ratelimit import place_submission_limiter, login_limiter, refresh_limiter, register_limiter, report_limiter, verification_limiter
+from .ratelimit import city_person_limiter, place_submission_limiter, login_limiter, refresh_limiter, register_limiter, report_limiter, verification_limiter
 from .schemas import Announcement, AnnouncementCreate, AuditEntry, ContentReport, ContentReportCreate, ReportDecision, VerificationDecision, VerificationRequest, VerificationRequestCreate
 from .trust import TrustRepository, add_audit
 from .import_osm import import_places
+from .city import CityPerson, CityPersonSubmit, CityRepository
 from .places_catalog import CATEGORIES
 from .schemas import CategoryCount, PlaceDecision, PlaceSubmission
 
@@ -295,6 +296,45 @@ def decide_place(place_id: str, payload: PlaceDecision, user: Annotated[dict, De
         raise _error(status.HTTP_404_NOT_FOUND, "place_not_found", "Place was not found.") from None
     except ValueError as error:
         messages = {"already_decided": "This place has already been reviewed.", "reason_required": "A reason is required when rejecting a place."}
+        raise _error(status.HTTP_409_CONFLICT, str(error), messages.get(str(error), "Decision cannot be recorded.")) from None
+
+
+@app.get("/api/v1/city/people", response_model=list[CityPerson])
+def city_people(session: Annotated[Session, Depends(get_session)]) -> list[CityPerson]:
+    return CityRepository(session).approved()
+
+
+@app.get("/api/v1/city/people/mine", response_model=CityPerson | None)
+def my_city_pin(user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> CityPerson | None:
+    return CityRepository(session).mine(user["id"])
+
+
+@app.put("/api/v1/city/people/mine", response_model=CityPerson, dependencies=[Depends(city_person_limiter)])
+def put_city_pin(payload: CityPersonSubmit, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> CityPerson:
+    try:
+        return CityRepository(session).upsert(user, payload)
+    except ValueError:
+        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "invalid_town", "Choose one of the listed towns.") from None
+
+
+@app.delete("/api/v1/city/people/mine", status_code=status.HTTP_204_NO_CONTENT)
+def delete_city_pin(user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> None:
+    CityRepository(session).delete(user["id"])
+
+
+@app.get("/api/v1/admin/city/people/pending", response_model=list[CityPerson])
+def pending_city_people(_: Annotated[dict, Depends(require_permission("moderation:manage"))], session: Annotated[Session, Depends(get_session)]) -> list[CityPerson]:
+    return CityRepository(session).pending()
+
+
+@app.post("/api/v1/admin/city/people/{person_id}/decision", response_model=CityPerson)
+def decide_city_person(person_id: str, payload: PlaceDecision, user: Annotated[dict, Depends(require_permission("moderation:manage"))], session: Annotated[Session, Depends(get_session)]) -> CityPerson:
+    try:
+        return CityRepository(session).decide(person_id, user["id"], payload.approve, payload.review_note)
+    except KeyError:
+        raise _error(status.HTTP_404_NOT_FOUND, "person_not_found", "Person was not found.") from None
+    except ValueError as error:
+        messages = {"already_decided": "This profile has already been reviewed.", "reason_required": "A reason is required when rejecting a profile."}
         raise _error(status.HTTP_409_CONFLICT, str(error), messages.get(str(error), "Decision cannot be recorded.")) from None
 
 

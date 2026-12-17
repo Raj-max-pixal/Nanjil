@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>People of Kumari · 3D district map</title>
+  <meta name="description" content="A stylised 3D map of Nagercoil and Kanyakumari. Every pin is a real person from the district.">
+  <meta name="theme-color" content="#1c1f2b">
+  <link rel="icon" type="image/png" href="../favicon.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css">
+  <link rel="stylesheet" href="city.css">
+</head>
+<body>
+  <div id="stage" aria-label="3D map of Kanyakumari district"></div>
+
+  <div id="loader"><div class="ring"></div><p>PAINTING THE CITY…</p></div>
+  <div id="nowebgl" hidden>
+    <h2>This map needs WebGL</h2>
+    <p>Your browser or device cannot draw 3D graphics right now. Try the normal map in the Namma Kumari app instead.</p>
+    <a class="btn" href="../">Open the app</a>
+  </div>
+
+  <header id="top">
+    <a class="brand" href="../" aria-label="Back to Namma Kumari">
+      <span class="logo">✦</span>
+      <span><b>People of Kumari</b><small id="count">Loading…</small></span>
+    </a>
+    <div class="actions">
+      <button id="mood" class="chip" title="Change the time of day">🌇 Evening</button>
+      <button id="tour" class="chip" title="Fly through the district">▶ Tour</button>
+      <a id="join" class="chip hot" href="../?join=1">＋ Put me on the map</a>
+    </div>
+  </header>
+
+  <nav id="towns" aria-label="Fly to a town"></nav>
+
+  <aside id="card" hidden>
+    <button id="close" aria-label="Close">×</button>
+    <div id="cardBody"></div>
+  </aside>
+
+  <div id="legend">
+    <label><input type="checkbox" id="showPeople" checked> People</label>
+    <label><input type="checkbox" id="showPlaces" checked> Places</label>
+    <span class="hint">Drag to look around · scroll to zoom · right-drag to tilt</span>
+  </div>
+
+  <script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';</script>
+  <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
+  <script src="city.js"></script>
+</body>
+</html>
