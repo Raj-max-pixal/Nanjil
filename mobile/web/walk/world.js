@@ -185,7 +185,8 @@ const tilesLoaded = new Map();      // key -> state
 let pendingB = [], pendingP = [], pendingR = [];
 const pois = [];
 let totalBuilt = 0;
-const SHOP = new Set(['shop', 'restaurant', 'cafe', 'fast_food', 'bar', 'bank', 'pharmacy', 'hospital', 'school', 'college', 'place_of_worship', 'grocery', 'clothing_store', 'bakery', 'hotel', 'lodging', 'fuel', 'atm', 'ice_cream', 'library', 'post', 'police', 'townhall', 'marketplace', 'bus', 'mall', 'supermarket', 'jewelry', 'convenience', 'butcher', 'florist', 'books']);
+const SKIP = new Set(['parking', 'bus_stop', 'bench', 'toilets', 'waste_basket', 'drinking_water', 'bicycle_parking', 'telephone', 'post_box', 'recycling', 'fountain', 'viewpoint', 'information', 'shelter']);
+const CAT = (c) => /school|college|university|kindergarten|library/.test(c) ? '#2563eb' : /office|government|townhall|town_hall|police|courthouse|post|bank|atm|insurance/.test(c) ? '#0f766e' : /hospital|clinic|doctor|pharmacy|dentist/.test(c) ? '#dc2626' : /restaurant|cafe|fast_food|bar|bakery|ice_cream|food/.test(c) ? '#ea580c' : /worship|temple|church|mosque/.test(c) ? '#a16207' : '#7c3aed';
 const ROAD_W = { motorway: 11, trunk: 10, primary: 8, secondary: 7, tertiary: 6, minor: 4.6, service: 3.2, residential: 4.6, path: 2, pedestrian: 2.6, track: 2.6, footway: 1.8 };
 
 const lonLatToTile = (lng, lat) => { const n = 2 ** Z, r = lat * Math.PI / 180; return { x: Math.floor((lng + 180) / 360 * n), y: Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n) }; };
@@ -239,8 +240,8 @@ function ingest(tx, ty, L) {
     mk(pos, idx, ROAD_MAT); mk(ppos, pidx, PATH_MAT);
   }
   // shops & places
-  if (L.poi) L.poi.feats.forEach((f) => { const p = f.props; if (!p.name || !f.rings.length || !(SHOP.has(p.class) || SHOP.has(p.subclass))) return;
-    const q = loc(f.rings[0][0], L.poi.extent); pois.push({ name: p.name, kind: String(p.subclass || p.class || '').replace(/_/g, ' '), x: q[0], n: q[1], id: pois.length }); });
+  if (L.poi) L.poi.feats.forEach((f) => { const p = f.props; if (!p.name || !f.rings.length || SKIP.has(p.class) || SKIP.has(p.subclass)) return;
+    const q = loc(f.rings[0][0], L.poi.extent); pois.push({ name: p.name, kind: String(p.subclass || p.class || '').replace(/_/g, ' '), cat: CAT(String(p.class || '') + ' ' + String(p.subclass || '')), x: q[0], n: q[1], id: pois.length }); });
 }
 
 // ---------- streaming builders ----------
@@ -336,6 +337,11 @@ function movePad(e) { const r = pad.getBoundingClientRect(); let x = (e.clientX 
 pad.addEventListener('pointerdown', (e) => { padOn = true; pad.setPointerCapture(e.pointerId); movePad(e); e.stopPropagation(); });
 pad.addEventListener('pointermove', (e) => { if (padOn) movePad(e); });
 pad.addEventListener('pointerup', () => { padOn = false; stick.x = stick.y = 0; knob.style.transform = ''; });
+$('invite').addEventListener('click', () => {
+  const url = location.origin + '/?join=1', text = 'I am putting myself on the People of Kumari map. Join the city of Nagercoil and Kanyakumari:';
+  if (navigator.share) { navigator.share({ title: 'People of Kumari', text, url }).catch(() => {}); return; }
+  window.open('https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(url), '_blank', 'noopener');
+});
 $('meet').addEventListener('click', () => tryMeet());
 $('cardx').addEventListener('click', () => { $('card').hidden = true; });
 
@@ -369,14 +375,14 @@ function tryMeet() {
 // ---------- shop labels (lazy, near the player) ----------
 const shopObjs = new Map(); const AWN = [0xe0533d, 0x2fa6c4, 0xf2a900, 0x5bb85d, 0x9b5de5];
 function refreshShops() {
-  const want = pois.map((q) => ({ q, d: Math.hypot(q.x - state.x, q.n - state.n) })).filter((o) => o.d < 110).sort((a, b) => a.d - b.d).slice(0, 28);
+  const want = pois.map((q) => ({ q, d: Math.hypot(q.x - state.x, q.n - state.n) })).filter((o) => o.d < 140).sort((a, b) => a.d - b.d).slice(0, 40);
   const keep = new Set(want.map((o) => o.q.id));
   for (const [id, o] of shopObjs) if (!keep.has(id)) { scene.remove(o); o.traverse((c) => { if (c.material) { c.material.map && c.material.map.dispose(); c.material.dispose(); } if (c.geometry && c.geometry.dispose && c.type !== 'Sprite') c.geometry.dispose(); }); shopObjs.delete(id); }
   want.forEach(({ q }) => { if (shopObjs.has(q.id)) return;
     const g = new THREE.Group(); g.position.set(q.x, 0, -q.n);
-    const aw = new THREE.Mesh(new THREE.BoxGeometry(3.4, .22, 1.5), new THREE.MeshLambertMaterial({ color: AWN[q.id % AWN.length], flatShading: true })); aw.position.y = 2.7; g.add(aw);
+    const aw = new THREE.Mesh(new THREE.BoxGeometry(3.4, .22, 1.5), new THREE.MeshLambertMaterial({ color: new THREE.Color(q.cat), flatShading: true })); aw.position.y = 2.7; g.add(aw);
     [-1.5, 1.5].forEach((dx) => { const pl = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.7, 5), new THREE.MeshLambertMaterial({ color: 0x3a3a44 })); pl.position.set(dx, 1.35, .6); g.add(pl); });
-    const sp = label(q.name, 'rgba(28,31,43,.88)', 26); sp.position.y = 4.2; g.add(sp);
+    const sp = label(q.name, q.cat, 26); sp.position.y = 4.2; g.add(sp);
     scene.add(g); shopObjs.set(q.id, g); });
 }
 
