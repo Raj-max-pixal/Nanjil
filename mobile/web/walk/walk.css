@@ -31,3 +31,5 @@ h1{margin:0;font:800 clamp(64px,16vw,130px)/.9 'Barlow Condensed',Impact,sans-se
 #cardbody a.btn{display:inline-block;margin-top:10px;background:linear-gradient(135deg,#f9a826,#ff4d8d);color:#fff;padding:10px 16px;text-decoration:none;font-weight:700}
 #nogl{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;z-index:40}
 #nogl a{color:var(--amber)}
+
+#invite{position:absolute;right:12px;top:max(56px,calc(env(safe-area-inset-top) + 44px));pointer-events:auto;border:0;padding:9px 14px;font:800 14px 'Barlow Condensed',sans-serif;letter-spacing:.1em;background:var(--glass);color:var(--amber);border:1px solid rgba(249,168,38,.5)}
