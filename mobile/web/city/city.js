@@ -112,7 +112,7 @@
     viewer.camera.flyToBoundingSphere(
       new Cesium.BoundingSphere(Cesium.Cartesian3.fromDegrees(t[1], t[0], 0), 1),
       { duration: seconds == null ? 2.4 : seconds,
-        offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(25), Cesium.Math.toRadians(-32), 4200) });
+        offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(25), Cesium.Math.toRadians(-34), 3000) });
   }
   function overview(instant) {
     viewer.camera.flyTo({
@@ -164,7 +164,7 @@
     places.forEach(function (p) {
       if (typeof p.latitude !== 'number' || typeof p.longitude !== 'number') return;
       var st = STYLE[p.category] || DEFAULT_STYLE;
-      var w = st[1], h = st[2], base = Cesium.Color.fromCssColorString(st[0]);
+      var w = st[1] * 1.9, h = st[2] * 1.7, base = Cesium.Color.fromCssColorString(st[0]);
       var enu = Cesium.Transforms.eastNorthUpToFixedFrame(
         Cesium.Cartesian3.fromDegrees(p.longitude, p.latitude, 0));
       var mat = Cesium.Matrix4.multiplyByTranslation(enu, new Cesium.Cartesian3(0, 0, h / 2), new Cesium.Matrix4());
