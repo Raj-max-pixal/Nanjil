@@ -659,7 +659,7 @@ class ApiClient {
       });
       if (response.statusCode == 401) {
         token = await _refresh();
-        return _authorizedList(path);
+        return await _authorizedList(path);
       }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         final decoded =
