@@ -1,0 +1,86 @@
+"""Small in-process sliding-window rate limiter.
+
+State lives in this process only, so each API instance counts separately. That
+is adequate for a single Render instance; move the counters to Redis (already in
+the architecture plan) before running several instances.
+
+Behind Render the socket peer is always the platform proxy, so the real client
+address must come from a header the edge sets. Set CLIENT_IP_HEADER to a
+comma-separated list of header names to trust (for example
+``true-client-ip,cf-connecting-ip``). ``X-Forwarded-For`` is deliberately never
+read: Render appends to a client-supplied value, so it can be spoofed.
+"""
+
+import ipaddress
+import os
+import threading
+import time
+from collections import defaultdict, deque
+
+from fastapi import HTTPException, Request, status
+
+_MAX_KEYS = 20_000
+
+
+def client_ip(request: Request) -> str:
+    for name in os.getenv("CLIENT_IP_HEADER", "").split(","):
+        name = name.strip()
+        if not name:
+            continue
+        value = request.headers.get(name, "").strip()
+        try:
+            return str(ipaddress.ip_address(value))
+        except ValueError:
+            continue
+    return request.client.host if request.client else "unknown"
+
+
+class RateLimiter:
+    def __init__(self, name: str, limit: int, window_seconds: int) -> None:
+        self.name = name
+        self.limit = limit
+        self.window = window_seconds
+        self._hits: dict[str, deque[float]] = defaultdict(deque)
+        self._lock = threading.Lock()
+
+    def reset(self) -> None:
+        with self._lock:
+            self._hits.clear()
+
+    def check(self, key: str) -> None:
+        if os.getenv("RATE_LIMIT_ENABLED", "true").lower() != "true":
+            return
+        now = time.monotonic()
+        with self._lock:
+            if len(self._hits) > _MAX_KEYS:
+                self._prune(now)
+            hits = self._hits[key]
+            while hits and now - hits[0] >= self.window:
+                hits.popleft()
+            if len(hits) >= self.limit:
+                retry_after = max(1, int(self.window - (now - hits[0])) + 1)
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail={
+                        "code": "rate_limited",
+                        "message": "Too many requests. Please wait and try again.",
+                    },
+                    headers={"Retry-After": str(retry_after)},
+                )
+            hits.append(now)
+
+    def _prune(self, now: float) -> None:
+        for key in [k for k, v in self._hits.items() if not v or now - v[-1] >= self.window]:
+            del self._hits[key]
+
+    def __call__(self, request: Request) -> None:
+        self.check(client_ip(request))
+
+
+login_limiter = RateLimiter("login", limit=20, window_seconds=60)
+register_limiter = RateLimiter("register", limit=10, window_seconds=3600)
+refresh_limiter = RateLimiter("refresh", limit=60, window_seconds=60)
+report_limiter = RateLimiter("report", limit=20, window_seconds=3600)
+verification_limiter = RateLimiter("verification", limit=5, window_seconds=3600)
+place_submission_limiter = RateLimiter("place_submission", limit=10, window_seconds=3600)
+ALL_LIMITERS = [place_submission_limiter, login_limiter, register_limiter, refresh_limiter, report_limiter, verification_limiter]

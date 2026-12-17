@@ -4361,6 +4361,12 @@ class KumariPlace {
   final String? assetPath;
   final double x;
   final double y;
+  final LatLng? point;
+  final String? address;
+  final String? phone;
+  final String? website;
+  final String? hours;
+  final String? videoUrl;
 
   const KumariPlace({
     required this.id,
@@ -4375,7 +4381,38 @@ class KumariPlace {
     required this.x,
     required this.y,
     this.assetPath,
+    this.point,
+    this.address,
+    this.phone,
+    this.website,
+    this.hours,
+    this.videoUrl,
   });
+
+  /// Builds a place that exists only on the server (imported or community-added).
+  factory KumariPlace.fromRemote(PlaceSummary remote) {
+    final lat = remote.latitude ?? 8.1833;
+    final lng = remote.longitude ?? 77.4119;
+    return KumariPlace(
+      id: remote.id,
+      name: remote.name,
+      area: remote.locality,
+      category: remote.category,
+      description: remote.summary,
+      rating: remote.rating > 0 ? remote.rating.toStringAsFixed(1) : 'New',
+      reviews: remote.reviewCount.toString(),
+      price: remote.priceRange,
+      icon: placeCategoryIcon(remote.category),
+      x: ((lng - 77.2) / 0.4).clamp(0.05, 0.95).toDouble(),
+      y: (1 - (lat - 8.0) / 0.45).clamp(0.05, 0.95).toDouble(),
+      point: LatLng(lat, lng),
+      address: remote.address,
+      phone: remote.phone,
+      website: remote.website,
+      hours: remote.hours,
+      videoUrl: remote.videoUrl,
+    );
+  }
 
   KumariPlace merge(PlaceSummary remote) => KumariPlace(
         id: remote.id,
@@ -4392,9 +4429,17 @@ class KumariPlace {
         x: x,
         y: y,
         assetPath: assetPath,
+        point: remote.latitude != null && remote.longitude != null
+            ? LatLng(remote.latitude!, remote.longitude!)
+            : point,
+        address: remote.address,
+        phone: remote.phone,
+        website: remote.website,
+        hours: remote.hours,
+        videoUrl: remote.videoUrl,
       );
 
-  LatLng get mapPoint => switch (id) {
+  LatLng get mapPoint => point ?? switch (id) {
         'l1' => const LatLng(8.0780, 77.5551),
         'l2' => const LatLng(8.1235, 77.3204),
         'l3' => const LatLng(8.3921, 77.2594),
@@ -4409,6 +4454,22 @@ class KumariPlace {
         _ => const LatLng(8.1833, 77.4119),
       };
 }
+
+IconData placeCategoryIcon(String category) => switch (category) {
+      'Places' => Icons.place_outlined,
+      'Shops' => Icons.storefront_outlined,
+      'Markets' => Icons.shopping_cart_outlined,
+      'Schools' => Icons.school_outlined,
+      'Colleges' => Icons.account_balance_outlined,
+      'Hospitals' => Icons.local_hospital_outlined,
+      'Offices' => Icons.apartment_outlined,
+      'Restaurants' => Icons.restaurant_outlined,
+      'Banks' => Icons.account_balance_wallet_outlined,
+      'Worship' => Icons.temple_hindu_outlined,
+      'Transport' => Icons.directions_bus_outlined,
+      'Hotels' => Icons.hotel_outlined,
+      _ => Icons.home_outlined,
+    };
 
 const kumariPlaces = [
   KumariPlace(
@@ -5370,9 +5431,17 @@ class _MapScreenState extends State<MapScreen> {
     'Shops',
     'Markets',
     'Schools',
-    'Colleges'
+    'Colleges',
+    'Hospitals',
+    'Offices',
+    'Restaurants',
+    'Banks',
+    'Worship',
+    'Transport',
+    'Hotels',
   ];
   List<KumariPlace> places = kumariPlaces;
+  String query = '';
 
   @override
   void initState() {
@@ -5386,19 +5455,30 @@ class _MapScreenState extends State<MapScreen> {
       if (!mounted) return;
       final fallbackById = {for (final place in kumariPlaces) place.id: place};
       setState(() {
-        places = remote
-            .where((item) => fallbackById.containsKey(item.id))
-            .map((item) => fallbackById[item.id]!.merge(item))
-            .toList();
+        if (remote.isEmpty) return;
+        places = remote.map((item) {
+          final base = fallbackById[item.id];
+          return base != null ? base.merge(item) : KumariPlace.fromRemote(item);
+        }).toList();
       });
     } on ApiException {
       // Bundled places stay available when the API is offline.
     }
   }
 
-  List<KumariPlace> get visible => filter == 0
-      ? places
-      : places.where((place) => place.category == filters[filter]).toList();
+  List<KumariPlace> get visible {
+    final Iterable<KumariPlace> base = filter == 0
+        ? places
+        : places.where((place) => place.category == filters[filter]);
+    final term = query.trim().toLowerCase();
+    if (term.isEmpty) return base.toList();
+    return base
+        .where((place) =>
+            place.name.toLowerCase().contains(term) ||
+            place.area.toLowerCase().contains(term) ||
+            place.description.toLowerCase().contains(term))
+        .toList();
+  }
 
   void openPlace(KumariPlace place) => Navigator.push(
         context,
@@ -5424,6 +5504,7 @@ class _MapScreenState extends State<MapScreen> {
                 SizedBox(
                   width: 260,
                   child: TextField(
+                    onChanged: (value) => setState(() => query = value),
                     style: const TextStyle(color: ink),
                     decoration: const InputDecoration(
                         hintText: 'Search places in Kumari',
@@ -5526,6 +5607,15 @@ class _MapScreenState extends State<MapScreen> {
         ),
         body: ListView(
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: TextField(
+                onChanged: (value) => setState(() => query = value),
+                decoration: const InputDecoration(
+                    hintText: 'Search shops, schools, offices, places…',
+                    prefixIcon: Icon(Icons.search)),
+              ),
+            ),
             SizedBox(
               height: 46,
               child: ListView.separated(
@@ -5535,16 +5625,7 @@ class _MapScreenState extends State<MapScreen> {
                 itemCount: filters.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 6),
                 itemBuilder: (_, i) => ChoiceChip(
-                  avatar: Icon(
-                      [
-                        Iconsax.home,
-                        Iconsax.location,
-                        Iconsax.shop,
-                        Iconsax.shopping_cart,
-                        Iconsax.teacher,
-                        Iconsax.building_4,
-                      ][i],
-                      size: 16),
+                  avatar: Icon(placeCategoryIcon(filters[i]), size: 16),
                   label: Text(filters[i]),
                   selected: filter == i,
                   showCheckmark: false,
@@ -5663,8 +5744,14 @@ class _MapScreenState extends State<MapScreen> {
               ]),
             ),
             const SizedBox(height: 6),
-            ...visible.map((place) =>
+            ...visible.take(150).map((place) =>
                 _PlaceResultCard(place: place, onTap: () => openPlace(place))),
+            if (visible.length > 150)
+              const Padding(
+                padding: EdgeInsets.all(14),
+                child: Text('Showing the first 150. Search or pick a category to narrow down.',
+                    style: TextStyle(fontSize: 11, color: Colors.black54)),
+              ),
             const SizedBox(height: 18),
           ],
         ),
@@ -6134,7 +6221,8 @@ class PlaceDetailScreen extends StatelessWidget {
                     Icons.star, place.rating, '${place.reviews} reviews'),
                 _PlaceMetric(
                     Icons.payments_outlined, place.price, 'Typical price'),
-                const _PlaceMetric(Icons.schedule, 'Open now', 'Until 7:00 PM'),
+                _PlaceMetric(Icons.schedule, place.hours ?? 'Hours not listed',
+                    'Opening hours'),
               ]),
               const SizedBox(height: 16),
               Text(place.description,
@@ -6143,7 +6231,10 @@ class PlaceDetailScreen extends StatelessWidget {
               Row(children: [
                 Expanded(
                     child: FilledButton.icon(
-                        onPressed: () {},
+                        onPressed: () => launchUrl(
+                            Uri.parse(
+                                'https://www.google.com/maps/dir/?api=1&destination=${place.mapPoint.latitude},${place.mapPoint.longitude}'),
+                            mode: LaunchMode.externalApplication),
                         icon: const Icon(Icons.directions_outlined),
                         label: const Text('Directions'))),
                 const SizedBox(width: 8),
@@ -6152,6 +6243,35 @@ class PlaceDetailScreen extends StatelessWidget {
                         onPressed: () {},
                         icon: const Icon(Icons.bookmark_border),
                         label: const Text('Save'))),
+              ]),
+              if (place.address != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(place.address!,
+                      style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                ),
+              Wrap(spacing: 8, runSpacing: 4, children: [
+                if (place.phone != null)
+                  TextButton.icon(
+                      onPressed: () => launchUrl(Uri(
+                          scheme: 'tel',
+                          path: place.phone!.replaceAll(RegExp(r'[^0-9+]'), ''))),
+                      icon: const Icon(Icons.call_outlined, size: 18),
+                      label: Text(place.phone!)),
+                if (place.website != null &&
+                    place.website!.startsWith('https://'))
+                  TextButton.icon(
+                      onPressed: () => launchUrl(Uri.parse(place.website!),
+                          mode: LaunchMode.externalApplication),
+                      icon: const Icon(Icons.language, size: 18),
+                      label: const Text('Website')),
+                if (place.videoUrl != null &&
+                    place.videoUrl!.startsWith('https://'))
+                  TextButton.icon(
+                      onPressed: () => launchUrl(Uri.parse(place.videoUrl!),
+                          mode: LaunchMode.externalApplication),
+                      icon: const Icon(Icons.play_circle_outline, size: 18),
+                      label: const Text('Watch video')),
               ]),
               const SizedBox(height: 20),
               const Text('Community posts here',

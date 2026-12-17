@@ -180,6 +180,18 @@ class PlaceRecord(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now
     )
+    address: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    website: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    hours: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    video_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # approved places are public; community submissions start as "pending".
+    status: Mapped[str] = mapped_column(String(12), default="approved", index=True)
+    # curated (hand-entered), osm (imported), community (user submission)
+    source: Mapped[str] = mapped_column(String(16), default="curated")
+    osm_ref: Mapped[str | None] = mapped_column(String(24), nullable=True, unique=True)
+    submitted_by: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class PlaceReviewRecord(Base):
@@ -385,4 +397,94 @@ class ComplaintHistoryRecord(Base):
     public_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now
+    )
+
+
+class AuditLogRecord(Base):
+    """Append-only record of privileged actions (who did what, to what)."""
+
+    __tablename__ = "audit_log_app"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    actor_id: Mapped[str] = mapped_column(String(36), index=True)
+    action: Mapped[str] = mapped_column(String(64), index=True)
+    target_type: Mapped[str] = mapped_column(String(32))
+    target_id: Mapped[str] = mapped_column(String(64))
+    detail: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, index=True
+    )
+
+
+class VerificationRequestRecord(Base):
+    """A user's request for a verification badge, reviewed by an administrator."""
+
+    __tablename__ = "verification_requests_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users_app.id", ondelete="CASCADE"), index=True
+    )
+    badge: Mapped[str] = mapped_column(String(32))
+    organisation: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    evidence_note: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    reviewer_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class ContentReportRecord(Base):
+    """A user report about a post, thread, comment, listing or account."""
+
+    __tablename__ = "content_reports_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    reporter_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users_app.id", ondelete="CASCADE"), index=True
+    )
+    target_type: Mapped[str] = mapped_column(String(24))
+    target_id: Mapped[str] = mapped_column(String(64))
+    reason: Mapped[str] = mapped_column(String(32))
+    detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="open", index=True)
+    reviewer_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "reporter_id", "target_type", "target_id", name="uq_report_once_per_user"
+        ),
+    )
+
+
+class AnnouncementRecord(Base):
+    """Official public notice or alert published by an authorised account."""
+
+    __tablename__ = "announcements_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    author_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users_app.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(String(140))
+    body: Mapped[str] = mapped_column(Text)
+    severity: Mapped[str] = mapped_column(String(16), default="info")
+    locality: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, index=True
+    )
+    expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )

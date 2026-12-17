@@ -29,6 +29,7 @@
 - Completed glass consistency pass for Threads, FM, Rentals, Events, News, Reports, post creation, Messages, place details, map controls, and profile utilities; added Cupertino-style route motion plus reduced-motion and high-contrast material fallbacks.
 - Flutter Home feed now loads persistent FastAPI posts by tab with offline fallbacks, manual refresh, optimistic server-backed likes and saves, follow toggles, double-tap reactions, comment loading/posting, remote-image fallback handling, and preview-safe local interactions when no session exists.
 - District-wide verified service discovery now uses SQLAlchemy-backed provider records with category/search filters, live availability, service areas, response times, ratings, and starting prices; signed-in citizens can create persistent booking requests, review their bookings, and cancel eligible requests from Flutter.
+- Verification-badge requests with admin review, content reports with a moderation queue, official announcements, audit log, live admin metrics and auth rate limiting (see `docs/AUDIT_AND_ROADMAP.md`).
 - Executable Alembic migrations for identity, refresh sessions, complaints, complaint history, and community social data.
 - PostgreSQL/PostGIS production schema, Docker Compose topology, CI workflow, product design, security, pilot, and launch documentation.
 
