@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'add_place_screen.dart';
 import 'core/api_client.dart';
+import 'ui/gen_z.dart';
 
 void main() => runApp(const NammaKumariApp());
 
@@ -145,7 +146,15 @@ class NammaKumariApp extends StatelessWidget {
                 borderRadius: BorderRadius.all(Radius.circular(26))),
           ),
         ),
-        builder: (context, child) => AuroraAppBackdrop(child: child!),
+        builder: (context, child) {
+          final media = MediaQuery.of(context);
+          return MediaQuery(
+            data: media.copyWith(
+                textScaler: TextScaler.linear(
+                    media.textScaler.scale(1) * 1.12)),
+            child: AuroraAppBackdrop(child: child!),
+          );
+        },
         home: const AuthGate(),
       );
 }
@@ -154,42 +163,7 @@ class AuroraAppBackdrop extends StatelessWidget {
   final Widget child;
   const AuroraAppBackdrop({super.key, required this.child});
   @override
-  Widget build(BuildContext context) => ColoredBox(
-        color: const Color(0xFFF4F5FB),
-        child: Stack(fit: StackFit.expand, children: [
-          const Positioned(
-              left: -130,
-              top: -170,
-              child: _AuroraOrb(size: 390, color: Color(0x557C3AED))),
-          const Positioned(
-              right: -120,
-              top: 80,
-              child: _AuroraOrb(size: 350, color: Color(0x4D4F8CFF))),
-          const Positioned(
-              left: 180,
-              bottom: -210,
-              child: _AuroraOrb(size: 430, color: Color(0x3D62E6C6))),
-          const Positioned(
-              right: 80,
-              bottom: -150,
-              child: _AuroraOrb(size: 340, color: Color(0x40FF6FB1))),
-          child,
-        ]),
-      );
-}
-
-class _AuroraOrb extends StatelessWidget {
-  final double size;
-  final Color color;
-  const _AuroraOrb({required this.size, required this.color});
-  @override
-  Widget build(BuildContext context) => ImageFiltered(
-        imageFilter: ImageFilter.blur(sigmaX: 55, sigmaY: 55),
-        child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: color)),
-      );
+  Widget build(BuildContext context) => AnimatedMeshBackdrop(child: child);
 }
 
 class AuroraGlassSurface extends StatelessWidget {
@@ -638,63 +612,25 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) => Scaffold(
         extendBody: true,
         body: IndexedStack(index: index, children: pages),
-        bottomNavigationBar: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-          child: AuroraGlassSurface(
-            radius: 24,
-            padding: EdgeInsets.zero,
-            tint:
-                index == 1 ? const Color(0x8013121A) : const Color(0xB8FFFFFF),
-            child: BottomNavigationBar(
-              currentIndex: index,
-              type: BottomNavigationBarType.fixed,
-              backgroundColor: Colors.transparent,
-              selectedItemColor: index == 1 ? Colors.white : green,
-              unselectedItemColor: index == 1 ? Colors.white60 : Colors.black45,
-              selectedFontSize: 0,
-              unselectedFontSize: 0,
-              elevation: 0,
-              onTap: (i) {
-                if (i == 2) {
-                  create();
-                } else {
-                  setState(() => index = i);
-                }
-              },
-              items: const [
-                BottomNavigationBarItem(
-                  icon: Icon(Iconsax.home),
-                  activeIcon: Icon(Iconsax.home, size: 27),
-                  label: 'Home',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Iconsax.video_play, size: 27),
-                  activeIcon: Icon(Iconsax.video_play, size: 29),
-                  label: 'Clips',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Iconsax.add_square, size: 27),
-                  activeIcon: Icon(Iconsax.add_square, size: 28),
-                  label: 'Create',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Iconsax.category, size: 25),
-                  activeIcon: Icon(Iconsax.category, size: 26),
-                  label: 'Hub',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Iconsax.map_1, size: 26),
-                  activeIcon: Icon(Iconsax.map_1, size: 26),
-                  label: 'Map',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Iconsax.profile_circle, size: 26),
-                  activeIcon: Icon(Iconsax.profile_circle, size: 27),
-                  label: 'Profile',
-                ),
-              ],
-            ),
-          ),
+        bottomNavigationBar: FloatingPillNav(
+          dark: index == 1,
+          index: index,
+          createIndex: 2,
+          onTap: (i) {
+            if (i == 2) {
+              create();
+            } else {
+              setState(() => index = i);
+            }
+          },
+          items: const [
+            PillNavItem(Iconsax.home, 'Home'),
+            PillNavItem(Iconsax.video_play, 'Clips'),
+            PillNavItem(Iconsax.add_square, 'Create'),
+            PillNavItem(Iconsax.category, 'Hub'),
+            PillNavItem(Iconsax.map_1, 'Map'),
+            PillNavItem(Iconsax.profile_circle, 'Profile'),
+          ],
         ),
       );
 }
@@ -1136,10 +1072,13 @@ class _AnimatedDistrictHeroState extends State<_AnimatedDistrictHero>
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
+  Widget build(BuildContext context) => Tilt3D(
+        radius: 24,
+        maxTilt: .08,
+        child: AnimatedBuilder(
         animation: controller,
         builder: (_, __) => Container(
-          height: widget.compact ? 150 : 178,
+          height: widget.compact ? 160 : 190,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
@@ -1209,6 +1148,7 @@ class _AnimatedDistrictHeroState extends State<_AnimatedDistrictHero>
             ),
           ]),
         ),
+      ),
       );
 }
 
@@ -1241,7 +1181,7 @@ class _GenZStories extends StatelessWidget {
   Widget build(BuildContext context) => _GlassPanel(
         padding: const EdgeInsets.fromLTRB(12, 10, 4, 8),
         child: SizedBox(
-          height: 82,
+          height: 92,
           child: ListView(scrollDirection: Axis.horizontal, children: const [
             Story(
                 name: 'Your story',
@@ -2474,7 +2414,10 @@ class _HubGrid extends StatelessWidget {
         ),
         itemBuilder: (_, index) {
           final item = items[index];
-          return Material(
+          return Reveal(
+            index: index,
+            child: Tilt3D(
+              child: Material(
             color: Colors.transparent,
             borderRadius: BorderRadius.circular(20),
             child: InkWell(
@@ -2516,6 +2459,8 @@ class _HubGrid extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
+          ),
             ),
           );
         },
@@ -3127,43 +3072,24 @@ class Story extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: 68,
+        width: 72,
         child: Column(
           children: [
             Stack(clipBehavior: Clip.none, children: [
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: isMine
-                      ? null
-                      : const SweepGradient(colors: [
-                          Color(0xFFF9CE34),
-                          Color(0xFFEE2A7B),
-                          Color(0xFF6228D7),
-                          Color(0xFFF9CE34)
-                        ]),
-                  border: isMine
-                      ? Border.all(color: const Color(0xFFDDDDDD), width: 1)
-                      : null,
-                ),
-                padding: const EdgeInsets.all(3),
-                child: Container(
-                    decoration: const BoxDecoration(
-                        shape: BoxShape.circle, color: Colors.white),
-                    padding: const EdgeInsets.all(2),
-                    child: CircleAvatar(
-                        backgroundColor: const Color(0xFFE8F2EE),
-                        backgroundImage:
-                            assetPath == null ? null : AssetImage(assetPath!),
-                        child: assetPath == null
-                            ? Text(initials,
-                                style: TextStyle(
-                                    fontSize: initials.length > 2 ? 19 : 14,
-                                    color: green,
-                                    fontWeight: FontWeight.w800))
-                            : null)),
+              StoryRing(
+                size: 62,
+                active: !isMine,
+                child: CircleAvatar(
+                    backgroundColor: const Color(0xFFEDE9FE),
+                    backgroundImage:
+                        assetPath == null ? null : AssetImage(assetPath!),
+                    child: assetPath == null
+                        ? Text(initials,
+                            style: TextStyle(
+                                fontSize: initials.length > 2 ? 19 : 14,
+                                color: green,
+                                fontWeight: FontWeight.w800))
+                        : null),
               ),
               if (isMine)
                 Positioned(
@@ -6475,7 +6401,7 @@ class PlaceCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        '$distance · Open now',
+                        distance,
                         style: const TextStyle(
                           fontSize: 9,
                           color: green,
