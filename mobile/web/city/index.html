@@ -28,6 +28,7 @@
     <div class="actions">
       <button id="mood" class="chip" title="Change the time of day">🌇 Evening</button>
       <button id="tour" class="chip" title="Fly through the district">▶ Tour</button>
+      <button id="walk" class="chip" title="Walk through the streets as an avatar">🚶 Walk</button>
       <a id="join" class="chip hot" href="../?join=1">＋ Put me on the map</a>
     </div>
   </header>
@@ -39,6 +40,14 @@
     <div id="cardBody"></div>
   </aside>
 
+  <div id="walkHud" hidden>
+    <div id="walkNear"></div>
+    <div id="walkStatus"></div>
+    <div class="keys">W A S D or arrows to walk · Shift to run · Esc to exit</div>
+    <button id="walkExit" class="chip">✕ Stop walking</button>
+    <div id="stick" aria-label="Walk joystick"><div id="knob"></div></div>
+  </div>
+
   <div id="legend">
     <label><input type="checkbox" id="showPeople" checked> People</label>
     <label><input type="checkbox" id="showPlaces" checked> Places</label>
@@ -47,6 +56,7 @@
 
   <script>window.CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';</script>
   <script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
+  <script src="walk.js"></script>
   <script src="city.js"></script>
 </body>
 </html>

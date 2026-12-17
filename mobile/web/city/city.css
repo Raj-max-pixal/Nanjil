@@ -38,3 +38,15 @@ html,body{margin:0;height:100%;background:var(--ink);color:#fff;font-family:syst
 #cardBody .btn{display:inline-block;margin-top:10px}
 @media(max-width:560px){#card{top:auto;bottom:112px}.hint{display:none}}
 @media(prefers-reduced-motion:reduce){.ring{animation:none}#card{animation:none}}
+
+#walkHud{position:fixed;z-index:15;inset:0;pointer-events:none}
+#walkHud[hidden]{display:none}
+#walkNear{position:absolute;left:50%;top:max(78px,calc(env(safe-area-inset-top) + 66px));transform:translateX(-50%);background:var(--glass);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;border:1px solid rgba(255,255,255,.14);max-width:90%}
+#walkNear:empty,#walkStatus:empty{display:none}
+#walkStatus{position:absolute;left:50%;top:max(120px,calc(env(safe-area-inset-top) + 108px));transform:translateX(-50%);background:rgba(124,58,237,.8);padding:5px 12px;border-radius:999px;font-size:12px}
+.keys{position:absolute;left:12px;bottom:12px;font-size:12px;color:#e9e5f7;background:var(--glass);padding:7px 12px;border-radius:999px}
+#walkExit{position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));pointer-events:auto}
+#stick{position:absolute;right:22px;bottom:34px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.3);pointer-events:auto;touch-action:none;display:none}
+#knob{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--violet),var(--pink));box-shadow:0 6px 16px rgba(0,0,0,.4)}
+@media(pointer:coarse){#stick{display:block}.keys{display:none}}
+body.walking #top,body.walking #towns,body.walking #legend,body.walking #card{display:none!important}
