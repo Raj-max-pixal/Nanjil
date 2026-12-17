@@ -42,3 +42,5 @@ h1{margin:0;font:800 clamp(64px,16vw,130px)/.9 'Barlow Condensed',Impact,sans-se
 #toast{position:absolute;left:50%;top:38%;transform:translate(-50%,10px);opacity:0;background:linear-gradient(135deg,#f9a826,#ff4d8d);color:#fff;padding:12px 20px;font:800 20px 'Barlow Condensed',sans-serif;letter-spacing:.06em;transition:.3s;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media(pointer:coarse){#veh{bottom:170px;left:auto;right:12px;transform:none;flex-direction:column}}
+
+#clock{position:absolute;left:12px;top:max(100px,calc(env(safe-area-inset-top) + 88px));pointer-events:auto;background:var(--glass);color:var(--cream);border:1px solid rgba(255,255,255,.2);padding:7px 12px;font:800 13px 'Barlow Condensed',sans-serif;letter-spacing:.1em}
