@@ -77,7 +77,7 @@
   // satellite imagery (Esri World Imagery) so real trees, roofs and roads are visible
   var satLayer = new Cesium.ImageryLayer(new Cesium.UrlTemplateImageryProvider({
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    maximumLevel: 19, credit: 'Imagery © Esri, Maxar, Earthstar Geographics'
+    maximumLevel: 17, credit: 'Imagery © Esri, Maxar, Earthstar Geographics'
   }));
   window.__satellite = true;
 
