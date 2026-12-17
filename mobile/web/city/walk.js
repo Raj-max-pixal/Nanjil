@@ -109,7 +109,7 @@
     }
     function loadTile(key) {
       var p = key.split(':'), x = +p[0], y = +p[1];
-      tiles[key] = { prims: [], labels: null, footprints: [], shops: [], loading: true };
+      tiles[key] = { prims: [], labels: null, footprints: [], shops: [], pending: [], loading: true };
       return getTileUrl().then(function (u) { return fetch(u.replace('{z}', Z).replace('{x}', x).replace('{y}', y)); })
         .then(function (r) { if (!r.ok) throw new Error('tile ' + r.status); return r.arrayBuffer(); })
         .then(function (buf) { return build(key, x, y, decodeTile(buf, ['building', 'poi', 'park', 'landcover'])); });
@@ -150,27 +150,14 @@
           addShop(ll.lat, ll.lon, pr.name, (pr.subclass || cls || '').replace(/_/g, ' ')); return;
         }
         f.rings.forEach(function (ring) {
-          if (ring.length < 3 || ringArea(ring) <= 0) return;      // exterior rings only
+          if (ring.length < 3 || ringArea(ring) >= 0) return;      // exterior rings only (y-down tile coords)
           var pts = ring.map(function (pt) { return toLL(pt, ext); });
+          var cen = pts[0];
           if (kind === 'b') {
             var h = pr.render_height != null ? pr.render_height : 8, mh = pr.render_min_height || 0;
-            var color = C.Color.fromCssColorString(PASTELS[Math.abs(Math.round(pts[0].lat * 1e5 + pts[0].lon * 1e5)) % PASTELS.length]);
-            var lats = pts.map(function (q) { return q.lat; }), lons = pts.map(function (q) { return q.lon; });
-            t.footprints.push({ pts: pts, minLat: Math.min.apply(0, lats), maxLat: Math.max.apply(0, lats), minLon: Math.min.apply(0, lons), maxLon: Math.max.apply(0, lons) });
-            var g = null;
-            try { g = C.PolygonGeometry.createGeometry(new C.PolygonGeometry({
-              polygonHierarchy: new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(pts.reduce(function (a, q) { a.push(q.lon, q.lat); return a; }, []))),
-              height: mh, extrudedHeight: Math.max(mh + 3, Math.min(h, 90)), vertexFormat: C.PerInstanceColorAppearance.VERTEX_FORMAT })); } catch (e) { g = null; }
-            if (g) bInst.push(new C.GeometryInstance({ geometry: g, attributes: { color: C.ColorGeometryInstanceAttribute.fromColor(color.withAlpha(window.__satellite ? 0.82 : 1)) } }));
-          } else {                                               // park / wood: scatter trees inside
-            var minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
-            pts.forEach(function (q) { minLat = Math.min(minLat, q.lat); maxLat = Math.max(maxLat, q.lat); minLon = Math.min(minLon, q.lon); maxLon = Math.max(maxLon, q.lon); });
-            var stepLat = 16 / 111320, stepLon = 16 / mPerDegLon(minLat), count = 0, seed = Math.floor(Math.abs(minLat * 1e4)) % 997;
-            for (var la = minLat; la < maxLat && count < 120; la += stepLat)
-              for (var lo = minLon; lo < maxLon && count < 120; lo += stepLon) {
-                var jl = la + (rnd(la * 1e4 + seed) - .5) * stepLat, jo = lo + (rnd(lo * 1e4 + seed) - .5) * stepLon;
-                if (pointInPoly(jl, jo, pts)) { addTree(jl, jo, count + seed); count++; }
-              }
+            t.pending.push({ k: 'b', pts: pts, lat: cen.lat, lon: cen.lon, h: h, mh: mh });
+          } else {
+            t.pending.push({ k: 'p', pts: pts, lat: cen.lat, lon: cen.lon });
           }
         });
       }
@@ -192,6 +179,7 @@
           verticalOrigin: C.VerticalOrigin.BOTTOM, distanceDisplayCondition: new C.DistanceDisplayCondition(0, 420),
           disableDepthTestDistance: Number.POSITIVE_INFINITY });
       }
+      t.addTree = addTree; t.tInst = tInst; t.bInst = bInst;
       function finish() {
         function add(inst) {
           if (!inst.length) return;
@@ -199,9 +187,54 @@
             appearance: new C.PerInstanceColorAppearance({ translucent: !!window.__satellite, closed: true }) });
           scene.primitives.add(p); t.prims.push(p);
         }
-        add(bInst); add(tInst);
         t.loading = false; evict();
       }
+    }
+
+    var lastStream = 0, STREAM_R = 650;
+    function addPrim(inst) {
+      if (!inst.length) return null;
+      var p = new C.Primitive({ geometryInstances: inst, asynchronous: false,
+        appearance: new C.PerInstanceColorAppearance({ translucent: !!window.__satellite, closed: true }) });
+      scene.primitives.add(p); return p;
+    }
+    function stream() {
+      var bI = [], tI = [], used = 0, MAXB = 140;
+      Object.keys(tiles).forEach(function (k) {
+        var t = tiles[k]; if (!t.pending.length || used >= MAXB) return;
+        var keep = [];
+        for (var i = 0; i < t.pending.length; i++) {
+          var it = t.pending[i];
+          var dy = (it.lat - state.lat) * 111320, dx = (it.lon - state.lng) * mPerDegLon(state.lat);
+          if (used >= MAXB || dx * dx + dy * dy > STREAM_R * STREAM_R) { keep.push(it); continue; }
+          used++;
+          if (it.k === 'b') {
+            var pts = it.pts, lats = pts.map(function (q) { return q.lat; }), lons = pts.map(function (q) { return q.lon; });
+            t.footprints.push({ pts: pts, minLat: Math.min.apply(0, lats), maxLat: Math.max.apply(0, lats), minLon: Math.min.apply(0, lons), maxLon: Math.max.apply(0, lons) });
+            var color = C.Color.fromCssColorString(PASTELS[Math.abs(Math.round(it.lat * 1e5 + it.lon * 1e5)) % PASTELS.length]);
+            try {
+              var g = C.PolygonGeometry.createGeometry(new C.PolygonGeometry({
+                polygonHierarchy: new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(pts.reduce(function (a, q) { a.push(q.lon, q.lat); return a; }, []))),
+                height: it.mh, extrudedHeight: Math.max(it.mh + 3, Math.min(it.h, 90)), vertexFormat: C.PerInstanceColorAppearance.VERTEX_FORMAT }));
+              if (g) bI.push(new C.GeometryInstance({ geometry: g, attributes: { color: C.ColorGeometryInstanceAttribute.fromColor(color.withAlpha(window.__satellite ? 0.82 : 1)) } }));
+            } catch (e) {}
+          } else {
+            var minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+            it.pts.forEach(function (q) { minLat = Math.min(minLat, q.lat); maxLat = Math.max(maxLat, q.lat); minLon = Math.min(minLon, q.lon); maxLon = Math.max(maxLon, q.lon); });
+            var stepLat = 16 / 111320, stepLon = 16 / mPerDegLon(minLat), count = 0, seed = Math.floor(Math.abs(minLat * 1e4)) % 997;
+            t.tInst.length = 0;
+            for (var la = minLat; la < maxLat && count < 80; la += stepLat)
+              for (var lo = minLon; lo < maxLon && count < 80; lo += stepLon) {
+                var jl = la + (rnd(la * 1e4 + seed) - .5) * stepLat, jo = lo + (rnd(lo * 1e4 + seed) - .5) * stepLon;
+                if (pointInPoly(jl, jo, it.pts)) { t.addTree(jl, jo, count + seed); count++; }
+              }
+            Array.prototype.push.apply(tI, t.tInst.splice(0));
+          }
+        }
+        t.pending = keep;
+        if (bI.length) { var p = addPrim(bI); if (p) t.prims.push(p); bI = []; }
+      });
+      if (tI.length) { var q = addPrim(tI); if (q) { var any = Object.keys(tiles)[0]; tiles[any] && tiles[any].prims.push(q); } }
     }
 
     function evict() {
@@ -333,6 +366,7 @@
       updateParts(Math.sin(swingT) * (speed !== 0 ? 1 : 0));
       viewer.camera.lookAt(C.Cartesian3.fromDegrees(state.lng, state.lat, 1.5),
         new C.HeadingPitchRange(state.heading, C.Math.toRadians(-20), 12));
+      if (now - lastStream > 150) { lastStream = now; stream(); }
       if (now - nearT > 300) { nearT = now; showNear(); }
     }
     function showNear() {
