@@ -123,7 +123,7 @@ function wallMats() {
 const WALL_MATS = wallMats();
 const ROOF_MAT = new THREE.MeshLambertMaterial({ color: 0x8c8c98 });
 const TANK_MAT = new THREE.MeshLambertMaterial({ color: 0x23232b });
-const ROAD_MAT = new THREE.MeshLambertMaterial({ color: 0x41414d });
+const ROAD_MAT = new THREE.MeshLambertMaterial({ color: 0x5b5b68 });
 const PATH_MAT = new THREE.MeshLambertMaterial({ color: 0xc2b08e });
 const GRASS_MAT = new THREE.MeshLambertMaterial({ color: 0x78b04e });
 const FIELD_MAT = new THREE.MeshLambertMaterial({ color: 0xc9cf86 });
@@ -186,7 +186,7 @@ let pendingB = [], pendingP = [], pendingR = [];
 const pois = [];
 let totalBuilt = 0;
 const SHOP = new Set(['shop', 'restaurant', 'cafe', 'fast_food', 'bar', 'bank', 'pharmacy', 'hospital', 'school', 'college', 'place_of_worship', 'grocery', 'clothing_store', 'bakery', 'hotel', 'lodging', 'fuel', 'atm', 'ice_cream', 'library', 'post', 'police', 'townhall', 'marketplace', 'bus', 'mall', 'supermarket', 'jewelry', 'convenience', 'butcher', 'florist', 'books']);
-const ROAD_W = { motorway: 13, trunk: 12, primary: 10, secondary: 8.5, tertiary: 7, minor: 5.5, service: 3.8, residential: 5.5, path: 2.2, pedestrian: 3, track: 3, footway: 2 };
+const ROAD_W = { motorway: 11, trunk: 10, primary: 8, secondary: 7, tertiary: 6, minor: 4.6, service: 3.2, residential: 4.6, path: 2, pedestrian: 2.6, track: 2.6, footway: 1.8 };
 
 const lonLatToTile = (lng, lat) => { const n = 2 ** Z, r = lat * Math.PI / 180; return { x: Math.floor((lng + 180) / 360 * n), y: Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n) }; };
 const tileBounds = (x, y) => { const n = 2 ** Z, la = (yy) => Math.atan(Math.sinh(Math.PI * (1 - 2 * yy / n))) * 180 / Math.PI; return { w: x / n * 360 - 180, e: (x + 1) / n * 360 - 180, n: la(y), s: la(y + 1) }; };
@@ -233,7 +233,7 @@ function ingest(tx, ty, L) {
           P.push(a[0] + px, .06, -a[1] + pz, a[0] - px, .06, -a[1] - pz, c[0] + px, .06, -c[1] + pz, c[0] - px, .06, -c[1] - pz);
           I.push(base, base + 1, base + 2, base + 1, base + 3, base + 2, base, base + 2, base + 1, base + 1, base + 2, base + 3);
         }
-        if (!isPath && w >= 5) pendingR.push({ pts, w, x: pts[0][0], n: pts[0][1] }); }); });
+        if (!isPath && w >= 4) pendingR.push({ pts, w, x: pts[0][0], n: pts[0][1] }); }); });
     const mk = (p, i, m) => { if (!p.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(i); g.computeVertexNormals();
       const nrm = g.attributes.normal; for (let k = 0; k < nrm.count; k++) nrm.setXYZ(k, 0, 1, 0); scene.add(new THREE.Mesh(g, m)); };
     mk(pos, idx, ROAD_MAT); mk(ppos, pidx, PATH_MAT);
@@ -286,13 +286,13 @@ function streamTrees(px, pn, radius) {
     let acc = 0, side = 1;
     for (let i = 0; i + 1 < it.pts.length; i++) {
       const a = it.pts[i], c = it.pts[i + 1], dx = c[0] - a[0], dn = c[1] - a[1], len = Math.hypot(dx, dn); if (len < 1) continue;
-      for (let t = acc; t < len; t += 17) {
+      for (let t = acc; t < len; t += 13) {
         const sd = Math.floor(a[0] * 5 + a[1] * 3 + t); side = -side;
-        if (rnd(sd) > .62) continue;
+        if (rnd(sd) > .8) continue;
         const off = it.w / 2 + 2.4, tx = a[0] + dx / len * t + (-dn / len) * off * side, tn = a[1] + dn / len * t + (dx / len) * off * side;
         if (!solid(tx, tn) && !solid(tx + 2, tn) && !solid(tx - 2, tn)) addTree(tx, -tn, sd);
       }
-      acc = ((len - acc) % 17 + 17) % 17;
+      acc = ((len - acc) % 13 + 13) % 13;
     }
   }
   pendingR = keepR;
@@ -321,7 +321,7 @@ function label(text, bg, fs = 30) {
 
 // ---------- player ----------
 const me = makeChar(0x7c3aed, 0x2f3b52, 0xf0c7a0, 0xffa85c); scene.add(me);
-const state = { x: 0, n: 0, yaw: 0, cam: 0, pitch: .42, dist: 9, moving: false, t: 0 };
+const state = { x: 0, n: 0, yaw: 0, cam: 0, pitch: .5, dist: 10, moving: false, t: 0 };
 const keys = {}; const stick = { x: 0, y: 0 };
 addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); keys[k] = true; if (k === 'e') tryMeet(); if (k === 'escape') $('card').hidden = true; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault(); });
 addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
@@ -342,9 +342,10 @@ $('cardx').addEventListener('click', () => { $('card').hidden = true; });
 // ---------- people ----------
 const people = [];
 const OUTFITS = [0xff4d8d, 0x22b8cf, 0xf59e0b, 0x10b981, 0x6366f1, 0xef4444];
-async function loadPeople() {
+async function loadPeople(attempt = 0) {
   try {
-    const list = await fetch(API + '/city/people').then((r) => r.json());
+    const r = await fetch(API + '/city/people'); if (!r.ok) throw new Error('api ' + r.status);
+    const list = await r.json(); if (!Array.isArray(list)) throw new Error('bad');
     list.forEach((p) => {
       const sd = hash(p.id || p.name), ch = makeChar(OUTFITS[sd % OUTFITS.length], 0x3a3f52, 0xe9b98f, null);
       const x = toX(p.longitude), n = toN(p.latitude); ch.position.set(x, 0, -n); ch.rotation.y = (sd % 628) / 100; scene.add(ch);
@@ -352,7 +353,10 @@ async function loadPeople() {
       people.push({ p, x, n, ch, phase: sd % 10 });
     });
     $('note').textContent = people.length ? '' : 'No one has joined this city yet. Be the first: open the app and tap “Put me on the map”.';
-  } catch (e) { $('note').textContent = 'Could not load people right now.'; }
+  } catch (e) {
+    if (attempt < 6) { $('note').textContent = 'Waking up the community…'; setTimeout(() => loadPeople(attempt + 1), 5000); }
+    else $('note').textContent = 'Could not load people right now.';
+  }
 }
 let near = null;
 function tryMeet() {
