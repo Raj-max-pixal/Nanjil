@@ -64,14 +64,18 @@
     return;
   }
 
-  var basemap = new Cesium.UrlTemplateImageryProvider({
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-    subdomains: ['a', 'b', 'c', 'd'], maximumLevel: 18,
-    credit: '© OpenStreetMap contributors © CARTO'
+  var basemap = new Cesium.OpenStreetMapImageryProvider({
+    url: 'https://tile.openstreetmap.org/', maximumLevel: 18,
+    credit: '© OpenStreetMap contributors'
   });
+  var baseLayer = new Cesium.ImageryLayer(basemap);
+  // soften the map so the coloured buildings and people pop (stylised look)
+  baseLayer.saturation = 0.55;
+  baseLayer.brightness = 1.08;
+  baseLayer.contrast = 0.92;
 
   var viewer = new Cesium.Viewer('stage', {
-    baseLayer: new Cesium.ImageryLayer(basemap),
+    baseLayer: baseLayer,
     animation: false, timeline: false, baseLayerPicker: false, geocoder: false,
     homeButton: false, sceneModePicker: false, navigationHelpButton: false,
     fullscreenButton: false, infoBox: false, selectionIndicator: false,
@@ -112,7 +116,7 @@
   }
   function overview(instant) {
     viewer.camera.flyTo({
-      destination: Cesium.Cartesian3.fromDegrees(77.42, 7.72, 60000),
+      destination: Cesium.Cartesian3.fromDegrees(77.42, 7.80, 42000),
       orientation: { heading: Cesium.Math.toRadians(8), pitch: Cesium.Math.toRadians(-36), roll: 0 },
       duration: instant ? 0 : 2.5
     });
@@ -133,7 +137,7 @@
         outlineColor: Cesium.Color.fromCssColorString('#1c1f2b'), outlineWidth: 4,
         style: Cesium.LabelStyle.FILL_AND_OUTLINE, verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
         disableDepthTestDistance: Number.POSITIVE_INFINITY,
-        distanceDisplayCondition: new Cesium.DistanceDisplayCondition(1500, 90000)
+        distanceDisplayCondition: new Cesium.DistanceDisplayCondition(1500, 52000)
       }
     });
   });
