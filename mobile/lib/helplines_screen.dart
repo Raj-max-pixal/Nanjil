@@ -1,0 +1,156 @@
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'ui/gen_z.dart';
+
+class _Helpline {
+  final String number;
+  final String name;
+  final String detail;
+  final IconData icon;
+  final Color color;
+  const _Helpline(this.number, this.name, this.detail, this.icon, this.color);
+}
+
+// National Indian helpline numbers. They work from any phone in the district.
+const _helplines = [
+  _Helpline('112', 'Emergency (all services)',
+      'Single national emergency number', Icons.sos_rounded, Color(0xFFDC2626)),
+  _Helpline('100', 'Police', 'Crime, safety and threats',
+      Icons.local_police_outlined, Color(0xFF2563EB)),
+  _Helpline('101', 'Fire', 'Fires and rescue',
+      Icons.local_fire_department_outlined, Color(0xFFEA580C)),
+  _Helpline('108', 'Ambulance', 'Medical emergencies and accidents',
+      Icons.medical_services_outlined, Color(0xFFE11D48)),
+  _Helpline('181', 'Women helpline', 'Support for women in distress',
+      Icons.volunteer_activism_outlined, Color(0xFF9333EA)),
+  _Helpline('1098', 'Childline', 'Help for children in need',
+      Icons.child_care_outlined, Color(0xFF0891B2)),
+  _Helpline('1930', 'Cyber crime', 'Online fraud and scams',
+      Icons.shield_outlined, Color(0xFF475569)),
+  _Helpline('1363', 'Tourist helpline', 'Help for visitors in India',
+      Icons.luggage_outlined, Color(0xFF059669)),
+];
+
+/// One-tap emergency numbers. Calls open the phone's dialler.
+class HelplinesScreen extends StatelessWidget {
+  const HelplinesScreen({super.key});
+
+  Future<void> _call(BuildContext context, String number) async {
+    final ok = await launchUrl(Uri(scheme: 'tel', path: number));
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Could not open the dialler. Call $number manually.')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(title: const Text('Emergency helplines')),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 30),
+          children: [
+            Reveal(
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  gradient: const LinearGradient(
+                      colors: [Color(0xFFDC2626), genZPink, genZOrange]),
+                  boxShadow: [
+                    BoxShadow(
+                        color: const Color(0xFFDC2626).withValues(alpha: .3),
+                        blurRadius: 24,
+                        offset: const Offset(0, 10)),
+                  ],
+                ),
+                child: Row(children: [
+                  const Icon(Icons.sos_rounded, color: Colors.white, size: 38),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                        'In danger? Call 112 first. It reaches police, fire and ambulance.',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            height: 1.3)),
+                  ),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFFDC2626)),
+                    onPressed: () => _call(context, '112'),
+                    child: const Text('Call 112'),
+                  ),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 14),
+            for (var i = 0; i < _helplines.length; i++)
+              Reveal(
+                index: i + 1,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 9),
+                  child: Tilt3D(
+                    radius: 18,
+                    maxTilt: .08,
+                    child: Material(
+                      color: Colors.white.withValues(alpha: .86),
+                      borderRadius: BorderRadius.circular(18),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: () => _call(context, _helplines[i].number),
+                        child: Padding(
+                          padding: const EdgeInsets.all(13),
+                          child: Row(children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                  color: _helplines[i]
+                                      .color
+                                      .withValues(alpha: .12),
+                                  borderRadius: BorderRadius.circular(14)),
+                              child: Icon(_helplines[i].icon,
+                                  color: _helplines[i].color),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(_helplines[i].name,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w800)),
+                                    Text(_helplines[i].detail,
+                                        style: const TextStyle(
+                                            fontSize: 11,
+                                            color: Colors.black54)),
+                                  ]),
+                            ),
+                            Text(_helplines[i].number,
+                                style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w900,
+                                    color: _helplines[i].color)),
+                            const SizedBox(width: 6),
+                            Icon(Icons.call_rounded,
+                                color: _helplines[i].color, size: 20),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text(
+                  'These are national helpline numbers. Calls are placed by your phone, not by this app.',
+                  style: TextStyle(fontSize: 11, color: Colors.black54)),
+            ),
+          ],
+        ),
+      );
+}
