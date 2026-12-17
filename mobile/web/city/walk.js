@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var C = window.Cesium;
-  var OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+  var OVERPASS = ['https://overpass.openstreetmap.fr/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
   var TILE = 0.0025;           // degrees, about 275 m: small tiles load fast
   var MAX_TILES = 36, CONCURRENCY = 3;
   var WALK_MS = 5.0, RUN_MS = 11.0, TURN_RAD = 1.9;
