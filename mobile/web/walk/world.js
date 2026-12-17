@@ -445,5 +445,5 @@ function frame() {
     const v = 25 + 70 * Math.min(1, totalBuilt / total); pct(v);
     if (totalBuilt >= total * .98 || performance.now() - t0 > 25000) resolve(); else setTimeout(step, 30); })(); });
   pct(100); ensureTiles(); loadPeople(); $('hud').hidden = false; $('loader').classList.add('done');
-  window.__walk = { state, counts: () => ({ built: totalBuilt, pendingB: pendingB.length, trees: nTrees, pois: pois.length, tiles: tilesLoaded.size }) };
+  window.__walk = { state, pois, shopObjs, scene, camera, counts: () => ({ built: totalBuilt, pendingB: pendingB.length, trees: nTrees, pois: pois.length, tiles: tilesLoaded.size }) };
 })();
