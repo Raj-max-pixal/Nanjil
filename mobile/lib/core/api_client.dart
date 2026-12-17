@@ -158,6 +158,28 @@ class EngagementResult {
       EngagementResult(json['active'] as bool, json['count'] as int? ?? 0);
 }
 
+class PlaceReviewSummary {
+  final String id, authorName, body, createdAt;
+  final double rating;
+  const PlaceReviewSummary({
+    required this.id,
+    required this.authorName,
+    required this.body,
+    required this.createdAt,
+    required this.rating,
+  });
+  factory PlaceReviewSummary.fromJson(Map<String, dynamic> json) {
+    final author = json['author'] as Map<String, dynamic>;
+    return PlaceReviewSummary(
+      id: json['id'] as String,
+      authorName: author['name'] as String? ?? 'Neighbour',
+      body: json['body'] as String,
+      createdAt: json['created_at'] as String,
+      rating: (json['rating'] as num).toDouble(),
+    );
+  }
+}
+
 class PlaceSummary {
   final String id;
   final String name;
@@ -518,6 +540,18 @@ class ApiClient {
         if (website != null) 'website': website,
         if (videoUrl != null) 'video_url': videoUrl,
       });
+
+  Future<List<PlaceReviewSummary>> getPlaceReviews(String placeId) async =>
+      (await _getList('/places/$placeId/reviews'))
+          .map(PlaceReviewSummary.fromJson)
+          .toList();
+
+  Future<PlaceReviewSummary> addPlaceReview(
+      String placeId, double rating, String body) async {
+    final data = await _authorized('POST', '/places/$placeId/reviews',
+        body: {'rating': rating, 'body': body.trim()});
+    return PlaceReviewSummary.fromJson(data);
+  }
 
   Future<List<PostSummary>> getFeed({String tab = 'for_you'}) async {
     final path = '/feed?tab=${Uri.encodeQueryComponent(tab)}';

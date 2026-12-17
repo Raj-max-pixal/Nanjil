@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:namma_kumari/day_planner.dart';
+import 'package:namma_kumari/helplines_screen.dart';
 import 'package:namma_kumari/main.dart';
 
 void main() {
@@ -27,5 +29,30 @@ void main() {
     expect(find.text('Available professionals'), findsOneWidget);
     expect(find.text('Johnson Electricals'), findsOneWidget);
     expect(find.text('Bookings'), findsOneWidget);
+  });
+
+  testWidgets('shows one-tap emergency helplines', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: HelplinesScreen()));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Emergency helplines'), findsOneWidget);
+    expect(find.text('Police'), findsOneWidget);
+    expect(find.text('100'), findsOneWidget);
+  });
+
+  testWidgets('plans a day from real places and says when none match',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: DayPlannerScreen(fallback: [
+      PlannerStop(
+          name: 'Test Rock Memorial',
+          area: 'Kanyakumari',
+          category: 'Places',
+          lat: 8.0883,
+          lng: 77.5385),
+    ])));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Plan my day'), findsOneWidget);
+    expect(find.text('Test Rock Memorial'), findsOneWidget);
+    expect(find.text('Nothing nearby in the directory yet'), findsWidgets);
   });
 }

@@ -9,6 +9,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'add_place_screen.dart';
 import 'core/api_client.dart';
+import 'day_planner.dart';
+import 'helplines_screen.dart';
 import 'ui/gen_z.dart';
 
 void main() => runApp(const NammaKumariApp());
@@ -2198,6 +2200,10 @@ class KumariHubScreen extends StatelessWidget {
         Icons.warning_amber_rounded, Color(0xFFD97706), false),
     _HubFeature('Lost & Found', 'Secure local recovery notices',
         Icons.search_rounded, Color(0xFF475569), false),
+    _HubFeature('Plan my day', 'A route through real places near you',
+        Icons.route_rounded, Color(0xFF7C3AED), false),
+    _HubFeature('Emergency helplines', 'One-tap police, fire, ambulance',
+        Icons.sos_rounded, Color(0xFFDC2626), false),
   ];
 
   void _open(BuildContext context, _HubFeature feature) {
@@ -2207,6 +2213,16 @@ class KumariHubScreen extends StatelessWidget {
       'Kumari Help Network' => const ServicesScreen(),
       'Tourism Guide' => const MapScreen(),
       'Citizen Polls' => const CitizenPollsScreen(),
+      'Emergency helplines' => const HelplinesScreen(),
+      'Plan my day' => DayPlannerScreen(fallback: [
+          for (final p in kumariPlaces)
+            PlannerStop(
+                name: p.name,
+                area: p.area,
+                category: p.category,
+                lat: p.mapPoint.latitude,
+                lng: p.mapPoint.longitude),
+        ]),
       _ => _HubFeatureDetailScreen(feature: feature),
     };
     Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
@@ -6112,11 +6128,6 @@ class PlaceDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const communityAssets = [
-      'assets/images/kanyakumari-sunrise.png',
-      'assets/images/muttom-lighthouse.png',
-      'assets/images/vivekananda-rock.png'
-    ];
     return Scaffold(
       body: CustomScrollView(slivers: [
         SliverAppBar(
@@ -6220,39 +6231,7 @@ class PlaceDetailScreen extends StatelessWidget {
                       label: const Text('Watch video')),
               ]),
               const SizedBox(height: 20),
-              const Text('Community posts here',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-              const Text('Photos shared by people who visited this place',
-                  style: TextStyle(fontSize: 10, color: Colors.black54)),
-              const SizedBox(height: 9),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: communityAssets.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3, crossAxisSpacing: 3, mainAxisSpacing: 3),
-                itemBuilder: (_, i) => Stack(fit: StackFit.expand, children: [
-                  Image.asset(communityAssets[i], fit: BoxFit.cover),
-                  const Positioned(
-                      right: 5,
-                      top: 5,
-                      child: Icon(Icons.person, size: 14, color: Colors.white)),
-                ]),
-              ),
-              const SizedBox(height: 20),
-              const Text('Visitor reviews',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 8),
-              const _ReviewCard(
-                  name: 'Anu M.',
-                  rating: '5.0',
-                  review:
-                      'Beautiful place and easy to reach. Morning is the best time.'),
-              const _ReviewCard(
-                  name: 'Praveen K.',
-                  rating: '4.5',
-                  review:
-                      'Worth visiting. Prices were fair and the local shops were friendly.'),
+              _PlaceReviews(placeId: place.id),
             ]),
           ),
         )
@@ -6282,6 +6261,169 @@ class _PlaceMetric extends StatelessWidget {
       );
 }
 
+class _PlaceReviews extends StatefulWidget {
+  final String placeId;
+  const _PlaceReviews({required this.placeId});
+  @override
+  State<_PlaceReviews> createState() => _PlaceReviewsState();
+}
+
+class _PlaceReviewsState extends State<_PlaceReviews> {
+  List<PlaceReviewSummary>? reviews;
+  String? error;
+  bool canReview = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final items = await ApiClient.instance.getPlaceReviews(widget.placeId);
+      if (!mounted) return;
+      setState(() {
+        reviews = items;
+        error = null;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        // Bundled sample places are not in the database, so they cannot be reviewed.
+        canReview = e.statusCode != 404;
+        reviews = e.statusCode == 404 ? const [] : null;
+        error = e.statusCode == 404 ? null : e.message;
+      });
+    }
+  }
+
+  Future<void> _write() async {
+    final done = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _ReviewSheet(placeId: widget.placeId),
+    );
+    if (done == true) _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = reviews;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        const Expanded(
+          child: Text('Visitor reviews',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        ),
+        if (canReview)
+          TextButton.icon(
+              onPressed: _write,
+              icon: const Icon(Icons.rate_review_outlined, size: 18),
+              label: const Text('Write a review')),
+      ]),
+      const SizedBox(height: 6),
+      if (error != null)
+        Text(error!, style: const TextStyle(color: Colors.black54))
+      else if (items == null)
+        const Center(child: CircularProgressIndicator())
+      else if (items.isEmpty)
+        Text(
+            canReview
+                ? 'No reviews yet. Be the first to share what you thought.'
+                : 'Reviews open once this place is added to the community directory.',
+            style: const TextStyle(color: Colors.black54))
+      else
+        for (final r in items)
+          _ReviewCard(
+              name: r.authorName,
+              rating: r.rating.toStringAsFixed(1),
+              review: r.body),
+    ]);
+  }
+}
+
+class _ReviewSheet extends StatefulWidget {
+  final String placeId;
+  const _ReviewSheet({required this.placeId});
+  @override
+  State<_ReviewSheet> createState() => _ReviewSheetState();
+}
+
+class _ReviewSheetState extends State<_ReviewSheet> {
+  int stars = 5;
+  final body = TextEditingController();
+  bool busy = false;
+  String? error;
+
+  @override
+  void dispose() {
+    body.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (body.text.trim().length < 3) {
+      setState(() => error = 'Please write at least a few words.');
+      return;
+    }
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      await ApiClient.instance
+          .addPlaceReview(widget.placeId, stars.toDouble(), body.text);
+      if (mounted) Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          busy = false;
+          error = e.message;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.fromLTRB(
+            18, 4, 18, 18 + MediaQuery.viewInsetsOf(context).bottom),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Rate this place',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (var i = 1; i <= 5; i++)
+              IconButton(
+                onPressed: () => setState(() => stars = i),
+                icon: Icon(i <= stars ? Icons.star_rounded : Icons.star_border_rounded,
+                    color: Colors.amber, size: 34),
+              ),
+          ]),
+          TextField(
+            controller: body,
+            maxLines: 3,
+            maxLength: 1000,
+            decoration:
+                const InputDecoration(hintText: 'What was it like?'),
+          ),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(error!, style: const TextStyle(color: Colors.red)),
+            ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+                onPressed: busy ? null : _submit,
+                child: Text(busy ? 'Posting…' : 'Post review')),
+          ),
+        ]),
+      );
+}
+
 class _ReviewCard extends StatelessWidget {
   final String name;
   final String rating;
@@ -6297,7 +6439,8 @@ class _ReviewCard extends StatelessWidget {
         tint: const Color(0x9EFFFFFF),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            CircleAvatar(radius: 13, child: Text(name[0])),
+            CircleAvatar(
+                radius: 13, child: Text(name.isEmpty ? '?' : name[0])),
             const SizedBox(width: 8),
             Text(name,
                 style:
