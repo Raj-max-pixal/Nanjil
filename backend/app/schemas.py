@@ -1,6 +1,6 @@
 from datetime import datetime
 from enum import StrEnum
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class Badge(StrEnum):
@@ -202,6 +202,14 @@ class Place(BaseModel):
     image_url: str | None = None
     latitude: float | None = None
     longitude: float | None = None
+    address: str | None = None
+    phone: str | None = None
+    website: str | None = None
+    hours: str | None = None
+    video_url: str | None = None
+    source: str = "curated"
+    status: str = "approved"
+    review_note: str | None = None
 
 
 class PlaceReviewCreate(BaseModel):
@@ -444,3 +452,36 @@ class AuditEntry(BaseModel):
     target_id: str
     detail: dict
     created_at: datetime
+
+
+class PlaceSubmission(BaseModel):
+    name: str = Field(min_length=2, max_length=140)
+    category: str
+    locality: str = Field(min_length=2, max_length=100)
+    summary: str = Field(min_length=10, max_length=600)
+    latitude: float = Field(ge=7.95, le=8.65)
+    longitude: float = Field(ge=77.0, le=77.7)
+    address: str | None = Field(default=None, max_length=200)
+    phone: str | None = Field(default=None, pattern=r"^[0-9+()\-\s]{6,25}$")
+    website: str | None = Field(default=None, max_length=300)
+    hours: str | None = Field(default=None, max_length=200)
+    video_url: str | None = Field(default=None, max_length=500)
+
+    @field_validator("website", "video_url")
+    @classmethod
+    def _https_only(cls, value: str | None) -> str | None:
+        if value is None or value == "":
+            return None
+        if not value.startswith("https://") or " " in value:
+            raise ValueError("Links must start with https://")
+        return value
+
+
+class PlaceDecision(BaseModel):
+    approve: bool
+    review_note: str | None = Field(default=None, max_length=500)
+
+
+class CategoryCount(BaseModel):
+    category: str
+    count: int

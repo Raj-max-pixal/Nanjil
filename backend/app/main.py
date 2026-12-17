@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 from typing import Annotated
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -10,9 +10,12 @@ from .db import get_session, initialize_database
 from .repositories import CommunityRepository, ComplaintRepository, ContentRepository, PlaceRepository, ServiceRepository
 from .media_service import create_intent, finalize_upload, media_path
 from .models import MediaRecord
-from .ratelimit import login_limiter, refresh_limiter, register_limiter, report_limiter, verification_limiter
+from .ratelimit import place_submission_limiter, login_limiter, refresh_limiter, register_limiter, report_limiter, verification_limiter
 from .schemas import Announcement, AnnouncementCreate, AuditEntry, ContentReport, ContentReportCreate, ReportDecision, VerificationDecision, VerificationRequest, VerificationRequestCreate
-from .trust import TrustRepository
+from .trust import TrustRepository, add_audit
+from .import_osm import import_places
+from .places_catalog import CATEGORIES
+from .schemas import CategoryCount, PlaceDecision, PlaceSubmission
 
 
 @asynccontextmanager
@@ -35,6 +38,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+def _error(code: int, key: str, message: str) -> HTTPException:
+    return HTTPException(status_code=code, detail={"code": key, "message": message})
 
 
 @app.get("/health")
@@ -224,8 +231,69 @@ def update_booking(booking_id: str, payload: BookingUpdate, user: Annotated[dict
 
 
 @app.get("/api/v1/places", response_model=list[Place])
-def list_places(session: Annotated[Session, Depends(get_session)], category: str | None = None) -> list[Place]:
-    return PlaceRepository(session).list(category)
+def list_places(
+    session: Annotated[Session, Depends(get_session)],
+    category: str | None = None,
+    q: str | None = Query(None, max_length=80),
+    lat: float | None = Query(None, ge=-90, le=90),
+    lng: float | None = Query(None, ge=-180, le=180),
+    radius_km: float | None = Query(None, gt=0, le=100),
+    limit: int = Query(1000, ge=1, le=2000),
+) -> list[Place]:
+    return PlaceRepository(session).list(category, q, lat, lng, radius_km, limit)
+
+
+@app.get("/api/v1/places/categories", response_model=list[CategoryCount])
+def place_categories(session: Annotated[Session, Depends(get_session)]) -> list[CategoryCount]:
+    return PlaceRepository(session).category_counts()
+
+
+@app.post("/api/v1/places/submissions", response_model=Place, status_code=status.HTTP_201_CREATED, dependencies=[Depends(place_submission_limiter)])
+def submit_place(payload: PlaceSubmission, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> Place:
+    try:
+        return PlaceRepository(session).submit(user["id"], payload)
+    except ValueError as error:
+        messages = {
+            "invalid_category": "Choose one of: " + ", ".join(CATEGORIES) + ".",
+            "too_many_pending": "You already have 10 places awaiting review.",
+            "duplicate_place": "A place with this name already exists at this spot.",
+        }
+        code = status.HTTP_422_UNPROCESSABLE_ENTITY if str(error) == "invalid_category" else status.HTTP_409_CONFLICT
+        raise _error(code, str(error), messages.get(str(error), "Place cannot be submitted.")) from None
+
+
+@app.get("/api/v1/places/submissions/mine", response_model=list[Place])
+def my_place_submissions(user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> list[Place]:
+    return PlaceRepository(session).my_submissions(user["id"])
+
+
+@app.post("/api/v1/admin/places/import")
+def import_osm_places(request: Request, user: Annotated[dict, Depends(require_permission("verification:manage"))], session: Annotated[Session, Depends(get_session)], data: Annotated[dict, Body()]) -> dict:
+    """Import an OpenStreetMap Overpass JSON file (see app/import_osm.py)."""
+    if int(request.headers.get("content-length", "0") or 0) > 30_000_000:
+        raise _error(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "import_too_large", "The import file is larger than 30 MB.")
+    if not isinstance(data.get("elements"), list):
+        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "invalid_import", "Expected Overpass JSON with an 'elements' list.")
+    result = import_places(session, data)
+    add_audit(session, user["id"], "places.imported", "places", "osm", result)
+    session.commit()
+    return result
+
+
+@app.get("/api/v1/admin/places/pending", response_model=list[Place])
+def pending_places(_: Annotated[dict, Depends(require_permission("moderation:manage"))], session: Annotated[Session, Depends(get_session)]) -> list[Place]:
+    return PlaceRepository(session).pending()
+
+
+@app.post("/api/v1/admin/places/{place_id}/decision", response_model=Place)
+def decide_place(place_id: str, payload: PlaceDecision, user: Annotated[dict, Depends(require_permission("moderation:manage"))], session: Annotated[Session, Depends(get_session)]) -> Place:
+    try:
+        return PlaceRepository(session).decide(place_id, user["id"], payload.approve, payload.review_note)
+    except KeyError:
+        raise _error(status.HTTP_404_NOT_FOUND, "place_not_found", "Place was not found.") from None
+    except ValueError as error:
+        messages = {"already_decided": "This place has already been reviewed.", "reason_required": "A reason is required when rejecting a place."}
+        raise _error(status.HTTP_409_CONFLICT, str(error), messages.get(str(error), "Decision cannot be recorded.")) from None
 
 
 @app.get("/api/v1/places/{place_id}", response_model=Place)
@@ -299,10 +367,6 @@ def list_fm_stations(session: Annotated[Session, Depends(get_session)]) -> list[
 @app.get("/api/v1/admin/metrics", response_model=Metrics)
 def admin_metrics(_: Annotated[dict, Depends(require_permission("complaint:manage"))], session: Annotated[Session, Depends(get_session)]) -> Metrics:
     return TrustRepository(session).metrics()
-
-
-def _error(code: int, key: str, message: str) -> HTTPException:
-    return HTTPException(status_code=code, detail={"code": key, "message": message})
 
 
 @app.get("/api/v1/announcements", response_model=list[Announcement])

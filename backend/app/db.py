@@ -53,6 +53,20 @@ def initialize_database() -> None:
                         "ON posts_app (place_id)"
                     )
                 )
+    if database_url.startswith("sqlite"):
+        # Dev convenience only: production schema changes go through Alembic.
+        existing = {item["name"] for item in inspect(engine).get_columns("places_app")}
+        additions = {
+            "address": "VARCHAR(200)", "phone": "VARCHAR(60)", "website": "VARCHAR(300)",
+            "hours": "VARCHAR(200)", "video_url": "VARCHAR(500)",
+            "status": "VARCHAR(12) NOT NULL DEFAULT 'approved'",
+            "source": "VARCHAR(16) NOT NULL DEFAULT 'curated'",
+            "osm_ref": "VARCHAR(24)", "submitted_by": "VARCHAR(36)", "review_note": "TEXT",
+        }
+        with engine.begin() as connection:
+            for column, ddl in additions.items():
+                if column not in existing:
+                    connection.execute(text(f"ALTER TABLE places_app ADD COLUMN {column} {ddl}"))
     if os.getenv("SEED_DEMO_DATA", "true").lower() != "true":
         return
     with session_factory() as session:

@@ -168,6 +168,13 @@ class PlaceSummary {
   final int reviewCount;
   final String priceRange;
   final bool? openNow;
+  final double? latitude;
+  final double? longitude;
+  final String? address;
+  final String? phone;
+  final String? website;
+  final String? hours;
+  final String? videoUrl;
 
   const PlaceSummary({
     required this.id,
@@ -179,6 +186,13 @@ class PlaceSummary {
     required this.reviewCount,
     required this.priceRange,
     required this.openNow,
+    this.latitude,
+    this.longitude,
+    this.address,
+    this.phone,
+    this.website,
+    this.hours,
+    this.videoUrl,
   });
 
   factory PlaceSummary.fromJson(Map<String, dynamic> json) => PlaceSummary(
@@ -189,8 +203,15 @@ class PlaceSummary {
         summary: json['summary'] as String,
         rating: (json['rating'] as num?)?.toDouble() ?? 0,
         reviewCount: json['review_count'] as int? ?? 0,
-        priceRange: json['price_range'] as String? ?? 'Free',
+        priceRange: json['price_range'] as String? ?? '—',
         openNow: json['open_now'] as bool?,
+        latitude: (json['latitude'] as num?)?.toDouble(),
+        longitude: (json['longitude'] as num?)?.toDouble(),
+        address: json['address'] as String?,
+        phone: json['phone'] as String?,
+        website: json['website'] as String?,
+        hours: json['hours'] as String?,
+        videoUrl: json['video_url'] as String?,
       );
 }
 

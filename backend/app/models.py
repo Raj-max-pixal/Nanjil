@@ -180,6 +180,18 @@ class PlaceRecord(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now
     )
+    address: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    website: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    hours: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    video_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # approved places are public; community submissions start as "pending".
+    status: Mapped[str] = mapped_column(String(12), default="approved", index=True)
+    # curated (hand-entered), osm (imported), community (user submission)
+    source: Mapped[str] = mapped_column(String(16), default="curated")
+    osm_ref: Mapped[str | None] = mapped_column(String(24), nullable=True, unique=True)
+    submitted_by: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class PlaceReviewRecord(Base):

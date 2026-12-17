@@ -82,4 +82,5 @@ register_limiter = RateLimiter("register", limit=10, window_seconds=3600)
 refresh_limiter = RateLimiter("refresh", limit=60, window_seconds=60)
 report_limiter = RateLimiter("report", limit=20, window_seconds=3600)
 verification_limiter = RateLimiter("verification", limit=5, window_seconds=3600)
-ALL_LIMITERS = [login_limiter, register_limiter, refresh_limiter, report_limiter, verification_limiter]
+place_submission_limiter = RateLimiter("place_submission", limit=10, window_seconds=3600)
+ALL_LIMITERS = [place_submission_limiter, login_limiter, register_limiter, refresh_limiter, report_limiter, verification_limiter]

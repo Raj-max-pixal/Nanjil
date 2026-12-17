@@ -3,7 +3,9 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from sqlalchemy import func, select
+import math
+
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from .models import (
@@ -43,9 +45,11 @@ from .schemas import (
     JobListing,
     LocalEvent,
     LocalNews,
+    CategoryCount,
     Place,
     PlaceReview,
     PlaceReviewCreate,
+    PlaceSubmission,
     Post,
     PostCreate,
     RentalListing,
@@ -56,6 +60,7 @@ from .schemas import (
 )
 from .store import ALLOWED_TRANSITIONS
 from .media_service import claim_media
+from .places_catalog import CATEGORIES, distance_km
 from .trust import add_audit
 
 
@@ -391,13 +396,14 @@ class PlaceRepository:
         self.session = session
 
     @staticmethod
-    def place_schema(record: PlaceRecord) -> Place:
+    def place_schema(record: PlaceRecord, distance: float | None = None) -> Place:
         return Place(
             id=record.id,
             name=record.name,
             category=record.category,
             locality=record.locality,
             summary=record.summary,
+            distance_km=round(distance, 1) if distance is not None else None,
             open_now=record.open_now,
             rating=record.rating,
             review_count=record.review_count,
@@ -405,17 +411,149 @@ class PlaceRepository:
             image_url=record.image_url,
             latitude=record.latitude,
             longitude=record.longitude,
+            address=record.address,
+            phone=record.phone,
+            website=record.website,
+            hours=record.hours,
+            video_url=record.video_url,
+            source=record.source,
+            status=record.status,
+            review_note=record.review_note,
         )
 
-    def list(self, category: str | None = None) -> list[Place]:
-        query = select(PlaceRecord).order_by(PlaceRecord.rating.desc())
+    def list(
+        self,
+        category: str | None = None,
+        q: str | None = None,
+        lat: float | None = None,
+        lng: float | None = None,
+        radius_km: float | None = None,
+        limit: int = 1000,
+    ) -> list[Place]:
+        query = select(PlaceRecord).where(PlaceRecord.status == "approved")
         if category:
             query = query.where(func.lower(PlaceRecord.category) == category.lower())
-        return [self.place_schema(item) for item in self.session.scalars(query)]
+        if q and q.strip():
+            term = q.strip().lower()
+            query = query.where(
+                or_(
+                    func.lower(PlaceRecord.name).contains(term, autoescape=True),
+                    func.lower(PlaceRecord.locality).contains(term, autoescape=True),
+                    func.lower(PlaceRecord.summary).contains(term, autoescape=True),
+                )
+            )
+        near = lat is not None and lng is not None
+        if near and radius_km:
+            span = radius_km / 111.0
+            lng_span = span / max(0.2, math.cos(math.radians(lat)))
+            query = query.where(
+                PlaceRecord.latitude.between(lat - span, lat + span),
+                PlaceRecord.longitude.between(lng - lng_span, lng + lng_span),
+            )
+        if not near:
+            query = query.order_by(PlaceRecord.rating.desc(), PlaceRecord.name).limit(limit)
+            return [self.place_schema(item) for item in self.session.scalars(query)]
+        scored = [
+            (distance_km(lat, lng, item.latitude, item.longitude), item)
+            for item in self.session.scalars(query)
+        ]
+        if radius_km:
+            scored = [pair for pair in scored if pair[0] <= radius_km]
+        scored.sort(key=lambda pair: pair[0])
+        return [self.place_schema(item, gap) for gap, item in scored[:limit]]
+
+    def category_counts(self) -> list[CategoryCount]:
+        rows = self.session.execute(
+            select(PlaceRecord.category, func.count(PlaceRecord.id))
+            .where(PlaceRecord.status == "approved")
+            .group_by(PlaceRecord.category)
+        ).all()
+        order = {name: index for index, name in enumerate(CATEGORIES)}
+        return [
+            CategoryCount(category=name, count=count)
+            for name, count in sorted(rows, key=lambda row: (order.get(row[0], 99), row[0]))
+        ]
+
+    # -- community submissions -------------------------------------------------
+    def submit(self, user_id: str, payload: PlaceSubmission) -> Place:
+        if payload.category not in CATEGORIES:
+            raise ValueError("invalid_category")
+        pending = self.session.scalar(
+            select(func.count(PlaceRecord.id)).where(
+                PlaceRecord.submitted_by == user_id, PlaceRecord.status == "pending"
+            )
+        )
+        if (pending or 0) >= 10:
+            raise ValueError("too_many_pending")
+        nearby = self.session.scalars(
+            select(PlaceRecord).where(
+                func.lower(PlaceRecord.name) == payload.name.strip().lower(),
+                PlaceRecord.status.in_(("approved", "pending")),
+                PlaceRecord.latitude.between(payload.latitude - 0.001, payload.latitude + 0.001),
+                PlaceRecord.longitude.between(payload.longitude - 0.001, payload.longitude + 0.001),
+            )
+        ).first()
+        if nearby:
+            raise ValueError("duplicate_place")
+        record = PlaceRecord(
+            id=str(uuid4()),
+            name=payload.name.strip(),
+            category=payload.category,
+            locality=payload.locality.strip(),
+            summary=payload.summary.strip(),
+            latitude=payload.latitude,
+            longitude=payload.longitude,
+            address=payload.address,
+            phone=payload.phone,
+            website=payload.website,
+            hours=payload.hours,
+            video_url=payload.video_url,
+            status="pending",
+            source="community",
+            submitted_by=user_id,
+        )
+        self.session.add(record)
+        self.session.commit()
+        return self.place_schema(record)
+
+    def my_submissions(self, user_id: str) -> list[Place]:
+        rows = self.session.scalars(
+            select(PlaceRecord)
+            .where(PlaceRecord.submitted_by == user_id)
+            .order_by(PlaceRecord.created_at.desc())
+        )
+        return [self.place_schema(row) for row in rows]
+
+    def pending(self, limit: int = 100) -> list[Place]:
+        rows = self.session.scalars(
+            select(PlaceRecord)
+            .where(PlaceRecord.status == "pending")
+            .order_by(PlaceRecord.created_at)
+            .limit(limit)
+        )
+        return [self.place_schema(row) for row in rows]
+
+    def decide(self, place_id: str, reviewer_id: str, approve: bool, note: str | None) -> Place:
+        record = self.session.get(PlaceRecord, place_id)
+        if record is None:
+            raise KeyError("place_not_found")
+        if record.status != "pending":
+            raise ValueError("already_decided")
+        if not approve and not (note and note.strip()):
+            raise ValueError("reason_required")
+        record.status = "approved" if approve else "rejected"
+        record.review_note = note
+        add_audit(
+            self.session, reviewer_id,
+            "place.approved" if approve else "place.rejected",
+            "place", record.id, {"name": record.name, "category": record.category},
+        )
+        self.session.commit()
+        return self.place_schema(record)
 
     def get_record(self, place_id: str) -> PlaceRecord:
         record = self.session.get(PlaceRecord, place_id)
-        if not record:
+        if not record or record.status != "approved":
             raise KeyError("place_not_found")
         return record
 
