@@ -38,7 +38,7 @@
       var key = queue.shift(); loading = true;
       status.textContent = 'Loading streets…';
       loadTile(key).then(function () { loading = false; status.textContent = ''; pump(); })
-        .catch(function () { loading = false; status.textContent = 'Map data is slow right now'; delete tiles[key]; setTimeout(pump, 4000); });
+        .catch(function () { loading = false; status.textContent = 'Map data is slow, retrying…'; delete tiles[key]; queue.push(key); setTimeout(pump, 4000); });
     }
     function query(key) {
       var p = key.split(':'), s = p[0] * TILE, w = p[1] * TILE, n = s + TILE, e = w + TILE;
@@ -218,6 +218,39 @@
     }
     function removeAvatar() { entities.forEach(function (e) { viewer.entities.remove(e); }); entities = []; }
 
+    // ----- people characters (approved profiles only) -----
+    var peopleList = [], peopleEnts = [];
+    var OUTFITS = ['#7c3aed', '#ff4d8d', '#22d3ee', '#f59e0b', '#10b981', '#6366f1'];
+    function buildPeopleChars() {
+      clearPeopleChars();
+      peopleList.forEach(function (p) {
+        var seed = hash(p.id || p.name), col = C.Color.fromCssColorString(OUTFITS[seed % OUTFITS.length]);
+        var enu = C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(p.longitude, p.latitude, 0));
+        var q = C.Transforms.headingPitchRollQuaternion(C.Cartesian3.fromDegrees(p.longitude, p.latitude, 0), new C.HeadingPitchRoll((seed % 628) / 100, 0, 0));
+        function at(e, n, u) { return C.Matrix4.multiplyByPoint(enu, new C.Cartesian3(e, n, u), new C.Cartesian3()); }
+        var wave = new C.CallbackProperty(function () { return at(-.4, 0, 1.25 + .25 * Math.abs(Math.sin(performance.now() / 350))); }, false);
+        [['torso', [.55, .32, .75], at(0, 0, 1.1), col], ['legs', [.4, .22, .8], at(0, 0, .4), C.Color.fromCssColorString('#334155')],
+         ['armR', [.16, .16, .7], at(.38, 0, 1.12), col]].forEach(function (b) {
+          peopleEnts.push(viewer.entities.add({ position: b[2], orientation: q, box: { dimensions: new C.Cartesian3(b[1][0], b[1][1], b[1][2]), material: b[3] } }));
+        });
+        peopleEnts.push(viewer.entities.add({ position: wave, box: { dimensions: new C.Cartesian3(.16, .16, .7), material: col } }));
+        peopleEnts.push(viewer.entities.add({ position: at(0, 0, 1.78), ellipsoid: { radii: new C.Cartesian3(.2, .2, .22), material: C.Color.fromCssColorString('#fcd5b5') } }));
+        peopleEnts.push(viewer.entities.add({ position: at(0, 0, 2.6),
+          label: { text: p.name, font: '700 14px system-ui, sans-serif', fillColor: C.Color.WHITE, style: C.LabelStyle.FILL_AND_OUTLINE, outlineColor: C.Color.fromCssColorString('#1c1f2b'), outlineWidth: 4,
+            showBackground: true, backgroundColor: C.Color.fromCssColorString('#ff4d8d').withAlpha(.85), backgroundPadding: new C.Cartesian2(8, 5),
+            verticalOrigin: C.VerticalOrigin.BOTTOM, distanceDisplayCondition: new C.DistanceDisplayCondition(0, 600), disableDepthTestDistance: Number.POSITIVE_INFINITY } }));
+      });
+    }
+    function clearPeopleChars() { peopleEnts.forEach(function (e) { viewer.entities.remove(e); }); peopleEnts = []; }
+    function nearestPerson() {
+      var best = null, bd = 18;
+      peopleList.forEach(function (p) {
+        var dy = (p.latitude - state.lat) * 111320, dx = (p.longitude - state.lng) * mPerDegLon(state.lat), d = Math.sqrt(dx * dx + dy * dy);
+        if (d < bd) { bd = d; best = p; }
+      });
+      return best;
+    }
+
     // ----- movement -----
     function blocked(lat, lng) {
       var i = Math.floor(lat / TILE), j = Math.floor(lng / TILE);
@@ -260,6 +293,8 @@
         var dy = (s.lat - state.lat) * 111320, dx = (s.lon - state.lng) * mPerDegLon(state.lat), d = Math.sqrt(dx * dx + dy * dy);
         if (d < bd) { bd = d; best = s; }
       }); });
+      var who = nearestPerson(); state.meet = who;
+      if (who) { near.textContent = '👋 ' + who.name + ' is here — press E to meet'; return; }
       near.textContent = best ? '📍 ' + best.name + ' · ' + best.kind + ' · ' + Math.round(bd) + ' m' : '';
     }
 
@@ -268,6 +303,7 @@
       var k = e.key.toLowerCase();
       if (!state) return;
       if (k === 'escape') { stop(); return; }
+      if (k === 'e' && state.meet && ui.onMeet) { ui.onMeet(state.meet); return; }
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) e.preventDefault();
       if (k === 'shift') keys.shift = true; else keys[k] = true;
     }
@@ -299,21 +335,21 @@
       document.body.classList.add('walking');
       scene.screenSpaceCameraController.enableInputs = false;
       hud.hidden = false; last = performance.now();
-      makeAvatar(); ensureAround();
+      makeAvatar(); buildPeopleChars(); ensureAround();
       scene.preUpdate.addEventListener(tick);
     }
     function stop() {
       if (!state) return;
       scene.preUpdate.removeEventListener(tick);
       var at = { lat: state.lat, lng: state.lng };
-      removeAvatar(); state = null; keys = {}; endStick();
+      removeAvatar(); clearPeopleChars(); state = null; keys = {}; endStick();
       scene.screenSpaceCameraController.enableInputs = true;
       viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
       document.body.classList.remove('walking'); hud.hidden = true; near.textContent = ''; status.textContent = '';
       viewer.camera.flyTo({ destination: C.Cartesian3.fromDegrees(at.lng, at.lat - 0.004, 900),
         orientation: { heading: 0, pitch: C.Math.toRadians(-40), roll: 0 }, duration: 1.5 });
     }
-    return { start: start, stop: stop, active: function () { return !!state; },
+    return { setPeople: function (l) { peopleList = l || []; if (state) buildPeopleChars(); }, start: start, stop: stop, active: function () { return !!state; },
       _debug: function () { return { state: state, tiles: Object.keys(tiles).map(function (k) { var t = tiles[k]; return [k, t.footprints.length, t.shops.length]; }) }; } };
   }
   window.KumariWalkInit = init;
