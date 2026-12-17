@@ -1,0 +1,320 @@
+/* Walk mode for People of Kumari.
+ * A low-poly avatar you steer through the district. Real OpenStreetMap
+ * buildings, shops, trees and parks are fetched live (Overpass) in tiles
+ * around you as you walk. Nothing here is invented: if OSM has no tree on a
+ * street, there is no tree on that street. */
+(function () {
+  'use strict';
+  var C = window.Cesium;
+  var OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+  var TILE = 0.005;            // degrees, about 550 m
+  var MAX_TILES = 16;
+  var WALK_MS = 5.0, RUN_MS = 11.0, TURN_RAD = 1.9;
+  var PASTELS = ['#c4b5fd', '#f9a8d4', '#fdba74', '#a5f3fc', '#fde68a', '#bbf7d0', '#fecdd3', '#ddd6fe'];
+
+  var state = null;            // set while walking
+  var tiles = {};              // "i:j" -> {prims, labels, footprints, shops}
+  var queue = [], loading = false;
+
+  function hash(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+  function rnd(seed) { var x = Math.sin(seed) * 10000; return x - Math.floor(x); }
+  function mPerDegLon(lat) { return 111320 * Math.cos(lat * Math.PI / 180); }
+
+  function init(viewer, ui) {
+    var scene = viewer.scene;
+    var hud = document.getElementById('walkHud'), near = document.getElementById('walkNear'), status = document.getElementById('walkStatus');
+    var keys = {}, stick = { x: 0, y: 0 };
+
+    function tileKey(lat, lng) { return Math.floor(lat / TILE) + ':' + Math.floor(lng / TILE); }
+
+    // ----- data loading -----
+    function enqueue(i, j) {
+      var key = i + ':' + j;
+      if (tiles[key] || queue.indexOf(key) >= 0) return;
+      queue.push(key); pump();
+    }
+    function pump() {
+      if (loading || !queue.length || !state) return;
+      var key = queue.shift(); loading = true;
+      status.textContent = 'Loading streets…';
+      loadTile(key).then(function () { loading = false; status.textContent = ''; pump(); })
+        .catch(function () { loading = false; status.textContent = 'Map data is slow right now'; delete tiles[key]; setTimeout(pump, 4000); });
+    }
+    function query(key) {
+      var p = key.split(':'), s = p[0] * TILE, w = p[1] * TILE, n = s + TILE, e = w + TILE;
+      var bb = '(' + s + ',' + w + ',' + n + ',' + e + ')';
+      return '[out:json][timeout:25];(' +
+        'way["building"]' + bb + ';' +
+        'node["natural"="tree"]' + bb + ';' +
+        'way["leisure"~"^(park|garden)$"]' + bb + ';' +
+        'way["natural"="wood"]' + bb + ';' +
+        'node["shop"]' + bb + ';way["shop"]' + bb + ';' +
+        'node["amenity"~"^(restaurant|cafe|fast_food|bank|pharmacy|school|college|hospital|place_of_worship|marketplace|bus_station)$"]' + bb + ';' +
+        ');out geom tags 4000;';
+    }
+    function fetchTile(key, n) {
+      var url = OVERPASS[n % OVERPASS.length];
+      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'data=' + encodeURIComponent(query(key)) }).then(function (r) {
+        if (!r.ok) throw new Error('overpass ' + r.status);
+        return r.json();
+      }).catch(function (err) { if (n < 1) return fetchTile(key, n + 1); throw err; });
+    }
+    function loadTile(key) {
+      tiles[key] = { prims: [], labels: null, footprints: [], shops: [], loading: true };
+      return fetchTile(key, 0).then(function (data) { return build(key, data.elements || []); });
+    }
+
+    function polyCentroid(pts) {
+      var a = 0, b = 0; pts.forEach(function (p) { a += p.lat; b += p.lon; });
+      return { lat: a / pts.length, lon: b / pts.length };
+    }
+    function pointInPoly(lat, lng, pts) {
+      var inside = false;
+      for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        var yi = pts[i].lat, xi = pts[i].lon, yj = pts[j].lat, xj = pts[j].lon;
+        if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+      }
+      return inside;
+    }
+
+    function build(key, elements) {
+      var t = tiles[key], bInst = [], tInst = [], labels = new C.LabelCollection({ scene: scene });
+      t.labels = labels; scene.primitives.add(labels);
+      var shopKinds = { shop: 1, amenity: 1 };
+
+      var work = elements.slice(), CH = 60;
+      return new Promise(function (resolve) {
+        (function step() {
+          var end = Math.min(CH, work.length);
+          for (var k = 0; k < end; k++) handle(work.shift());
+          if (work.length) { setTimeout(step, 0); } else { finish(); resolve(); }
+        })();
+      });
+
+      function handle(el) {
+        var tags = el.tags || {}, geom = el.geometry;
+        if (el.type === 'node') {
+          if (tags.natural === 'tree') { addTree(el.lat, el.lon, hash(String(el.id))); return; }
+          addShop(el.lat, el.lon, tags); return;
+        }
+        if (!geom || geom.length < 3) return;
+        var pts = geom.slice(); if (pts.length > 3 && pts[0].lat === pts[pts.length - 1].lat && pts[0].lon === pts[pts.length - 1].lon) pts.pop();
+        if (tags.building) {
+          var cen = polyCentroid(pts);
+          t.footprints.push({ pts: pts, minLat: Math.min.apply(0, pts.map(function (p) { return p.lat; })), maxLat: Math.max.apply(0, pts.map(function (p) { return p.lat; })),
+            minLon: Math.min.apply(0, pts.map(function (p) { return p.lon; })), maxLon: Math.max.apply(0, pts.map(function (p) { return p.lon; })) });
+          var h = parseFloat(tags.height) || (parseFloat(tags['building:levels']) * 3.2) || (6 + (el.id % 5));
+          var color = tags.shop ? C.Color.fromCssColorString('#fdba74') : C.Color.fromCssColorString(PASTELS[el.id % PASTELS.length]);
+          var g = null;
+          try {
+            g = C.PolygonGeometry.createGeometry(new C.PolygonGeometry({
+              polygonHierarchy: new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(pts.reduce(function (a, p) { a.push(p.lon, p.lat); return a; }, []))),
+              height: 0, extrudedHeight: Math.max(3, Math.min(h, 90)), vertexFormat: C.PerInstanceColorAppearance.VERTEX_FORMAT }));
+          } catch (e) { g = null; }
+          if (g) bInst.push(new C.GeometryInstance({ geometry: g, attributes: { color: C.ColorGeometryInstanceAttribute.fromColor(color) } }));
+          if (tags.shop) addShop(cen.lat, cen.lon, tags);
+          return;
+        }
+        if (tags.leisure || tags.natural === 'wood') {     // scatter trees inside real parks and woods
+          var minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+          pts.forEach(function (p) { minLat = Math.min(minLat, p.lat); maxLat = Math.max(maxLat, p.lat); minLon = Math.min(minLon, p.lon); maxLon = Math.max(maxLon, p.lon); });
+          var stepLat = 14 / 111320, stepLon = 14 / mPerDegLon(minLat), count = 0, seed = el.id % 997;
+          for (var la = minLat; la < maxLat && count < 160; la += stepLat)
+            for (var lo = minLon; lo < maxLon && count < 160; lo += stepLon) {
+              var jl = la + (rnd(la * 1e4 + seed) - .5) * stepLat, jo = lo + (rnd(lo * 1e4 + seed) - .5) * stepLon;
+              if (pointInPoly(jl, jo, pts)) { addTree(jl, jo, count + seed); count++; }
+            }
+        }
+      }
+      function addTree(lat, lon, seed) {
+        var enu = C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(lon, lat, 0));
+        var s = .8 + rnd(seed) * .6;
+        tInst.push(new C.GeometryInstance({ geometry: C.CylinderGeometry.createGeometry(new C.CylinderGeometry({ length: 3 * s, topRadius: .25 * s, bottomRadius: .35 * s, vertexFormat: C.PerInstanceColorAppearance.VERTEX_FORMAT })),
+          modelMatrix: C.Matrix4.multiplyByTranslation(enu, new C.Cartesian3(0, 0, 1.5 * s), new C.Matrix4()),
+          attributes: { color: C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString('#8b5a2b')) } }));
+        tInst.push(new C.GeometryInstance({ geometry: C.EllipsoidGeometry.createGeometry(new C.EllipsoidGeometry({ radii: new C.Cartesian3(2.4 * s, 2.4 * s, 2.8 * s), stackPartitions: 10, slicePartitions: 10, vertexFormat: C.PerInstanceColorAppearance.VERTEX_FORMAT })),
+          modelMatrix: C.Matrix4.multiplyByTranslation(enu, new C.Cartesian3(0, 0, 4.2 * s), new C.Matrix4()),
+          attributes: { color: C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(rnd(seed + 3) > .5 ? '#4ade80' : '#22c55e')) } }));
+      }
+      function addShop(lat, lon, tags) {
+        var name = tags.name || tags['name:en']; if (!name) return;
+        var kind = tags.shop ? 'Shop' : (tags.amenity || '').replace(/_/g, ' ');
+        t.shops.push({ name: name, kind: kind, lat: lat, lon: lon });
+        labels.add({ position: C.Cartesian3.fromDegrees(lon, lat, 12), text: name, font: '600 13px system-ui, sans-serif',
+          fillColor: C.Color.WHITE, outlineColor: C.Color.fromCssColorString('#1c1f2b'), outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE,
+          showBackground: true, backgroundColor: C.Color.fromCssColorString('#7c3aed').withAlpha(.75), backgroundPadding: new C.Cartesian2(7, 4),
+          verticalOrigin: C.VerticalOrigin.BOTTOM, distanceDisplayCondition: new C.DistanceDisplayCondition(0, 420),
+          disableDepthTestDistance: Number.POSITIVE_INFINITY });
+      }
+      function finish() {
+        function add(inst, translucent) {
+          if (!inst.length) return;
+          var p = new C.Primitive({ geometryInstances: inst, asynchronous: false,
+            appearance: new C.PerInstanceColorAppearance({ translucent: false, closed: true }) });
+          scene.primitives.add(p); t.prims.push(p);
+        }
+        add(bInst); add(tInst);
+        t.loading = false; evict();
+      }
+    }
+
+    function evict() {
+      var keys2 = Object.keys(tiles); if (keys2.length <= MAX_TILES || !state) return;
+      var ci = Math.floor(state.lat / TILE), cj = Math.floor(state.lng / TILE);
+      keys2.sort(function (a, b) {
+        var pa = a.split(':'), pb = b.split(':');
+        return (Math.abs(pb[0] - ci) + Math.abs(pb[1] - cj)) - (Math.abs(pa[0] - ci) + Math.abs(pa[1] - cj));
+      });
+      while (keys2.length > MAX_TILES) {
+        var k = keys2.shift(), t = tiles[k]; if (!t || t.loading) continue;
+        t.prims.forEach(function (p) { scene.primitives.remove(p); });
+        if (t.labels) scene.primitives.remove(t.labels);
+        delete tiles[k];
+      }
+    }
+    function ensureAround() {
+      var i = Math.floor(state.lat / TILE), j = Math.floor(state.lng / TILE);
+      enqueue(i, j);
+      [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].forEach(function (d) { enqueue(i + d[0], j + d[1]); });
+    }
+
+    // ----- avatar -----
+    var PARTS = [   // name, dims (x forward, y side, z up), local offset (side, forward, up), colour
+      ['torso', [.32, .55, .75], [0, 0, 1.1], '#7c3aed'],
+      ['head', null, [0, 0, 1.78], '#fcd5b5'],
+      ['visor', [.1, .36, .16], [0, .2, 1.8], '#1c1f2b'],
+      ['legL', [.2, .22, .8], [-.15, 0, .4], '#334155'],
+      ['legR', [.2, .22, .8], [.15, 0, .4], '#334155'],
+      ['armL', [.16, .16, .7], [-.38, 0, 1.12], '#ff4d8d'],
+      ['armR', [.16, .16, .7], [.38, 0, 1.12], '#ff4d8d'],
+      ['pack', [.2, .4, .5], [0, -.26, 1.15], '#ffa85c']
+    ];
+    var partPos = {}, entities = [], origin = new C.Cartesian3(), orient = new C.Quaternion();
+    function updateParts(swing) {
+      var th = state.heading, lat = state.lat, lng = state.lng;
+      var enu = C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(lng, lat, 0));
+      C.Cartesian3.fromDegrees(lng, lat, 0, undefined, origin);
+      var fE = Math.sin(th), fN = Math.cos(th), rE = Math.cos(th), rN = -Math.sin(th);
+      PARTS.forEach(function (p) {
+        var side = p[2][0], fwd = p[2][1], up = p[2][2];
+        if (p[0] === 'legL' || p[0] === 'armR') fwd += swing * .28; else if (p[0] === 'legR' || p[0] === 'armL') fwd -= swing * .28;
+        var e = side * rE + fwd * fE, n = side * rN + fwd * fN;
+        partPos[p[0]] = C.Matrix4.multiplyByPoint(enu, new C.Cartesian3(e, n, up), new C.Cartesian3());
+      });
+      state.orientation = C.Transforms.headingPitchRollQuaternion(origin, new C.HeadingPitchRoll(th - Math.PI / 2, 0, 0));
+    }
+    function makeAvatar() {
+      state.orientation = C.Quaternion.IDENTITY;
+      updateParts(0);
+      PARTS.forEach(function (p) {
+        var color = C.Color.fromCssColorString(p[3]);
+        var ent = { position: new C.CallbackProperty(function () { return partPos[p[0]]; }, false),
+          orientation: new C.CallbackProperty(function () { return state ? state.orientation : C.Quaternion.IDENTITY; }, false) };
+        if (p[1]) ent.box = { dimensions: new C.Cartesian3(p[1][0], p[1][1], p[1][2]), material: color };
+        else ent.ellipsoid = { radii: new C.Cartesian3(.2, .2, .22), material: color };
+        entities.push(viewer.entities.add(ent));
+      });
+    }
+    function removeAvatar() { entities.forEach(function (e) { viewer.entities.remove(e); }); entities = []; }
+
+    // ----- movement -----
+    function blocked(lat, lng) {
+      var i = Math.floor(lat / TILE), j = Math.floor(lng / TILE);
+      for (var di = -1; di <= 1; di++) for (var dj = -1; dj <= 1; dj++) {
+        var t = tiles[(i + di) + ':' + (j + dj)]; if (!t) continue;
+        for (var k = 0; k < t.footprints.length; k++) {
+          var f = t.footprints[k];
+          if (lat < f.minLat || lat > f.maxLat || lng < f.minLon || lng > f.maxLon) continue;
+          if (pointInPoly(lat, lng, f.pts)) return true;
+        }
+      }
+      return false;
+    }
+    var last = 0, swingT = 0, nearT = 0;
+    function tick() {
+      if (!state) return;
+      var now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
+      var fwd = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - stick.y;
+      var turn = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + stick.x;
+      fwd = Math.max(-1, Math.min(1, fwd)); turn = Math.max(-1, Math.min(1, turn));
+      state.heading = (state.heading + turn * TURN_RAD * dt + Math.PI * 2) % (Math.PI * 2);
+      var speed = (keys.shift ? RUN_MS : WALK_MS) * fwd * dt;
+      if (speed !== 0) {
+        var e = Math.sin(state.heading) * speed, n = Math.cos(state.heading) * speed;
+        var nl = state.lat + n / 111320, no = state.lng + e / mPerDegLon(state.lat);
+        if (!blocked(nl, no)) { state.lat = nl; state.lng = no; }
+        else if (!blocked(nl, state.lng)) { state.lat = nl; }
+        else if (!blocked(state.lat, no)) { state.lng = no; }
+        swingT += dt * (keys.shift ? 11 : 7);
+        ensureAround();
+      } else { swingT *= .9; }
+      updateParts(Math.sin(swingT) * (speed !== 0 ? 1 : 0));
+      viewer.camera.lookAt(C.Cartesian3.fromDegrees(state.lng, state.lat, 1.5),
+        new C.HeadingPitchRange(state.heading, C.Math.toRadians(-20), 12));
+      if (now - nearT > 300) { nearT = now; showNear(); }
+    }
+    function showNear() {
+      var best = null, bd = 70;
+      Object.keys(tiles).forEach(function (k) { tiles[k].shops.forEach(function (s) {
+        var dy = (s.lat - state.lat) * 111320, dx = (s.lon - state.lng) * mPerDegLon(state.lat), d = Math.sqrt(dx * dx + dy * dy);
+        if (d < bd) { bd = d; best = s; }
+      }); });
+      near.textContent = best ? '📍 ' + best.name + ' · ' + best.kind + ' · ' + Math.round(bd) + ' m' : '';
+    }
+
+    // ----- input -----
+    function kd(e) {
+      var k = e.key.toLowerCase();
+      if (!state) return;
+      if (k === 'escape') { stop(); return; }
+      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) e.preventDefault();
+      if (k === 'shift') keys.shift = true; else keys[k] = true;
+    }
+    function ku(e) { var k = e.key.toLowerCase(); if (k === 'shift') keys.shift = false; else keys[k] = false; }
+    window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
+    window.addEventListener('blur', function () { keys = {}; });
+
+    var pad = document.getElementById('stick'), knob = document.getElementById('knob');
+    function moveStick(ev) {
+      var r = pad.getBoundingClientRect(), t = ev.touches ? ev.touches[0] : ev;
+      var x = (t.clientX - r.left - r.width / 2) / (r.width / 2), y = (t.clientY - r.top - r.height / 2) / (r.height / 2);
+      var m = Math.sqrt(x * x + y * y); if (m > 1) { x /= m; y /= m; }
+      stick.x = x; stick.y = y; knob.style.transform = 'translate(' + (x * 34) + 'px,' + (y * 34) + 'px)';
+      ev.preventDefault();
+    }
+    function endStick() { stick.x = stick.y = 0; knob.style.transform = ''; }
+    pad.addEventListener('touchstart', moveStick, { passive: false }); pad.addEventListener('touchmove', moveStick, { passive: false });
+    pad.addEventListener('touchend', endStick); pad.addEventListener('pointerdown', function (e) {
+      pad.setPointerCapture(e.pointerId); pad.__d = true; moveStick(e);
+    });
+    pad.addEventListener('pointermove', function (e) { if (pad.__d) moveStick(e); });
+    pad.addEventListener('pointerup', function () { pad.__d = false; endStick(); });
+    document.getElementById('walkExit').addEventListener('click', function () { stop(); });
+
+    // ----- start / stop -----
+    function start(lat, lng) {
+      if (state) return;
+      state = { lat: lat, lng: lng, heading: 0, orientation: null };
+      document.body.classList.add('walking');
+      scene.screenSpaceCameraController.enableInputs = false;
+      hud.hidden = false; last = performance.now();
+      makeAvatar(); ensureAround();
+      scene.preUpdate.addEventListener(tick);
+    }
+    function stop() {
+      if (!state) return;
+      scene.preUpdate.removeEventListener(tick);
+      var at = { lat: state.lat, lng: state.lng };
+      removeAvatar(); state = null; keys = {}; endStick();
+      scene.screenSpaceCameraController.enableInputs = true;
+      viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
+      document.body.classList.remove('walking'); hud.hidden = true; near.textContent = ''; status.textContent = '';
+      viewer.camera.flyTo({ destination: C.Cartesian3.fromDegrees(at.lng, at.lat - 0.004, 900),
+        orientation: { heading: 0, pitch: C.Math.toRadians(-40), roll: 0 }, duration: 1.5 });
+    }
+    return { start: start, stop: stop, active: function () { return !!state; },
+      _debug: function () { return { state: state, tiles: Object.keys(tiles).map(function (k) { var t = tiles[k]; return [k, t.footprints.length, t.shops.length]; }) }; } };
+  }
+  window.KumariWalkInit = init;
+})();

@@ -90,6 +90,22 @@
   scene.screenSpaceCameraController.maximumZoomDistance = 160000;
   viewer.clock.shouldAnimate = false;
 
+  var walker = window.KumariWalkInit ? window.KumariWalkInit(viewer, {}) : null;
+  function startWalk(lat, lng) {
+    if (!walker) return;
+    stopTour(); card.hidden = true;
+    walker.start(lat, lng);
+  }
+  document.getElementById('walk').addEventListener('click', function () {
+    var c = viewer.camera.pickEllipsoid(new Cesium.Cartesian2(viewer.canvas.clientWidth / 2, viewer.canvas.clientHeight / 2));
+    var lat = TOWNS['Nagercoil'][0], lng = TOWNS['Nagercoil'][1];
+    if (c) {
+      var g = Cesium.Cartographic.fromCartesian(c), la = Cesium.Math.toDegrees(g.latitude), lo = Cesium.Math.toDegrees(g.longitude);
+      if (la > 7.95 && la < 8.65 && lo > 77.0 && lo < 77.7) { lat = la; lng = lo; }
+    }
+    startWalk(lat, lng);
+  });
+
   // ----- time of day -----
   var MOODS = [
     ['🌅 Morning', 1, 30], ['☀️ Noon', 6, 30], ['🌇 Evening', 12, 0], ['🌙 Night', 14, 30]
@@ -258,8 +274,11 @@
       (p.summary ? '<p>' + esc(p.summary) + '</p>' : '') +
       (p.hours ? '<p><b>Hours:</b> ' + esc(p.hours) + '</p>' : '') +
       (p.phone ? '<p><b>Phone:</b> ' + esc(p.phone) + '</p>' : '') +
-      '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + dir + '">Directions</a>';
+      '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + dir + '">Directions</a> ' +
+      '<button class="btn" id="walkHere">🚶 Walk here</button>';
     card.hidden = false;
+    var wh = document.getElementById('walkHere');
+    if (wh) wh.addEventListener('click', function () { startWalk(p.latitude, p.longitude); });
   }
   new Cesium.ScreenSpaceEventHandler(viewer.canvas).setInputAction(function (click) {
     var picked = scene.pick(click.position);
