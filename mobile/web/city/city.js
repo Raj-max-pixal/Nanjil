@@ -90,7 +90,7 @@
   scene.screenSpaceCameraController.maximumZoomDistance = 160000;
   viewer.clock.shouldAnimate = false;
 
-  var walker = window.KumariWalkInit ? window.KumariWalkInit(viewer, {}) : null;
+  var walker = window.KumariWalkInit ? window.KumariWalkInit(viewer, { onMeet: function (p) { showPerson(p); } }) : null;
   function startWalk(lat, lng) {
     if (!walker) return;
     stopTour(); card.hidden = true;
@@ -265,7 +265,10 @@
     body.innerHTML = '<div class="avatar">' + esc(initials(p.name)) + '</div>' +
       '<h2>' + esc(p.name) + '</h2><p class="sub">' + esc(p.headline) + '</p>' +
       '<p><span class="tag">📍 ' + esc(p.town) + '</span></p>' +
-      '<p><b>Building:</b> ' + esc(p.building) + '</p>' + link;
+      '<p><b>Building:</b> ' + esc(p.building) + '</p>' + link +
+      ' <button class="btn" id="walkTo">🚶 Walk to them</button>';
+    var wt = document.getElementById('walkTo');
+    if (wt) wt.addEventListener('click', function () { startWalk(p.latitude, p.longitude); });
     card.hidden = false;
   }
   function showPlace(p) {
@@ -306,7 +309,7 @@
   ]).then(function (res) {
     var places = res[0], people = res[1], sample = false;
     if (!places.length) { places = SAMPLE_PLACES; sample = true; }
-    buildPlaces(places); buildPeople(people);
+    buildPlaces(places); buildPeople(people); if (walker) walker.setPeople(people);
     updateCount(people.length, places.length, sample);
   });
 

@@ -49,4 +49,4 @@ html,body{margin:0;height:100%;background:var(--ink);color:#fff;font-family:syst
 #stick{position:absolute;right:22px;bottom:34px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.3);pointer-events:auto;touch-action:none;display:none}
 #knob{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--violet),var(--pink));box-shadow:0 6px 16px rgba(0,0,0,.4)}
 @media(pointer:coarse){#stick{display:block}.keys{display:none}}
-body.walking #top,body.walking #towns,body.walking #legend,body.walking #card{display:none!important}
+body.walking #top,body.walking #towns,body.walking #legend{display:none!important}
