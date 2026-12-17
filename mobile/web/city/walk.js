@@ -7,14 +7,14 @@
   'use strict';
   var C = window.Cesium;
   var OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
-  var TILE = 0.005;            // degrees, about 550 m
-  var MAX_TILES = 16;
+  var TILE = 0.0025;           // degrees, about 275 m: small tiles load fast
+  var MAX_TILES = 36, CONCURRENCY = 3;
   var WALK_MS = 5.0, RUN_MS = 11.0, TURN_RAD = 1.9;
   var PASTELS = ['#c4b5fd', '#f9a8d4', '#fdba74', '#a5f3fc', '#fde68a', '#bbf7d0', '#fecdd3', '#ddd6fe'];
 
   var state = null;            // set while walking
   var tiles = {};              // "i:j" -> {prims, labels, footprints, shops}
-  var queue = [], loading = false;
+  var queue = [], inflight = 0;
 
   function hash(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
   function rnd(seed) { var x = Math.sin(seed) * 10000; return x - Math.floor(x); }
@@ -34,11 +34,13 @@
       queue.push(key); pump();
     }
     function pump() {
-      if (loading || !queue.length || !state) return;
-      var key = queue.shift(); loading = true;
-      status.textContent = 'Loading streets…';
-      loadTile(key).then(function () { loading = false; status.textContent = ''; pump(); })
-        .catch(function () { loading = false; status.textContent = 'Map data is slow, retrying…'; delete tiles[key]; queue.push(key); setTimeout(pump, 4000); });
+      while (state && inflight < CONCURRENCY && queue.length) {
+        (function (key) {
+          inflight++; status.textContent = 'Loading streets…';
+          loadTile(key).then(function () { inflight--; if (!inflight && !queue.length) status.textContent = ''; pump(); })
+            .catch(function () { inflight--; status.textContent = 'Map data is slow, retrying…'; delete tiles[key]; setTimeout(function () { queue.push(key); pump(); }, 3000); });
+        })(queue.shift());
+      }
     }
     function query(key) {
       var p = key.split(':'), s = p[0] * TILE, w = p[1] * TILE, n = s + TILE, e = w + TILE;
@@ -52,17 +54,17 @@
         'node["amenity"~"^(restaurant|cafe|fast_food|bank|pharmacy|school|college|hospital|place_of_worship|marketplace|bus_station)$"]' + bb + ';' +
         ');out geom tags 4000;';
     }
-    function fetchTile(key, n) {
-      var url = OVERPASS[n % OVERPASS.length];
-      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: 'data=' + encodeURIComponent(query(key)) }).then(function (r) {
-        if (!r.ok) throw new Error('overpass ' + r.status);
-        return r.json();
-      }).catch(function (err) { if (n < 1) return fetchTile(key, n + 1); throw err; });
+    function fetchTile(key) {
+      var body = 'data=' + encodeURIComponent(query(key));
+      function one(url) {
+        return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body })
+          .then(function (r) { if (!r.ok) throw new Error('overpass ' + r.status); return r.json(); });
+      }
+      return Promise.any(OVERPASS.map(one));   // whichever mirror answers first wins
     }
     function loadTile(key) {
       tiles[key] = { prims: [], labels: null, footprints: [], shops: [], loading: true };
-      return fetchTile(key, 0).then(function (data) { return build(key, data.elements || []); });
+      return fetchTile(key).then(function (data) { return build(key, data.elements || []); });
     }
 
     function polyCentroid(pts) {
@@ -112,7 +114,7 @@
               polygonHierarchy: new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(pts.reduce(function (a, p) { a.push(p.lon, p.lat); return a; }, []))),
               height: 0, extrudedHeight: Math.max(3, Math.min(h, 90)), vertexFormat: C.PerInstanceColorAppearance.VERTEX_FORMAT }));
           } catch (e) { g = null; }
-          if (g) bInst.push(new C.GeometryInstance({ geometry: g, attributes: { color: C.ColorGeometryInstanceAttribute.fromColor(color) } }));
+          if (g) bInst.push(new C.GeometryInstance({ geometry: g, attributes: { color: C.ColorGeometryInstanceAttribute.fromColor(color.withAlpha(window.__satellite ? 0.82 : 1)) } }));
           if (tags.shop) addShop(cen.lat, cen.lon, tags);
           return;
         }
@@ -151,7 +153,7 @@
         function add(inst, translucent) {
           if (!inst.length) return;
           var p = new C.Primitive({ geometryInstances: inst, asynchronous: false,
-            appearance: new C.PerInstanceColorAppearance({ translucent: false, closed: true }) });
+            appearance: new C.PerInstanceColorAppearance({ translucent: !!window.__satellite, closed: true }) });
           scene.primitives.add(p); t.prims.push(p);
         }
         add(bInst); add(tInst);
@@ -176,7 +178,7 @@
     function ensureAround() {
       var i = Math.floor(state.lat / TILE), j = Math.floor(state.lng / TILE);
       enqueue(i, j);
-      [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].forEach(function (d) { enqueue(i + d[0], j + d[1]); });
+      [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].forEach(function (d) { enqueue(i + d[0], j + d[1]); });
     }
 
     // ----- avatar -----
