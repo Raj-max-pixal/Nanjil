@@ -33,3 +33,12 @@ h1{margin:0;font:800 clamp(64px,16vw,130px)/.9 'Barlow Condensed',Impact,sans-se
 #nogl a{color:var(--amber)}
 
 #invite{position:absolute;right:12px;top:max(56px,calc(env(safe-area-inset-top) + 44px));pointer-events:auto;border:0;padding:9px 14px;font:800 14px 'Barlow Condensed',sans-serif;letter-spacing:.1em;background:var(--glass);color:var(--amber);border:1px solid rgba(249,168,38,.5)}
+
+#veh{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto}
+#veh button{width:46px;height:46px;font-size:24px;background:var(--glass);border:1px solid rgba(255,255,255,.2);color:#fff}
+#veh button.on{border-color:var(--amber);background:rgba(249,168,38,.35)}
+#veh button:disabled{opacity:.35}
+#steps{position:absolute;left:12px;top:max(56px,calc(env(safe-area-inset-top) + 44px));background:var(--glass);padding:6px 12px;font:800 14px 'Barlow Condensed',sans-serif;letter-spacing:.1em;color:var(--amber)}
+#toast{position:absolute;left:50%;top:38%;transform:translate(-50%,10px);opacity:0;background:linear-gradient(135deg,#f9a826,#ff4d8d);color:#fff;padding:12px 20px;font:800 20px 'Barlow Condensed',sans-serif;letter-spacing:.06em;transition:.3s;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(pointer:coarse){#veh{bottom:170px;left:auto;right:12px;transform:none;flex-direction:column}}

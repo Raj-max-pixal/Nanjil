@@ -345,6 +345,45 @@ $('invite').addEventListener('click', () => {
 $('meet').addEventListener('click', () => tryMeet());
 $('cardx').addEventListener('click', () => { $('card').hidden = true; });
 
+
+// ---------- vehicles: unlocked by steps walked ----------
+const VEH = [
+  { id: 'walk', icon: '🚶', name: 'Walking', at: 0, speed: 4.6, run: 9 },
+  { id: 'scooty', icon: '🛵', name: 'Scooty', at: 10, speed: 9, run: 12 },
+  { id: 'bike', icon: '🏍️', name: 'Bike', at: 20, speed: 14, run: 18 },
+  { id: 'car', icon: '🚗', name: 'Car', at: 30, speed: 20, run: 26 }
+];
+const STEP_M = 0.75;
+let steps = 0, unlocked = 1, cur = 0;
+const wheels = [];
+function makeVehicle(id) {
+  const g = new THREE.Group(), mat = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const add = (geo, c, x, y, z) => { const m = new THREE.Mesh(geo, mat(c)); m.position.set(x, y, z); g.add(m); return m; };
+  const wheel = (r, x, z) => { const m = add(new THREE.CylinderGeometry(r, r, .16, 12).rotateZ(Math.PI / 2), 0x1b1b22, x, r, z); wheels.push(m); return m; };
+  if (id === 'scooty') { add(new THREE.BoxGeometry(.5, .3, 1.5), 0xff4d8d, 0, .5, 0); add(new THREE.BoxGeometry(.5, .5, .3), 0xff4d8d, 0, .85, .55); add(new THREE.BoxGeometry(.7, .08, .08), 0x222, 0, 1.15, .55); wheel(.3, 0, .6); wheel(.3, 0, -.6); }
+  else if (id === 'bike') { add(new THREE.BoxGeometry(.3, .35, 1.7), 0x22b8cf, 0, .65, 0); add(new THREE.BoxGeometry(.5, .3, .55), 0x222230, 0, .9, -.1); add(new THREE.BoxGeometry(.8, .08, .08), 0x222, 0, 1.2, .7); wheel(.36, 0, .75); wheel(.36, 0, -.75); }
+  else { add(new THREE.BoxGeometry(1.9, .6, 4), 0xf9a826, 0, .75, 0); add(new THREE.BoxGeometry(1.7, .6, 2), 0xffd27a, 0, 1.3, -.2); add(new THREE.BoxGeometry(1.5, .45, 1.6), 0x2d405c, 0, 1.36, -.2); [[-.95, 1.3], [.95, 1.3], [-.95, -1.3], [.95, -1.3]].forEach(([x, z]) => wheel(.42, x, z)); }
+  g.visible = false; scene.add(g); return g;
+}
+const vehicles = { scooty: makeVehicle('scooty'), bike: makeVehicle('bike'), car: makeVehicle('car') };
+function setVehicle(i) {
+  cur = i; Object.keys(vehicles).forEach((k) => { vehicles[k].visible = VEH[i].id === k; });
+  const seat = { walk: 0, scooty: .35, bike: .45, car: .55 }[VEH[i].id]; me.userData.seat = seat;
+  [...document.querySelectorAll('#veh button')].forEach((b, k) => b.classList.toggle('on', k === i));
+}
+function renderVehBar() {
+  const bar = $('veh'); bar.innerHTML = '';
+  VEH.forEach((v, i) => { const b = document.createElement('button'); b.textContent = v.icon; b.title = v.name + (i < unlocked ? '' : ' (walk ' + v.at + ' steps)');
+    b.disabled = i >= unlocked; b.addEventListener('click', () => setVehicle(i)); bar.appendChild(b); });
+  setVehicle(cur);
+}
+function toast(t) { const n = $('toast'); n.textContent = t; n.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => n.classList.remove('show'), 3500); }
+function addSteps(m) {
+  steps += m / STEP_M; $('steps').textContent = Math.floor(steps) + ' steps';
+  while (unlocked < VEH.length && steps >= VEH[unlocked].at) { unlocked++; renderVehBar(); toast(VEH[unlocked - 1].icon + ' ' + VEH[unlocked - 1].name + ' unlocked! Tap it or press V'); }
+}
+addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'v') setVehicle((cur + 1) % unlocked); });
+
 // ---------- people ----------
 const people = [];
 const OUTFITS = [0xff4d8d, 0x22b8cf, 0xf59e0b, 0x10b981, 0x6366f1, 0xef4444];
@@ -358,17 +397,31 @@ async function loadPeople(attempt = 0) {
       const tag = label(p.name, 'rgba(255,77,141,.92)'); tag.position.set(x, 2.9, -n); scene.add(tag);
       people.push({ p, x, n, ch, phase: sd % 10 });
     });
-    $('note').textContent = people.length ? '' : 'No one has joined this city yet. Be the first: open the app and tap “Put me on the map”.';
+    $('note').textContent = list.length ? '' : 'Only demo residents so far. Real people appear once they join and are approved: open the app and tap “Put me on the map”.';
   } catch (e) {
     if (attempt < 6) { $('note').textContent = 'Waking up the community…'; setTimeout(() => loadPeople(attempt + 1), 5000); }
     else $('note').textContent = 'Could not load people right now.';
   }
 }
+
+// ---------- demo residents (placeholders, NOT real people) ----------
+const DEMO = [['Anbu', 'Baker'], ['Meena', 'Teacher'], ['Karthik', 'Auto driver'], ['Divya', 'Nurse'], ['Selvam', 'Fisherman'], ['Priya', 'Student'],
+  ['Arun', 'Mobile shop owner'], ['Lakshmi', 'Tailor'], ['Vimal', 'Photographer'], ['Janani', 'Doctor'], ['Raj', 'Coconut seller'], ['Kavya', 'Designer'], ['Suresh', 'Bank clerk'], ['Nila', 'Artist']];
+function spawnDemo() {
+  const roads = pendingR.slice().filter((r) => Math.hypot(r.x - state.x, r.n - state.n) < 400); if (!roads.length) return;
+  DEMO.forEach((d, i) => {
+    const r = roads[(i * 7 + 3) % roads.length], pt = r.pts[Math.floor(rnd(i * 5 + 1) * r.pts.length)]; if (!pt || solid(pt[0], pt[1])) return;
+    const ch = makeChar(OUTFITS[i % OUTFITS.length], 0x3a3f52, 0xe3b48a, null); ch.position.set(pt[0] + 2.5, 0, -pt[1]); ch.rotation.y = rnd(i) * 6.28; scene.add(ch);
+    const tag = label(d[0] + ' · demo', 'rgba(90,96,120,.92)'); tag.position.set(pt[0] + 2.5, 2.9, -pt[1]); scene.add(tag);
+    people.push({ p: { id: 'demo' + i, name: d[0], headline: d[1], town: 'Nagercoil', building: 'Demo profile', link: '' , demo: true }, x: pt[0] + 2.5, n: pt[1], ch, phase: i });
+  });
+}
+
 let near = null;
 function tryMeet() {
   if (!near) return; const p = near.p;
   const link = p.link && /^https:\/\//.test(p.link) ? `<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(p.link)}">Say hi 👋</a>` : '';
-  $('cardbody').innerHTML = `<h2>${esc(p.name)}</h2><p class="sub">${esc(p.headline)}</p><p><span class="tag">📍 ${esc(p.town)}</span></p><p><b>Building:</b> ${esc(p.building)}</p>${link}`;
+  $('cardbody').innerHTML = `<h2>${esc(p.name)}</h2><p class="sub">${esc(p.headline)}</p><p><span class="tag">📍 ${esc(p.town)}</span></p>${p.demo ? '<p><i>Demo profile: a placeholder to show how the city will look. Not a real person.</i></p>' : `<p><b>Building:</b> ${esc(p.building)}</p>`}${link}`;
   $('card').hidden = false;
 }
 
@@ -404,16 +457,19 @@ function frame() {
   const mag = Math.hypot(ix, iz); state.moving = mag > .1;
   if (state.moving) {
     ix /= Math.max(1, mag); iz /= Math.max(1, mag);
-    const sp = (keys['shift'] ? 9 : 4.6) * Math.min(1, mag) * dt, c = Math.cos(state.cam), s = Math.sin(state.cam);
+    const V = VEH[cur], sp = (keys['shift'] ? V.run : V.speed) * Math.min(1, mag) * dt, c = Math.cos(state.cam), s = Math.sin(state.cam);
     const wx = ix * c + iz * s, wz = -ix * s + iz * c;            // world dir (x east, z south)
     const nx = state.x + wx * sp, nn = state.n - wz * sp;
+    if (cur === 0) addSteps(sp);
     if (!blocked(nx, nn)) { state.x = nx; state.n = nn; } else if (!blocked(nx, state.n)) state.x = nx; else if (!blocked(state.x, nn)) state.n = nn;
     const target = Math.atan2(wx, wz); let d = target - state.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); state.yaw += d * Math.min(1, dt * 12);
   }
-  me.position.set(state.x, 0, -state.n); me.rotation.y = state.yaw;
-  const sw = state.moving ? Math.sin(state.t * (keys['shift'] ? 14 : 9)) * .8 : 0, u = me.userData;
+  const seat = me.userData.seat || 0;
+  me.position.set(state.x, seat, -state.n); me.rotation.y = state.yaw;
+  if (cur > 0) { const vh = vehicles[VEH[cur].id]; vh.position.set(state.x, 0, -state.n); vh.rotation.y = state.yaw; wheels.forEach((q) => { if (state.moving) q.rotation.x += dt * 14; }); }
+  const sw = state.moving && cur === 0 ? Math.sin(state.t * (keys['shift'] ? 14 : 9)) * .8 : 0, u = me.userData;
   u.legL.rotation.x = sw; u.legR.rotation.x = -sw; u.armL.rotation.x = -sw * .8; u.armR.rotation.x = sw * .8;
-  const cx = state.x - Math.sin(state.cam) * Math.cos(state.pitch) * state.dist, cz = -state.n + Math.cos(state.cam) * Math.cos(state.pitch) * state.dist, cy = 1.4 + Math.sin(state.pitch) * state.dist;
+  const dd = state.dist + (cur === 3 ? 4 : 0), cx = state.x - Math.sin(state.cam) * Math.cos(state.pitch) * dd, cz = -state.n + Math.cos(state.cam) * Math.cos(state.pitch) * dd, cy = 1.4 + Math.sin(state.pitch) * dd;
   camera.position.set(cx, cy, cz); camera.lookAt(state.x, 1.5, -state.n);
   ground.position.x = Math.round(state.x / 100) * 100; ground.position.z = Math.round(-state.n / 100) * 100;
   people.forEach((q) => { const w = Math.sin(state.t * 4 + q.phase) * .5; q.ch.userData.armR.rotation.z = -2.4 + w * .6; q.ch.userData.armL.rotation.x = 0; });
@@ -446,6 +502,6 @@ function frame() {
     buildBatch(state.x, state.n, 300, 160); streamTrees(state.x, state.n, 300);
     const v = 25 + 70 * Math.min(1, totalBuilt / total); pct(v);
     if (totalBuilt >= total * .98 || performance.now() - t0 > 25000) resolve(); else setTimeout(step, 30); })(); });
-  pct(100); ensureTiles(); loadPeople(); $('hud').hidden = false; $('loader').classList.add('done');
+  pct(100); ensureTiles(); renderVehBar(); spawnDemo(); loadPeople(); $('hud').hidden = false; $('loader').classList.add('done');
   window.__walk = { state, pois, shopObjs, scene, camera, counts: () => ({ built: totalBuilt, pendingB: pendingB.length, trees: nTrees, pois: pois.length, tiles: tilesLoaded.size }) };
 })();
