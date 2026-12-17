@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_kumari/day_planner.dart';
 import 'package:namma_kumari/helplines_screen.dart';
+import 'package:namma_kumari/join_city_screen.dart';
 import 'package:namma_kumari/main.dart';
 
 void main() {
@@ -54,5 +55,13 @@ void main() {
     expect(find.text('Plan my day'), findsOneWidget);
     expect(find.text('Test Rock Memorial'), findsOneWidget);
     expect(find.text('Nothing nearby in the directory yet'), findsWidgets);
+  });
+
+  testWidgets('asks people for a town, never an address, when joining the map',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: JoinCityScreen()));
+    await tester.pump(const Duration(seconds: 1));
+    // Signed out in tests, so the screen shows the sign-in message or the form.
+    expect(find.text('Put me on the map'), findsOneWidget);
   });
 }

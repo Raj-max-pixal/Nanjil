@@ -11,6 +11,7 @@ import 'add_place_screen.dart';
 import 'core/api_client.dart';
 import 'day_planner.dart';
 import 'helplines_screen.dart';
+import 'join_city_screen.dart';
 import 'ui/gen_z.dart';
 
 void main() => runApp(const NammaKumariApp());
@@ -544,6 +545,19 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (Uri.base.queryParameters.containsKey('join')) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const JoinCityScreen()));
+      });
+    }
+  }
+
   final pages = const [
     HomeScreen(),
     ReelsScreen(embedded: true),
@@ -2204,9 +2218,17 @@ class KumariHubScreen extends StatelessWidget {
         Icons.route_rounded, Color(0xFF7C3AED), false),
     _HubFeature('Emergency helplines', 'One-tap police, fire, ambulance',
         Icons.sos_rounded, Color(0xFFDC2626), false),
+    _HubFeature('People of Kumari', 'Explore the district in 3D and meet its people',
+        Icons.public_rounded, Color(0xFFFF4D8D), true),
+    _HubFeature('Put me on the map', 'Become a character in the 3D city',
+        Icons.person_pin_circle_outlined, Color(0xFF7C3AED), false),
   ];
 
   void _open(BuildContext context, _HubFeature feature) {
+    if (feature.title == 'People of Kumari') {
+      openCityMap();
+      return;
+    }
     final screen = switch (feature.title) {
       'Kumari Voice' => const KumariVoiceScreen(),
       'Kumari Jobs' => const WorkScreen(),
@@ -2214,6 +2236,7 @@ class KumariHubScreen extends StatelessWidget {
       'Tourism Guide' => const MapScreen(),
       'Citizen Polls' => const CitizenPollsScreen(),
       'Emergency helplines' => const HelplinesScreen(),
+      'Put me on the map' => const JoinCityScreen(),
       'Plan my day' => DayPlannerScreen(fallback: [
           for (final p in kumariPlaces)
             PlannerStop(
