@@ -74,6 +74,13 @@
   baseLayer.brightness = 1.08;
   baseLayer.contrast = 0.92;
 
+  // satellite imagery (Esri World Imagery) so real trees, roofs and roads are visible
+  var satLayer = new Cesium.ImageryLayer(new Cesium.UrlTemplateImageryProvider({
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    maximumLevel: 19, credit: 'Imagery © Esri, Maxar, Earthstar Geographics'
+  }));
+  window.__satellite = true;
+
   var viewer = new Cesium.Viewer('stage', {
     baseLayer: baseLayer,
     animation: false, timeline: false, baseLayerPicker: false, geocoder: false,
@@ -82,6 +89,13 @@
     requestRenderMode: false, msaaSamples: 4
   });
   var scene = viewer.scene;
+  viewer.imageryLayers.add(satLayer);
+  var satBtn = document.getElementById('sat');
+  satBtn.addEventListener('click', function () {
+    window.__satellite = !window.__satellite; satLayer.show = window.__satellite;
+    satBtn.textContent = window.__satellite ? '🗺 Map' : '🛰 Satellite';
+  });
+  satBtn.textContent = '🗺 Map';
   scene.globe.baseColor = Cesium.Color.fromCssColorString('#cfe8f3');
   scene.globe.enableLighting = true;
   scene.skyAtmosphere.show = true;
