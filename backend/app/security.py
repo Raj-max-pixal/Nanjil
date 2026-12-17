@@ -114,6 +114,42 @@ def seed_identity(session: Session) -> None:
         session.commit()
 
 
+def secure_accounts(session: Session) -> None:
+    """Make production safe regardless of what an older database contains.
+
+    * ADMIN_PASSWORD (env) creates or resets the ``admin`` account's password, so the
+      published demo password stops working as soon as it is set.
+    * Without SEED_DEMO_DATA=true, the demo citizen account is given an unknown password.
+    """
+    changed = False
+    admin_password = os.getenv("ADMIN_PASSWORD", "")
+    if admin_password:
+        if len(admin_password) < 12:
+            raise RuntimeError("ADMIN_PASSWORD must be at least 12 characters.")
+        admin = session.scalar(select(UserRecord).where(UserRecord.username == "admin"))
+        if admin is None:
+            admin = UserRecord(
+                id="u-admin", username="admin", full_name="Platform Administrator",
+                password_hash="", roles=["platform_admin"], badge=Badge.official.value,
+                locality="Nagercoil",
+            )
+            session.add(admin)
+        if not password_hash.verify(admin_password, admin.password_hash or password_hash.hash("x")):
+            admin.password_hash = password_hash.hash(admin_password)
+            admin.is_active = True
+            changed = True
+        if admin.password_hash == "":
+            admin.password_hash = password_hash.hash(admin_password)
+            changed = True
+    if os.getenv("SEED_DEMO_DATA", "true").lower() != "true":
+        maria = session.scalar(select(UserRecord).where(UserRecord.username == "maria"))
+        if maria and password_hash.verify("Citizen@123", maria.password_hash):
+            maria.password_hash = password_hash.hash(secrets.token_urlsafe(32))
+            changed = True
+    if changed:
+        session.commit()
+
+
 def authenticate(session: Session, username: str, password: str) -> dict | None:
     record = session.scalar(
         select(UserRecord).where(UserRecord.username == username.lower())

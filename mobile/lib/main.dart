@@ -7,6 +7,7 @@ import 'package:iconsax/iconsax.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'add_place_screen.dart';
 import 'core/api_client.dart';
 
 void main() => runApp(const NammaKumariApp());
@@ -5480,6 +5481,11 @@ class _MapScreenState extends State<MapScreen> {
         .toList();
   }
 
+  Future<void> _openAdd() async {
+    await Navigator.push(
+        context, MaterialPageRoute(builder: (_) => const AddPlaceScreen()));
+  }
+
   void openPlace(KumariPlace place) => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => PlaceDetailScreen(place: place)),
@@ -5514,6 +5520,11 @@ class _MapScreenState extends State<MapScreen> {
                         fillColor: Color(0xA8FFFFFF)),
                   ),
                 ),
+                IconButton(
+                    tooltip: 'Add a place',
+                    onPressed: _openAdd,
+                    icon: const Icon(Icons.add_location_alt_outlined,
+                        color: ink)),
                 const SizedBox(width: 14),
               ],
             ),
@@ -5609,12 +5620,21 @@ class _MapScreenState extends State<MapScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-              child: TextField(
-                onChanged: (value) => setState(() => query = value),
-                decoration: const InputDecoration(
-                    hintText: 'Search shops, schools, offices, places…',
-                    prefixIcon: Icon(Icons.search)),
-              ),
+              child: Row(children: [
+                Expanded(
+                  child: TextField(
+                    onChanged: (value) => setState(() => query = value),
+                    decoration: const InputDecoration(
+                        hintText: 'Search shops, schools, offices, places…',
+                        prefixIcon: Icon(Icons.search)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
+                    tooltip: 'Add a place',
+                    onPressed: _openAdd,
+                    icon: const Icon(Icons.add_location_alt_outlined)),
+              ]),
             ),
             SizedBox(
               height: 46,

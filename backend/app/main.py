@@ -5,8 +5,8 @@ from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from .schemas import BookingCreate, BookingUpdate, CommentCreate, CommentResponse, Complaint, ComplaintCreate, ComplaintStatusUpdate, EngagementResponse, FmStation, FollowResponse, JobListing, LocalEvent, LocalNews, LoginRequest, MediaAttachment, MediaUploadIntent, MediaUploadRequest, Metrics, Place, PlaceReview, PlaceReviewCreate, Post, PostCreate, Provider, RefreshRequest, RegisterRequest, RentalListing, ServiceBooking, ThreadCreate, ThreadPost, TokenPair, UserPublic
-from .security import authenticate, get_current_user, get_optional_user, issue_tokens, public_user, register, require_permission, rotate_refresh
-from .db import get_session, initialize_database
+from .security import secure_accounts, authenticate, get_current_user, get_optional_user, issue_tokens, public_user, register, require_permission, rotate_refresh
+from .db import get_session, initialize_database, session_factory
 from .repositories import CommunityRepository, ComplaintRepository, ContentRepository, PlaceRepository, ServiceRepository
 from .media_service import create_intent, finalize_upload, media_path
 from .models import MediaRecord
@@ -21,6 +21,8 @@ from .schemas import CategoryCount, PlaceDecision, PlaceSubmission
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     initialize_database()
+    with session_factory() as session:
+        secure_accounts(session)
     yield
 
 app = FastAPI(title="Namma Kumari API", version="0.2.0", description="Community, civic and local services platform for Kanyakumari.", lifespan=lifespan)

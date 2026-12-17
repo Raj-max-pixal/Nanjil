@@ -494,6 +494,31 @@ class ApiClient {
           'location': location.trim(),
       });
 
+  Future<Map<String, dynamic>> submitPlace({
+    required String name,
+    required String category,
+    required String locality,
+    required String summary,
+    required double latitude,
+    required double longitude,
+    String? phone,
+    String? hours,
+    String? website,
+    String? videoUrl,
+  }) =>
+      _authorized('POST', '/places/submissions', body: {
+        'name': name.trim(),
+        'category': category,
+        'locality': locality.trim(),
+        'summary': summary.trim(),
+        'latitude': latitude,
+        'longitude': longitude,
+        if (phone != null) 'phone': phone,
+        if (hours != null) 'hours': hours,
+        if (website != null) 'website': website,
+        if (videoUrl != null) 'video_url': videoUrl,
+      });
+
   Future<List<PostSummary>> getFeed({String tab = 'for_you'}) async {
     final path = '/feed?tab=${Uri.encodeQueryComponent(tab)}';
     final items = await hasSession()
