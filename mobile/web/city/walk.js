@@ -216,7 +216,7 @@
               var g = C.PolygonGeometry.createGeometry(new C.PolygonGeometry({
                 polygonHierarchy: new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(pts.reduce(function (a, q) { a.push(q.lon, q.lat); return a; }, []))),
                 height: it.mh, extrudedHeight: Math.max(it.mh + 3, Math.min(it.h, 90)), vertexFormat: C.PerInstanceColorAppearance.VERTEX_FORMAT }));
-              if (g) bI.push(new C.GeometryInstance({ geometry: g, attributes: { color: C.ColorGeometryInstanceAttribute.fromColor(color.withAlpha(window.__satellite ? 0.82 : 1)) } }));
+              if (g) bI.push(new C.GeometryInstance({ geometry: g, attributes: { color: C.ColorGeometryInstanceAttribute.fromColor(color.withAlpha(window.__satellite ? 0.6 : 0.9)) } }));
             } catch (e) {}
           } else {
             var minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
@@ -365,7 +365,7 @@
       } else { swingT *= .9; }
       updateParts(Math.sin(swingT) * (speed !== 0 ? 1 : 0));
       viewer.camera.lookAt(C.Cartesian3.fromDegrees(state.lng, state.lat, 1.5),
-        new C.HeadingPitchRange(state.heading, C.Math.toRadians(-20), 12));
+        new C.HeadingPitchRange(state.heading, C.Math.toRadians(-32), 15));
       if (now - lastStream > 150) { lastStream = now; stream(); }
       if (now - nearT > 300) { nearT = now; showNear(); }
     }
