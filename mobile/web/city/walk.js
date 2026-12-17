@@ -6,9 +6,8 @@
 (function () {
   'use strict';
   var C = window.Cesium;
-  var OVERPASS = ['https://overpass.openstreetmap.fr/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
-  var TILE = 0.0025;           // degrees, about 275 m: small tiles load fast
-  var MAX_TILES = 36, CONCURRENCY = 3;
+  
+  
   var WALK_MS = 5.0, RUN_MS = 11.0, TURN_RAD = 1.9;
   var PASTELS = ['#c4b5fd', '#f9a8d4', '#fdba74', '#a5f3fc', '#fde68a', '#bbf7d0', '#fecdd3', '#ddd6fe'];
 
@@ -25,51 +24,95 @@
     var hud = document.getElementById('walkHud'), near = document.getElementById('walkNear'), status = document.getElementById('walkStatus');
     var keys = {}, stick = { x: 0, y: 0 };
 
-    function tileKey(lat, lng) { return Math.floor(lat / TILE) + ':' + Math.floor(lng / TILE); }
 
-    // ----- data loading -----
-    function enqueue(i, j) {
-      var key = i + ':' + j;
-      if (tiles[key] || queue.indexOf(key) >= 0) return;
-      queue.push(key); pump();
+    // ----- data loading: OpenFreeMap vector tiles (open data, CDN, no key) -----
+    var Z = 14, TILEJSON = 'https://tiles.openfreemap.org/planet', tileUrl = null;
+    function getTileUrl() {
+      if (tileUrl) return Promise.resolve(tileUrl);
+      return fetch(TILEJSON).then(function (r) { return r.json(); }).then(function (j) { tileUrl = j.tiles[0]; return tileUrl; });
     }
+    function lonLatToTile(lng, lat) {
+      var n = Math.pow(2, Z), r = lat * Math.PI / 180;
+      return { x: Math.floor((lng + 180) / 360 * n), y: Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n) };
+    }
+    function tileBounds(x, y) {
+      var n = Math.pow(2, Z);
+      function lat(yy) { return Math.atan(Math.sinh(Math.PI * (1 - 2 * yy / n))) * 180 / Math.PI; }
+      return { w: x / n * 360 - 180, e: (x + 1) / n * 360 - 180, n: lat(y), s: lat(y + 1) };
+    }
+    // minimal Mapbox Vector Tile decoder
+    function Reader(buf) { this.b = new Uint8Array(buf); this.p = 0; }
+    Reader.prototype.varint = function () { var r = 0, m = 1, c; do { c = this.b[this.p++]; r += (c & 127) * m; m *= 128; } while (c & 128); return r; };
+    Reader.prototype.skip = function (t) { if (t === 0) this.varint(); else if (t === 2) this.p += this.varint(); else if (t === 5) this.p += 4; else this.p += 8; };
+    function zig(n) { return (n >> 1) ^ -(n & 1); }
+    function decodeTile(buf, wanted) {
+      var rd = new Reader(buf), out = {};
+      while (rd.p < rd.b.length) {
+        var tag = rd.varint(), f = tag >> 3, t = tag & 7;
+        if (f !== 3) { rd.skip(t); continue; }
+        var len = rd.varint(), end = rd.p + len, name = '', feats = [], keys = [], vals = [], extent = 4096, lr = rd;
+        while (lr.p < end) {
+          var tg = lr.varint(), lf = tg >> 3, lt = tg & 7;
+          if (lf === 1) { var l = lr.varint(); name = String.fromCharCode.apply(null, Array.prototype.slice.call(lr.b.subarray(lr.p, lr.p + l))); try { name = decodeURIComponent(escape(name)); } catch (e) {} lr.p += l; }
+          else if (lf === 2) { var fl = lr.varint(); feats.push([lr.p, lr.p + fl]); lr.p += fl; }
+          else if (lf === 3) { var kl = lr.varint(); keys.push(utf8(lr.b, lr.p, kl)); lr.p += kl; }
+          else if (lf === 4) { var vl = lr.varint(), ve = lr.p + vl, v = null; while (lr.p < ve) { var vt = lr.varint(), vf = vt >> 3, vty = vt & 7;
+              if (vf === 1) { var sl = lr.varint(); v = utf8(lr.b, lr.p, sl); lr.p += sl; } else if (vf === 2) { v = new DataView(lr.b.buffer, lr.b.byteOffset + lr.p, 4).getFloat32(0, true); lr.p += 4; }
+              else if (vf === 3) { v = new DataView(lr.b.buffer, lr.b.byteOffset + lr.p, 8).getFloat64(0, true); lr.p += 8; } else if (vf === 4 || vf === 5) { v = lr.varint(); } else if (vf === 6) { v = zig(lr.varint()); } else if (vf === 7) { v = !!lr.varint(); } else lr.skip(vty); }
+            vals.push(v); lr.p = ve; }
+          else if (lf === 5) { extent = lr.varint(); } else lr.skip(lt);
+        }
+        if (wanted.indexOf(name) >= 0) {
+          out[name] = { extent: extent, feats: feats.map(function (fp) { return decodeFeature(lr.b, fp[0], fp[1], keys, vals); }) };
+        }
+        rd.p = end;
+      }
+      return out;
+    }
+    function utf8(b, p, l) { var s = String.fromCharCode.apply(null, Array.prototype.slice.call(b, p, p + l)); try { return decodeURIComponent(escape(s)); } catch (e) { return s; } }
+    function decodeFeature(b, p, end, keys, vals) {
+      var rd = new Reader(b); rd.p = p; var props = {}, type = 0, geom = null;
+      while (rd.p < end) {
+        var tg = rd.varint(), f = tg >> 3, t = tg & 7;
+        if (f === 2) { var l = rd.varint(), e = rd.p + l; var ts = []; while (rd.p < e) ts.push(rd.varint()); for (var i = 0; i + 1 < ts.length; i += 2) props[keys[ts[i]]] = vals[ts[i + 1]]; }
+        else if (f === 3) type = rd.varint();
+        else if (f === 4) { var gl = rd.varint(), ge = rd.p + gl, g = []; while (rd.p < ge) g.push(rd.varint()); geom = g; }
+        else rd.skip(t);
+      }
+      return { type: type, props: props, rings: geom ? rings(geom, type) : [] };
+    }
+    function rings(g, type) {   // returns list of point arrays [[x,y]...]
+      var out = [], cur = null, x = 0, y = 0, i = 0;
+      while (i < g.length) {
+        var c = g[i++], id = c & 7, cnt = c >> 3;
+        if (id === 7) { if (cur) { out.push(cur); cur = null; } continue; }
+        for (var k = 0; k < cnt; k++) {
+          x += zig(g[i++]); y += zig(g[i++]);
+          if (id === 1) { if (cur && type !== 3) out.push(cur); if (type === 1) { out.push([[x, y]]); cur = null; } else cur = [[x, y]]; }
+          else if (cur) cur.push([x, y]);
+        }
+      }
+      if (cur) out.push(cur);
+      return out;
+    }
+    function ringArea(r) { var a = 0; for (var i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return a / 2; }
+
+    function enqueue(x, y) { var key = x + ':' + y; if (tiles[key] || queue.indexOf(key) >= 0) return; queue.push(key); pump(); }
     function pump() {
-      while (state && inflight < CONCURRENCY && queue.length) {
+      while (state && inflight < 3 && queue.length) {
         (function (key) {
           inflight++; status.textContent = 'Loading streets…';
           loadTile(key).then(function () { inflight--; if (!inflight && !queue.length) status.textContent = ''; pump(); })
-            .catch(function () { inflight--; status.textContent = 'Map data is slow, retrying…'; delete tiles[key]; setTimeout(function () { queue.push(key); pump(); }, 3000); });
+            .catch(function () { inflight--; status.textContent = 'Map data is slow, retrying…'; delete tiles[key]; setTimeout(function () { queue.push(key); pump(); }, 2500); });
         })(queue.shift());
       }
     }
-    function query(key) {
-      var p = key.split(':'), s = p[0] * TILE, w = p[1] * TILE, n = s + TILE, e = w + TILE;
-      var bb = '(' + s + ',' + w + ',' + n + ',' + e + ')';
-      return '[out:json][timeout:25];(' +
-        'way["building"]' + bb + ';' +
-        'node["natural"="tree"]' + bb + ';' +
-        'way["leisure"~"^(park|garden)$"]' + bb + ';' +
-        'way["natural"="wood"]' + bb + ';' +
-        'node["shop"]' + bb + ';way["shop"]' + bb + ';' +
-        'node["amenity"~"^(restaurant|cafe|fast_food|bank|pharmacy|school|college|hospital|place_of_worship|marketplace|bus_station)$"]' + bb + ';' +
-        ');out geom tags 4000;';
-    }
-    function fetchTile(key) {
-      var body = 'data=' + encodeURIComponent(query(key));
-      function one(url) {
-        return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body })
-          .then(function (r) { if (!r.ok) throw new Error('overpass ' + r.status); return r.json(); });
-      }
-      return Promise.any(OVERPASS.map(one));   // whichever mirror answers first wins
-    }
     function loadTile(key) {
+      var p = key.split(':'), x = +p[0], y = +p[1];
       tiles[key] = { prims: [], labels: null, footprints: [], shops: [], loading: true };
-      return fetchTile(key).then(function (data) { return build(key, data.elements || []); });
-    }
-
-    function polyCentroid(pts) {
-      var a = 0, b = 0; pts.forEach(function (p) { a += p.lat; b += p.lon; });
-      return { lat: a / pts.length, lon: b / pts.length };
+      return getTileUrl().then(function (u) { return fetch(u.replace('{z}', Z).replace('{x}', x).replace('{y}', y)); })
+        .then(function (r) { if (!r.ok) throw new Error('tile ' + r.status); return r.arrayBuffer(); })
+        .then(function (buf) { return build(key, x, y, decodeTile(buf, ['building', 'poi', 'park', 'landcover'])); });
     }
     function pointInPoly(lat, lng, pts) {
       var inside = false;
@@ -79,55 +122,57 @@
       }
       return inside;
     }
+    var SHOP_CLASSES = { shop: 1, restaurant: 1, cafe: 1, fast_food: 1, bar: 1, bank: 1, pharmacy: 1, hospital: 1, school: 1, college: 1, place_of_worship: 1, grocery: 1, clothing_store: 1, bakery: 1, hotel: 1, lodging: 1, fuel: 1, atm: 1, bus: 1, ice_cream: 1, library: 1, post: 1, police: 1, townhall: 1 };
 
-    function build(key, elements) {
-      var t = tiles[key], bInst = [], tInst = [], labels = new C.LabelCollection({ scene: scene });
+    function build(key, tx, ty, layers) {
+      var t = tiles[key], b = tileBounds(tx, ty), bInst = [], tInst = [], labels = new C.LabelCollection({ scene: scene });
       t.labels = labels; scene.primitives.add(labels);
-      var shopKinds = { shop: 1, amenity: 1 };
-
-      var work = elements.slice(), CH = 60;
+      function toLL(pt, ext) { return { lon: b.w + pt[0] / ext * (b.e - b.w), lat: b.n - pt[1] / ext * (b.n - b.s) }; }
+      var jobs = [];
+      (layers.building ? layers.building.feats : []).forEach(function (f) { jobs.push(['b', f, layers.building.extent]); });
+      ['park', 'landcover'].forEach(function (ln) { (layers[ln] ? layers[ln].feats : []).forEach(function (f) {
+        var cls = f.props.class; if (ln === 'landcover' && cls !== 'wood' && cls !== 'forest') return; if (ln === 'park' && f.type !== 3) return; jobs.push(['p', f, layers[ln].extent]); }); });
+      (layers.poi ? layers.poi.feats : []).forEach(function (f) { jobs.push(['s', f, layers.poi.extent]); });
+      var CH = 80;
       return new Promise(function (resolve) {
         (function step() {
-          var end = Math.min(CH, work.length);
-          for (var k = 0; k < end; k++) handle(work.shift());
-          if (work.length) { setTimeout(step, 0); } else { finish(); resolve(); }
+          for (var k = 0; k < CH && jobs.length; k++) { try { handle(jobs.shift()); } catch (e) {} }
+          if (jobs.length) setTimeout(step, 0); else { finish(); resolve(); }
         })();
       });
 
-      function handle(el) {
-        var tags = el.tags || {}, geom = el.geometry;
-        if (el.type === 'node') {
-          if (tags.natural === 'tree') { addTree(el.lat, el.lon, hash(String(el.id))); return; }
-          addShop(el.lat, el.lon, tags); return;
+      function handle(j) {
+        var kind = j[0], f = j[1], ext = j[2], pr = f.props;
+        if (kind === 's') {
+          if (!pr.name || !f.rings.length) return;
+          var cls = pr.class; if (!SHOP_CLASSES[cls] && !SHOP_CLASSES[pr.subclass]) return;
+          var ll = toLL(f.rings[0][0], ext);
+          addShop(ll.lat, ll.lon, pr.name, (pr.subclass || cls || '').replace(/_/g, ' ')); return;
         }
-        if (!geom || geom.length < 3) return;
-        var pts = geom.slice(); if (pts.length > 3 && pts[0].lat === pts[pts.length - 1].lat && pts[0].lon === pts[pts.length - 1].lon) pts.pop();
-        if (tags.building) {
-          var cen = polyCentroid(pts);
-          t.footprints.push({ pts: pts, minLat: Math.min.apply(0, pts.map(function (p) { return p.lat; })), maxLat: Math.max.apply(0, pts.map(function (p) { return p.lat; })),
-            minLon: Math.min.apply(0, pts.map(function (p) { return p.lon; })), maxLon: Math.max.apply(0, pts.map(function (p) { return p.lon; })) });
-          var h = parseFloat(tags.height) || (parseFloat(tags['building:levels']) * 3.2) || (6 + (el.id % 5));
-          var color = tags.shop ? C.Color.fromCssColorString('#fdba74') : C.Color.fromCssColorString(PASTELS[el.id % PASTELS.length]);
-          var g = null;
-          try {
-            g = C.PolygonGeometry.createGeometry(new C.PolygonGeometry({
-              polygonHierarchy: new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(pts.reduce(function (a, p) { a.push(p.lon, p.lat); return a; }, []))),
-              height: 0, extrudedHeight: Math.max(3, Math.min(h, 90)), vertexFormat: C.PerInstanceColorAppearance.VERTEX_FORMAT }));
-          } catch (e) { g = null; }
-          if (g) bInst.push(new C.GeometryInstance({ geometry: g, attributes: { color: C.ColorGeometryInstanceAttribute.fromColor(color.withAlpha(window.__satellite ? 0.82 : 1)) } }));
-          if (tags.shop) addShop(cen.lat, cen.lon, tags);
-          return;
-        }
-        if (tags.leisure || tags.natural === 'wood') {     // scatter trees inside real parks and woods
-          var minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
-          pts.forEach(function (p) { minLat = Math.min(minLat, p.lat); maxLat = Math.max(maxLat, p.lat); minLon = Math.min(minLon, p.lon); maxLon = Math.max(maxLon, p.lon); });
-          var stepLat = 14 / 111320, stepLon = 14 / mPerDegLon(minLat), count = 0, seed = el.id % 997;
-          for (var la = minLat; la < maxLat && count < 160; la += stepLat)
-            for (var lo = minLon; lo < maxLon && count < 160; lo += stepLon) {
-              var jl = la + (rnd(la * 1e4 + seed) - .5) * stepLat, jo = lo + (rnd(lo * 1e4 + seed) - .5) * stepLon;
-              if (pointInPoly(jl, jo, pts)) { addTree(jl, jo, count + seed); count++; }
-            }
-        }
+        f.rings.forEach(function (ring) {
+          if (ring.length < 3 || ringArea(ring) <= 0) return;      // exterior rings only
+          var pts = ring.map(function (pt) { return toLL(pt, ext); });
+          if (kind === 'b') {
+            var h = pr.render_height != null ? pr.render_height : 8, mh = pr.render_min_height || 0;
+            var color = C.Color.fromCssColorString(PASTELS[Math.abs(Math.round(pts[0].lat * 1e5 + pts[0].lon * 1e5)) % PASTELS.length]);
+            var lats = pts.map(function (q) { return q.lat; }), lons = pts.map(function (q) { return q.lon; });
+            t.footprints.push({ pts: pts, minLat: Math.min.apply(0, lats), maxLat: Math.max.apply(0, lats), minLon: Math.min.apply(0, lons), maxLon: Math.max.apply(0, lons) });
+            var g = null;
+            try { g = C.PolygonGeometry.createGeometry(new C.PolygonGeometry({
+              polygonHierarchy: new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(pts.reduce(function (a, q) { a.push(q.lon, q.lat); return a; }, []))),
+              height: mh, extrudedHeight: Math.max(mh + 3, Math.min(h, 90)), vertexFormat: C.PerInstanceColorAppearance.VERTEX_FORMAT })); } catch (e) { g = null; }
+            if (g) bInst.push(new C.GeometryInstance({ geometry: g, attributes: { color: C.ColorGeometryInstanceAttribute.fromColor(color.withAlpha(window.__satellite ? 0.82 : 1)) } }));
+          } else {                                               // park / wood: scatter trees inside
+            var minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+            pts.forEach(function (q) { minLat = Math.min(minLat, q.lat); maxLat = Math.max(maxLat, q.lat); minLon = Math.min(minLon, q.lon); maxLon = Math.max(maxLon, q.lon); });
+            var stepLat = 16 / 111320, stepLon = 16 / mPerDegLon(minLat), count = 0, seed = Math.floor(Math.abs(minLat * 1e4)) % 997;
+            for (var la = minLat; la < maxLat && count < 120; la += stepLat)
+              for (var lo = minLon; lo < maxLon && count < 120; lo += stepLon) {
+                var jl = la + (rnd(la * 1e4 + seed) - .5) * stepLat, jo = lo + (rnd(lo * 1e4 + seed) - .5) * stepLon;
+                if (pointInPoly(jl, jo, pts)) { addTree(jl, jo, count + seed); count++; }
+              }
+          }
+        });
       }
       function addTree(lat, lon, seed) {
         var enu = C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(lon, lat, 0));
@@ -139,9 +184,7 @@
           modelMatrix: C.Matrix4.multiplyByTranslation(enu, new C.Cartesian3(0, 0, 4.2 * s), new C.Matrix4()),
           attributes: { color: C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(rnd(seed + 3) > .5 ? '#4ade80' : '#22c55e')) } }));
       }
-      function addShop(lat, lon, tags) {
-        var name = tags.name || tags['name:en']; if (!name) return;
-        var kind = tags.shop ? 'Shop' : (tags.amenity || '').replace(/_/g, ' ');
+      function addShop(lat, lon, name, kind) {
         t.shops.push({ name: name, kind: kind, lat: lat, lon: lon });
         labels.add({ position: C.Cartesian3.fromDegrees(lon, lat, 12), text: name, font: '600 13px system-ui, sans-serif',
           fillColor: C.Color.WHITE, outlineColor: C.Color.fromCssColorString('#1c1f2b'), outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE,
@@ -150,7 +193,7 @@
           disableDepthTestDistance: Number.POSITIVE_INFINITY });
       }
       function finish() {
-        function add(inst, translucent) {
+        function add(inst) {
           if (!inst.length) return;
           var p = new C.Primitive({ geometryInstances: inst, asynchronous: false,
             appearance: new C.PerInstanceColorAppearance({ translucent: !!window.__satellite, closed: true }) });
@@ -162,23 +205,26 @@
     }
 
     function evict() {
-      var keys2 = Object.keys(tiles); if (keys2.length <= MAX_TILES || !state) return;
-      var ci = Math.floor(state.lat / TILE), cj = Math.floor(state.lng / TILE);
-      keys2.sort(function (a, b) {
-        var pa = a.split(':'), pb = b.split(':');
-        return (Math.abs(pb[0] - ci) + Math.abs(pb[1] - cj)) - (Math.abs(pa[0] - ci) + Math.abs(pa[1] - cj));
-      });
-      while (keys2.length > MAX_TILES) {
-        var k = keys2.shift(), t = tiles[k]; if (!t || t.loading) continue;
+      var ks = Object.keys(tiles); if (ks.length <= 6 || !state) return;
+      var c = lonLatToTile(state.lng, state.lat);
+      ks.sort(function (a, b2) { var pa = a.split(':'), pb = b2.split(':');
+        return (Math.abs(pb[0] - c.x) + Math.abs(pb[1] - c.y)) - (Math.abs(pa[0] - c.x) + Math.abs(pa[1] - c.y)); });
+      while (ks.length > 6) {
+        var k = ks.shift(), t = tiles[k]; if (!t || t.loading) continue;
         t.prims.forEach(function (p) { scene.primitives.remove(p); });
         if (t.labels) scene.primitives.remove(t.labels);
         delete tiles[k];
       }
     }
     function ensureAround() {
-      var i = Math.floor(state.lat / TILE), j = Math.floor(state.lng / TILE);
-      enqueue(i, j);
-      [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].forEach(function (d) { enqueue(i + d[0], j + d[1]); });
+      var c = lonLatToTile(state.lng, state.lat), b = tileBounds(c.x, c.y), m = 500;
+      enqueue(c.x, c.y);
+      var nearW = (state.lng - b.w) * mPerDegLon(state.lat) < m, nearE = (b.e - state.lng) * mPerDegLon(state.lat) < m,
+          nearN = (b.n - state.lat) * 111320 < m, nearS = (state.lat - b.s) * 111320 < m;
+      if (nearW) enqueue(c.x - 1, c.y); if (nearE) enqueue(c.x + 1, c.y);
+      if (nearN) enqueue(c.x, c.y - 1); if (nearS) enqueue(c.x, c.y + 1);
+      if (nearW && nearN) enqueue(c.x - 1, c.y - 1); if (nearE && nearN) enqueue(c.x + 1, c.y - 1);
+      if (nearW && nearS) enqueue(c.x - 1, c.y + 1); if (nearE && nearS) enqueue(c.x + 1, c.y + 1);
     }
 
     // ----- avatar -----
@@ -255,11 +301,11 @@
 
     // ----- movement -----
     function blocked(lat, lng) {
-      var i = Math.floor(lat / TILE), j = Math.floor(lng / TILE);
-      for (var di = -1; di <= 1; di++) for (var dj = -1; dj <= 1; dj++) {
-        var t = tiles[(i + di) + ':' + (j + dj)]; if (!t) continue;
-        for (var k = 0; k < t.footprints.length; k++) {
-          var f = t.footprints[k];
+      var ks = Object.keys(tiles);
+      for (var q = 0; q < ks.length; q++) {
+        var fs = tiles[ks[q]].footprints;
+        for (var k = 0; k < fs.length; k++) {
+          var f = fs[k];
           if (lat < f.minLat || lat > f.maxLat || lng < f.minLon || lng > f.maxLon) continue;
           if (pointInPoly(lat, lng, f.pts)) return true;
         }
