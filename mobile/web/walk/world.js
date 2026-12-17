@@ -375,14 +375,14 @@ function tryMeet() {
 // ---------- shop labels (lazy, near the player) ----------
 const shopObjs = new Map(); const AWN = [0xe0533d, 0x2fa6c4, 0xf2a900, 0x5bb85d, 0x9b5de5];
 function refreshShops() {
-  const want = pois.map((q) => ({ q, d: Math.hypot(q.x - state.x, q.n - state.n) })).filter((o) => o.d < 140).sort((a, b) => a.d - b.d).slice(0, 40);
+  const want = pois.map((q) => ({ q, d: Math.hypot(q.x - state.x, q.n - state.n) })).filter((o) => o.d < 260).sort((a, b) => a.d - b.d).slice(0, 60);
   const keep = new Set(want.map((o) => o.q.id));
   for (const [id, o] of shopObjs) if (!keep.has(id)) { scene.remove(o); o.traverse((c) => { if (c.material) { c.material.map && c.material.map.dispose(); c.material.dispose(); } if (c.geometry && c.geometry.dispose && c.type !== 'Sprite') c.geometry.dispose(); }); shopObjs.delete(id); }
   want.forEach(({ q }) => { if (shopObjs.has(q.id)) return;
     const g = new THREE.Group(); g.position.set(q.x, 0, -q.n);
     const aw = new THREE.Mesh(new THREE.BoxGeometry(3.4, .22, 1.5), new THREE.MeshLambertMaterial({ color: new THREE.Color(q.cat), flatShading: true })); aw.position.y = 2.7; g.add(aw);
     [-1.5, 1.5].forEach((dx) => { const pl = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.7, 5), new THREE.MeshLambertMaterial({ color: 0x3a3a44 })); pl.position.set(dx, 1.35, .6); g.add(pl); });
-    const sp = label(q.name, q.cat, 26); sp.position.y = 4.2; g.add(sp);
+    const sp = label(q.name, q.cat, 26); sp.position.y = 7; g.add(sp);
     scene.add(g); shopObjs.set(q.id, g); });
 }
 
@@ -422,7 +422,7 @@ function frame() {
   if (acc > .4) { acc = 0; ensureTiles(); refreshShops();
     near = null; let bd = 9; people.forEach((q) => { const d = Math.hypot(q.x - state.x, q.n - state.n); if (d < bd) { bd = d; near = q; } });
     let txt = '';
-    if (near) txt = `👋 ${near.p.name} · ${near.p.headline} — press E to meet`; else { let b2 = 30, bp = null; pois.forEach((q) => { const d = Math.hypot(q.x - state.x, q.n - state.n); if (d < b2) { b2 = d; bp = q; } }); if (bp) txt = `📍 ${bp.name} · ${bp.kind} · ${Math.round(b2)} m`; }
+    if (near) txt = `👋 ${near.p.name} · ${near.p.headline} — press E to meet`; else { let b2 = 60, bp = null; pois.forEach((q) => { const d = Math.hypot(q.x - state.x, q.n - state.n); if (d < b2) { b2 = d; bp = q; } }); if (bp) txt = `📍 ${bp.name} · ${bp.kind} · ${Math.round(b2)} m`; }
     $('prompt').textContent = txt; $('meet').hidden = !near; }
   if (treeDirty) { treeDirty = false; trunk.instanceMatrix.needsUpdate = true; canopy.instanceMatrix.needsUpdate = true; if (canopy.instanceColor) canopy.instanceColor.needsUpdate = true; }
   renderer.render(scene, camera);
@@ -435,7 +435,9 @@ function frame() {
   const c = lonLatToTile(START.lng, START.lat); await loadTile(c.x, c.y);
   let tries = 0; while (tilesLoaded.get(c.x + ':' + c.y) !== 'ok' && tries++ < 40) { await new Promise((r) => setTimeout(r, 500)); }
   // spawn on the nearest road, so you start in a street not inside a building
-  let best = null, bd = 1e9; pendingR.forEach((r) => r.pts.forEach((p) => { const d = Math.hypot(p[0], p[1]); if (d < bd && !blocked(p[0], p[1])) { bd = d; best = p; } }));
+  let hub = null, hc = -1; pois.forEach((q) => { let c = 0; pois.forEach((o) => { if (Math.hypot(o.x - q.x, o.n - q.n) < 120) c++; }); if (c > hc) { hc = c; hub = q; } });
+  const ox = hub ? hub.x : 0, on = hub ? hub.n : 0;
+  let best = null, bd = 1e9; pendingR.forEach((r) => r.pts.forEach((p) => { const d = Math.hypot(p[0] - ox, p[1] - on); if (d < bd && !blocked(p[0], p[1])) { bd = d; best = p; } }));
   if (best) { state.x = best[0]; state.n = best[1]; }
   pct(25, 'PAINTING THE CITY…'); frame();
   const total = Math.max(1, pendingB.filter((b) => (b.x - state.x) ** 2 + (b.n - state.n) ** 2 < 300 * 300).length);
