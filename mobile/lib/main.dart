@@ -2406,11 +2406,11 @@ class _HubGrid extends StatelessWidget {
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         itemCount: items.length,
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: wide ? 4 : 2,
+        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: wide ? 280 : 200,
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
-          childAspectRatio: wide ? 1.6 : (compact ? 1.12 : .98),
+          childAspectRatio: wide ? 1.5 : (compact ? 1.12 : .98),
         ),
         itemBuilder: (_, index) {
           final item = items[index];
