@@ -124,6 +124,7 @@ const WALL_MATS = wallMats();
 const ROOF_MAT = new THREE.MeshLambertMaterial({ color: 0x8c8c98 });
 const TANK_MAT = new THREE.MeshLambertMaterial({ color: 0x23232b });
 const ROAD_MAT = new THREE.MeshLambertMaterial({ color: 0x5b5b68 });
+const DASH_MAT = new THREE.MeshBasicMaterial({ color: 0xf3e9c6 });
 const PATH_MAT = new THREE.MeshLambertMaterial({ color: 0xc2b08e });
 const GRASS_MAT = new THREE.MeshLambertMaterial({ color: 0x78b04e });
 const FIELD_MAT = new THREE.MeshLambertMaterial({ color: 0xc9cf86 });
@@ -198,7 +199,7 @@ let nLamps = 0, lampDirty = false;
 function addLamp(x, z) { if (nLamps >= MAX_LAMPS) return; _p.set(x, 0, z); _s.set(1, 1, 1); _m.compose(_p, _q.identity(), _s); lampPole.setMatrixAt(nLamps, _m); lampHead.setMatrixAt(nLamps, _m); nLamps++; lampPole.count = lampHead.count = nLamps; lampDirty = true; }
 
 // ---------- collision index ----------
-const CELL = 40, grid = new Map();
+const CELL = 40, grid = new Map(), allFoot = [];
 function inPoly(x, n, pts) {
   let inside = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
@@ -210,7 +211,7 @@ function inPoly(x, n, pts) {
 function addFootprint(pts) {
   let x0 = 1e9, x1 = -1e9, n0 = 1e9, n1 = -1e9;
   pts.forEach((p) => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); n0 = Math.min(n0, p[1]); n1 = Math.max(n1, p[1]); });
-  const f = { pts, x0, x1, n0, n1 };
+  const f = { pts, x0, x1, n0, n1 }; allFoot.push(f);
   for (let ix = Math.floor(x0 / CELL); ix <= Math.floor(x1 / CELL); ix++) for (let iz = Math.floor(n0 / CELL); iz <= Math.floor(n1 / CELL); iz++) {
     const k = ix + ',' + iz; (grid.get(k) || grid.set(k, []).get(k)).push(f);
   }
@@ -267,7 +268,7 @@ function ingest(tx, ty, L) {
   [['grass', GRASS_MAT], ['field', FIELD_MAT], ['wood', WOOD_MAT], ['water', WATER_MAT]].forEach(([k, m]) => { if (groups[k].length) { const mesh = new THREE.Mesh(mergeGeometries(groups[k]), m); scene.add(mesh); } });
   // roads
   if (L.transportation) {
-    const pos = [], idx = [], ppos = [], pidx = [];
+    const pos = [], idx = [], ppos = [], pidx = [], dpos = [], didx = [];
     L.transportation.feats.forEach((f) => { if (f.type !== 2) return; const cls = f.props.class; const w = ROAD_W[cls]; if (!w || f.props.brunnel === 'tunnel') return;
       const isPath = w < 3.5 || cls === 'path' || cls === 'pedestrian' || cls === 'footway' || cls === 'track';
       f.rings.forEach((r) => { if (r.length < 2) return; const pts = r.map((q) => loc(q, L.transportation.extent));
@@ -279,10 +280,16 @@ function ingest(tx, ty, L) {
           P.push(a[0] + px, .06, -a[1] + pz, a[0] - px, .06, -a[1] - pz, c[0] + px, .06, -c[1] + pz, c[0] - px, .06, -c[1] - pz);
           I.push(base, base + 1, base + 2, base + 1, base + 3, base + 2, base, base + 2, base + 1, base + 1, base + 2, base + 3);
         }
+        if (!isPath && w >= 6) for (let i = 0; i + 1 < pts.length; i++) {   // dashed centre line
+          const a = pts[i], c = pts[i + 1], dx = c[0] - a[0], dn = c[1] - a[1], len = Math.hypot(dx, dn); if (len < 4) continue;
+          const ux = dx / len, un = dn / len, hx = -un * .12, hz = ux * .12;
+          for (let t = 1; t + 2.6 < len; t += 7) { const x0 = a[0] + ux * t, n0 = a[1] + un * t, x1 = a[0] + ux * (t + 2.6), n1 = a[1] + un * (t + 2.6), b = dpos.length / 3;
+            dpos.push(x0 + hx, .075, -n0 + hz, x0 - hx, .075, -n0 - hz, x1 + hx, .075, -n1 + hz, x1 - hx, .075, -n1 - hz);
+            didx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2, b, b + 2, b + 1, b + 1, b + 2, b + 3); } }
         if (!isPath && w >= 4) pendingR.push({ pts, w, x: pts[0][0], n: pts[0][1] }); }); });
     const mk = (p, i, m) => { if (!p.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(i); g.computeVertexNormals();
       const nrm = g.attributes.normal; for (let k = 0; k < nrm.count; k++) nrm.setXYZ(k, 0, 1, 0); scene.add(new THREE.Mesh(g, m)); };
-    mk(pos, idx, ROAD_MAT); mk(ppos, pidx, PATH_MAT);
+    mk(pos, idx, ROAD_MAT); mk(ppos, pidx, PATH_MAT); mk(dpos, didx, DASH_MAT);
   }
   // shops & places
   if (L.poi) L.poi.feats.forEach((f) => { const p = f.props; if (!p.name || !f.rings.length || SKIP.has(p.class) || SKIP.has(p.subclass)) return;
@@ -393,6 +400,48 @@ $('meet').addEventListener('click', () => tryMeet());
 $('cardx').addEventListener('click', () => { $('card').hidden = true; });
 
 
+// ---------- discovery XP ----------
+let found = new Set(), xp = 0;
+try { found = new Set(JSON.parse(localStorage.getItem('kumari_found') || '[]')); xp = found.size * 10; } catch (e) {}
+function renderXp() { $('xp').textContent = 'LVL ' + (Math.floor(xp / 100) + 1) + ' · ' + found.size + ' places discovered'; }
+function discover() {
+  pois.forEach((q) => { if (found.has(q.name + q.id) || Math.hypot(q.x - state.x, q.n - state.n) > 28) return;
+    found.add(q.name + q.id); const lvl = Math.floor(xp / 100); xp += 10; renderXp(); toast('📍 Discovered ' + q.name + '  +10 XP' + (Math.floor(xp / 100) > lvl ? '\n⭐ LEVEL UP' : ''));
+    try { localStorage.setItem('kumari_found', JSON.stringify([...found])); } catch (e) {} });
+}
+
+// ---------- GTA-style minimap ----------
+const mini = $('mini'), mctx = mini.getContext('2d'); let miniR = 190, miniTick = 0;
+mini.addEventListener('click', () => { miniR = miniR === 190 ? 380 : miniR === 380 ? 110 : 190; });
+function drawMini() {
+  const S = mini.width, h = S / 2, k = (h - 6) / miniR, night = nightLamp > .5;
+  const fx = state.x - camera.position.x, fz = -state.n - camera.position.z, phi = Math.atan2(fz, fx);
+  mctx.clearRect(0, 0, S, S); mctx.save(); mctx.beginPath(); mctx.arc(h, h, h - 4, 0, 6.2832); mctx.clip();
+  mctx.fillStyle = night ? '#1d2a2a' : '#3d5a45'; mctx.fillRect(0, 0, S, S);
+  mctx.translate(h, h); mctx.rotate(-Math.PI / 2 - phi);
+  const X = (x) => (x - state.x) * k, Y = (n) => (state.n - n) * k, lim = miniR * 1.5;
+  // buildings
+  mctx.fillStyle = night ? '#2b3a3a' : '#59705e';
+  for (const f of allFoot) { if (f.x1 < state.x - lim || f.x0 > state.x + lim || f.n1 < state.n - lim || f.n0 > state.n + lim) continue;
+    mctx.beginPath(); f.pts.forEach((p, i) => i ? mctx.lineTo(X(p[0]), Y(p[1])) : mctx.moveTo(X(p[0]), Y(p[1]))); mctx.closePath(); mctx.fill(); }
+  // roads
+  mctx.lineCap = 'round'; mctx.lineJoin = 'round';
+  for (const r of allRoads) { let vis = false; for (let i = 0; i < r.pts.length; i += 2) { const p = r.pts[i]; if (Math.abs(p[0] - state.x) < lim && Math.abs(p[1] - state.n) < lim) { vis = true; break; } } if (!vis) continue;
+    mctx.strokeStyle = r.isPath ? (night ? '#566' : '#b7b08c') : (night ? '#8f98a3' : '#e9e6da'); mctx.lineWidth = Math.max(r.isPath ? 1.2 : 2.2, r.w * k * .85);
+    mctx.beginPath(); r.pts.forEach((p, i) => i ? mctx.lineTo(X(p[0]), Y(p[1])) : mctx.moveTo(X(p[0]), Y(p[1]))); mctx.stroke(); }
+  const dot = (x, n, c, rad, ring) => { const px = X(x), py = Y(n); if (px * px + py * py > (h - 8) * (h - 8)) return; mctx.beginPath(); mctx.arc(px, py, rad, 0, 6.2832); mctx.fillStyle = c; mctx.fill(); if (ring) { mctx.lineWidth = 1.6; mctx.strokeStyle = '#fff'; mctx.stroke(); } };
+  pois.forEach((q) => { if (Math.abs(q.x - state.x) < lim && Math.abs(q.n - state.n) < lim) dot(q.x, q.n, q.cat, 5, true); });
+  agents.forEach((a) => { if (a.kind === 'veh' && a.road && a.obj.visible) dot(a.obj.position.x, -a.obj.position.z, '#ffd23f', 3.4, false); });
+  people.forEach((q) => dot(q.x, q.n, q.p.demo ? '#c084fc' : '#ff4d8d', 5.5, true));
+  mctx.restore();
+  // player arrow (always pointing where you face)
+  mctx.save(); mctx.translate(h, h); mctx.rotate(Math.atan2(Math.cos(state.yaw), Math.sin(state.yaw)) - phi);
+  mctx.beginPath(); mctx.moveTo(0, -13); mctx.lineTo(9, 10); mctx.lineTo(0, 5); mctx.lineTo(-9, 10); mctx.closePath(); mctx.fillStyle = '#c8ff4d'; mctx.fill(); mctx.lineWidth = 2.2; mctx.strokeStyle = '#0e0b16'; mctx.stroke(); mctx.restore();
+  // north marker
+  const na = -Math.PI - phi, nx = h + Math.cos(na) * (h - 22), ny = h + Math.sin(na) * (h - 22);
+  mctx.beginPath(); mctx.arc(nx, ny, 11, 0, 6.2832); mctx.fillStyle = '#ff3b5c'; mctx.fill(); mctx.fillStyle = '#fff'; mctx.font = '800 15px sans-serif'; mctx.textAlign = 'center'; mctx.textBaseline = 'middle'; mctx.fillText('N', nx, ny + 1);
+}
+
 // ---------- vehicles: unlocked by steps walked ----------
 const VEH = [
   { id: 'walk', icon: '🚶', name: 'Walking', at: 0, speed: 4.6, run: 9 },
@@ -455,14 +504,25 @@ async function loadPeople(attempt = 0) {
 
 // ---------- demo residents (placeholders, NOT real people) ----------
 const DEMO = [['Anbu', 'Baker'], ['Meena', 'Teacher'], ['Karthik', 'Auto driver'], ['Divya', 'Nurse'], ['Selvam', 'Fisherman'], ['Priya', 'Student'],
-  ['Arun', 'Mobile shop owner'], ['Lakshmi', 'Tailor'], ['Vimal', 'Photographer'], ['Janani', 'Doctor'], ['Raj', 'Coconut seller'], ['Kavya', 'Designer'], ['Suresh', 'Bank clerk'], ['Nila', 'Artist']];
+  ['Arun', 'Mobile shop owner'], ['Lakshmi', 'Tailor'], ['Vimal', 'Photographer'], ['Janani', 'Doctor'], ['Raj', 'Coconut seller'], ['Kavya', 'Designer'], ['Suresh', 'Bank clerk'], ['Nila', 'Artist'],
+  ['Murugan', 'Bus conductor'], ['Revathi', 'Flower seller'], ['Ganesh', 'Software engineer'], ['Fathima', 'Lecturer'], ['Benny', 'Boat captain'], ['Sangeetha', 'Pharmacist'], ['Dinesh', 'Cyclist'],
+  ['Mary', 'Shop keeper'], ['Hari', 'Tea master'], ['Pooja', 'Journalist'], ['Ismail', 'Fruit vendor'], ['Sharmila', 'Yoga trainer'], ['Joseph', 'Carpenter'], ['Deepa', 'Accountant'],
+  ['Ravi', 'Traffic police'], ['Anitha', 'School principal'], ['Kumar', 'Electrician'], ['Sathya', 'Dancer'], ['Moses', 'Guide'], ['Bharathi', 'Poet'], ['Vignesh', 'Gamer'], ['Tamil', 'Musician']];
+const OWNERS = ['Mani', 'Kala', 'Sundar', 'Rani', 'Babu', 'Geetha', 'Jothi', 'Pandi', 'Vasanth', 'Amudha', 'Siva', 'Malar', 'Prabhu', 'Selvi', 'Gopi', 'Uma', 'Ashok', 'Radha', 'Nandha', 'Kamala', 'Bala', 'Indira', 'Sakthi', 'Valli'];
+function placeDemo(id, name, headline, building, x, n, i) {
+  const ch = makeChar(OUTFITS[i % OUTFITS.length], 0x3a3f52, [0xe9b98f, 0xd9a273, 0xc58c5e][i % 3], null); ch.position.set(x, 0, -n); ch.rotation.y = rnd(i + 3) * 6.28; scene.add(ch);
+  const tag = label(name + ' · demo', 'rgba(90,96,120,.92)'); tag.position.set(x, 2.9, -n); scene.add(tag);
+  people.push({ p: { id, name, headline, town: 'Nagercoil', building, link: '', demo: true }, x, n, ch, phase: i });
+}
+function spawnShopkeepers() {
+  const near = pois.filter((q) => Math.hypot(q.x - state.x, q.n - state.n) < 420).sort((a, b) => Math.hypot(a.x - state.x, a.n - state.n) - Math.hypot(b.x - state.x, b.n - state.n)).slice(0, 28);
+  near.forEach((q, i) => { const spots = [[3, 0], [-3, 0], [0, 3], [0, -3], [4, 4], [-4, -4]]; for (const o of spots) { const x = q.x + o[0], n = q.n + o[1]; if (!solid(x, n)) { placeDemo('owner' + q.id, OWNERS[i % OWNERS.length], q.kind + ' · ' + q.name, 'Demo profile', x, n, i + 40); return; } } });
+}
 function spawnDemo() {
   const roads = pendingR.slice().filter((r) => Math.hypot(r.x - state.x, r.n - state.n) < 400); if (!roads.length) return;
   DEMO.forEach((d, i) => {
     const r = roads[(i * 7 + 3) % roads.length], pt = r.pts[Math.floor(rnd(i * 5 + 1) * r.pts.length)]; if (!pt || solid(pt[0], pt[1])) return;
-    const ch = makeChar(OUTFITS[i % OUTFITS.length], 0x3a3f52, 0xe3b48a, null); ch.position.set(pt[0] + 2.5, 0, -pt[1]); ch.rotation.y = rnd(i) * 6.28; scene.add(ch);
-    const tag = label(d[0] + ' · demo', 'rgba(90,96,120,.92)'); tag.position.set(pt[0] + 2.5, 2.9, -pt[1]); scene.add(tag);
-    people.push({ p: { id: 'demo' + i, name: d[0], headline: d[1], town: 'Nagercoil', building: 'Demo profile', link: '' , demo: true }, x: pt[0] + 2.5, n: pt[1], ch, phase: i });
+    placeDemo('demo' + i, d[0], d[1], 'Demo profile', pt[0] + 2.5, pt[1], i);
   });
 }
 
@@ -564,6 +624,7 @@ function frame() {
   camera.position.set(cx, cy, cz); camera.lookAt(state.x, 1.5, -state.n);
   ground.position.x = Math.round(state.x / 100) * 100; ground.position.z = Math.round(-state.n / 100) * 100;
   people.forEach((q) => { const w = Math.sin(state.t * 4 + q.phase) * .5; q.ch.userData.armR.rotation.z = -2.4 + w * .6; q.ch.userData.armL.rotation.x = 0; });
+  if ((miniTick++ % 3) === 0) drawMini();
   updateAgents(dt); if (lampDirty) { lampDirty = false; lampPole.instanceMatrix.needsUpdate = true; lampHead.instanceMatrix.needsUpdate = true; }
   stars.position.set(camera.position.x, 0, camera.position.z);
   acc += dt; accStream += dt;
@@ -572,7 +633,7 @@ function frame() {
     near = null; let bd = 9; people.forEach((q) => { const d = Math.hypot(q.x - state.x, q.n - state.n); if (d < bd) { bd = d; near = q; } });
     let txt = '';
     if (near) txt = `👋 ${near.p.name} · ${near.p.headline} — press E to meet`; else { let b2 = 60, bp = null; pois.forEach((q) => { const d = Math.hypot(q.x - state.x, q.n - state.n); if (d < b2) { b2 = d; bp = q; } }); if (bp) txt = `📍 ${bp.name} · ${bp.kind} · ${Math.round(b2)} m`; }
-    $('prompt').textContent = txt; $('meet').hidden = !near; }
+    discover(); $('prompt').textContent = txt; $('meet').hidden = !near; }
   if (treeDirty) { treeDirty = false; trunk.instanceMatrix.needsUpdate = true; canopy.instanceMatrix.needsUpdate = true; if (canopy.instanceColor) canopy.instanceColor.needsUpdate = true; }
   renderer.render(scene, camera);
 }
@@ -595,6 +656,6 @@ function frame() {
     buildBatch(state.x, state.n, 300, 160); streamTrees(state.x, state.n, 300);
     const v = 25 + 70 * Math.min(1, totalBuilt / total); pct(v);
     if (totalBuilt >= total * .98 || performance.now() - t0 > 25000) resolve(); else setTimeout(step, 30); })(); });
-  pct(100); applyTime(); ensureTiles(); renderVehBar(); spawnDemo(); loadPeople(); $('hud').hidden = false; $('loader').classList.add('done');
+  pct(100); applyTime(); ensureTiles(); renderVehBar(); renderXp(); spawnDemo(); spawnShopkeepers(); loadPeople(); $('hud').hidden = false; $('loader').classList.add('done');
   window.__walk = { state, pois, shopObjs, scene, camera, agents, lamps: () => nLamps, counts: () => ({ built: totalBuilt, pendingB: pendingB.length, trees: nTrees, pois: pois.length, tiles: tilesLoaded.size }) };
 })();
