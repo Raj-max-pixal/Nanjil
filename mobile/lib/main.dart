@@ -629,29 +629,144 @@ class _AppShellState extends State<AppShell> {
           ),
         ),
       );
+  static const navItems = [
+    PillNavItem(Iconsax.home, 'Home'),
+    PillNavItem(Iconsax.video_play, 'Clips'),
+    PillNavItem(Iconsax.add_square, 'Create'),
+    PillNavItem(Iconsax.category, 'Hub'),
+    PillNavItem(Iconsax.map_1, 'Map'),
+    PillNavItem(Iconsax.profile_circle, 'Profile'),
+  ];
+
+  void _go(int i) {
+    if (i == 2) {
+      create();
+    } else {
+      setState(() => index = i);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    if (!wide) {
+      return Scaffold(
         extendBody: true,
         body: IndexedStack(index: index, children: pages),
         bottomNavigationBar: FloatingPillNav(
           dark: index == 1,
           index: index,
           createIndex: 2,
-          onTap: (i) {
-            if (i == 2) {
-              create();
-            } else {
-              setState(() => index = i);
-            }
-          },
-          items: const [
-            PillNavItem(Iconsax.home, 'Home'),
-            PillNavItem(Iconsax.video_play, 'Clips'),
-            PillNavItem(Iconsax.add_square, 'Create'),
-            PillNavItem(Iconsax.category, 'Hub'),
-            PillNavItem(Iconsax.map_1, 'Map'),
-            PillNavItem(Iconsax.profile_circle, 'Profile'),
-          ],
+          onTap: _go,
+          items: navItems,
+        ),
+      );
+    }
+    return Scaffold(
+      body: Row(children: [
+        _DesktopRail(index: index, onTap: _go),
+        Expanded(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1360),
+              child: IndexedStack(index: index, children: pages),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _DesktopRail extends StatelessWidget {
+  final int index;
+  final ValueChanged<int> onTap;
+  const _DesktopRail({required this.index, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    const items = _AppShellState.navItems;
+    return Container(
+      width: 92,
+      margin: const EdgeInsets.fromLTRB(12, 12, 0, 12),
+      decoration: BoxDecoration(
+        color: ink,
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x33201046), blurRadius: 30, offset: Offset(0, 12))
+        ],
+      ),
+      child: Column(children: [
+        const SizedBox(height: 18),
+        const _KumariLogo(size: 46),
+        const SizedBox(height: 18),
+        Expanded(
+          child: SingleChildScrollView(
+            child: Column(children: [
+              for (var i = 0; i < items.length; i++)
+                _RailButton(
+                  item: items[i],
+                  active: i == index,
+                  create: i == 2,
+                  onTap: () => onTap(i),
+                ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 12),
+      ]),
+    );
+  }
+}
+
+class _RailButton extends StatelessWidget {
+  final PillNavItem item;
+  final bool active;
+  final bool create;
+  final VoidCallback onTap;
+  const _RailButton(
+      {required this.item,
+      required this.active,
+      required this.create,
+      required this.onTap});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 10),
+        child: Semantics(
+          button: true,
+          label: item.label,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: onTap,
+            child: Container(
+              width: 72,
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                color: active ? lime : Colors.transparent,
+                gradient: create && !active
+                    ? const LinearGradient(colors: [green, pulse])
+                    : null,
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(item.icon,
+                    size: 24,
+                    color: active
+                        ? ink
+                        : (create ? Colors.white : const Color(0xB3FFFFFF))),
+                const SizedBox(height: 5),
+                Text(item.label,
+                    style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: active
+                            ? ink
+                            : (create ? Colors.white : const Color(0xB3FFFFFF)))),
+              ]),
+            ),
+          ),
         ),
       );
 }
@@ -733,7 +848,6 @@ class _HomeScreenState extends State<HomeScreen> {
             final desktop = constraints.maxWidth >= 1050;
             final tablet = constraints.maxWidth >= 720;
             return Row(children: [
-              if (desktop) const _GenZSideNav(),
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: () async {},
