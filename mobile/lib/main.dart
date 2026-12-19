@@ -12,6 +12,7 @@ import 'core/api_client.dart';
 import 'day_planner.dart';
 import 'helplines_screen.dart';
 import 'join_city_screen.dart';
+import 'ui/auth_prompt.dart';
 import 'ui/gen_z.dart';
 
 void main() => runApp(const NammaKumariApp());
@@ -325,7 +326,9 @@ class AuthGate extends StatelessWidget {
             CircularProgressIndicator(strokeWidth: 2),
           ])));
         }
-        return snapshot.data == true ? const AppShell() : const LoginScreen();
+        return snapshot.data == true
+            ? const AppShell()
+            : const GuestGate(child: AppShell());
       },
     );
   }
