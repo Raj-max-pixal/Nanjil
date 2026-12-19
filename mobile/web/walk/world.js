@@ -82,17 +82,17 @@ catch (e) { $('nogl').hidden = false; $('loader').classList.add('done'); throw e
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 renderer.setSize(innerWidth, innerHeight);
 const scene = new THREE.Scene();
-const SKY = 0xe9a070;
-(function sky() {
-  const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, '#3b3a6e'); g.addColorStop(.45, '#b4617f'); g.addColorStop(.8, '#f0a36e'); g.addColorStop(1, '#f7cf94');
-  x.fillStyle = g; x.fillRect(0, 0, 4, 256);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
-})();
+const skyCanvas = document.createElement('canvas'); skyCanvas.width = 4; skyCanvas.height = 256;
+const skyTex = new THREE.CanvasTexture(skyCanvas); skyTex.colorSpace = THREE.SRGBColorSpace; scene.background = skyTex;
 scene.fog = new THREE.Fog(0xf0b283, 90, 520);
-scene.add(new THREE.HemisphereLight(0xffe2bd, 0x6c5a7c, 1.25));
+const hemi = new THREE.HemisphereLight(0xffe2bd, 0x6c5a7c, 1.25); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffb070, 1.5); sun.position.set(-140, 80, -60); scene.add(sun);
+// stars
+const starGeo = new THREE.BufferGeometry(), sp = [];
+for (let i = 0; i < 700; i++) { const u = Math.random() * 2 - 1, t = Math.random() * 6.283, r = Math.sqrt(1 - u * u); sp.push(r * Math.cos(t) * 900, Math.abs(u) * 900 * .9 + 40, r * Math.sin(t) * 900); }
+starGeo.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 3.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+stars.frustumCulled = false; scene.add(stars);
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.5, 1400);
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
@@ -153,6 +153,50 @@ function addTree(x, z, seed) {
   treeDirty = true;
 }
 
+
+// ---------- time of day ----------
+const TOD = [
+  { h: 0, top: '#0b1030', mid: '#151a45', low: '#232a5c', fog: '#1a2050', hs: '#4a5890', hg: '#20223a', hi: .6, sun: '#7f8fe0', si: .4, win: 1.5, star: 1, lamp: 1 },
+  { h: 5, top: '#2b2f66', mid: '#9a5a85', low: '#f0a07a', fog: '#d08c8c', hs: '#c9a3b8', hg: '#4a4a62', hi: .9, sun: '#ffb79a', si: .9, win: .9, star: .4, lamp: .8 },
+  { h: 7.5, top: '#6fb4ee', mid: '#a8d4f2', low: '#f6e6c0', fog: '#d9e4e8', hs: '#fff1d8', hg: '#7d8a70', hi: 1.2, sun: '#ffe0b0', si: 1.4, win: .15, star: 0, lamp: 0 },
+  { h: 12, top: '#3d94ec', mid: '#7cc0f5', low: '#cfe9fb', fog: '#cfe6f2', hs: '#ffffff', hg: '#8c9a80', hi: 1.4, sun: '#fff6e0', si: 1.7, win: 0, star: 0, lamp: 0 },
+  { h: 16.5, top: '#5aa3e6', mid: '#a7cdea', low: '#f7e0b4', fog: '#e6d9c0', hs: '#ffe9c8', hg: '#85806e', hi: 1.3, sun: '#ffd9a0', si: 1.5, win: .1, star: 0, lamp: 0 },
+  { h: 18.2, top: '#3b3a6e', mid: '#b4617f', low: '#f7cf94', fog: '#f0b283', hs: '#ffe2bd', hg: '#6c5a7c', hi: 1.25, sun: '#ffb070', si: 1.5, win: .95, star: .1, lamp: .7 },
+  { h: 20.5, top: '#0e1236', mid: '#252a5e', low: '#4b3d78', fog: '#2a2a58', hs: '#6a74b8', hg: '#26263f', hi: .7, sun: '#8090e8', si: .45, win: 1.4, star: .9, lamp: 1 }
+];
+const lerp = (a, b, t) => a + (b - a) * t, cA = new THREE.Color(), cB = new THREE.Color();
+const mix = (a, b, t) => '#' + cA.set(a).lerp(cB.set(b), t).getHexString();
+let nightLamp = 0;
+function todAt(h) {
+  const k = TOD.concat([Object.assign({}, TOD[0], { h: 24 })]); let i = 0; while (i < k.length - 2 && h >= k[i + 1].h) i++;
+  const a = k[i], b = k[i + 1], t = Math.max(0, Math.min(1, (h - a.h) / (b.h - a.h)));
+  const o = { t }; ['top', 'mid', 'low', 'fog', 'hs', 'hg', 'sun'].forEach((p) => { o[p] = mix(a[p], b[p], t); });
+  ['hi', 'si', 'win', 'star', 'lamp'].forEach((p) => { o[p] = lerp(a[p], b[p], t); }); return o;
+}
+let todMode = 0, todHour = 18.3;
+const MODES = [{ n: 'AUTO' }, { n: 'DAWN', h: 5.6 }, { n: 'DAY', h: 12 }, { n: 'DUSK', h: 18.4 }, { n: 'NIGHT', h: 22 }];
+function applyTime() {
+  const d = new Date(); todHour = MODES[todMode].h != null ? MODES[todMode].h : d.getHours() + d.getMinutes() / 60;
+  const o = todAt(todHour), x = skyCanvas.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, o.top); g.addColorStop(.5, o.mid); g.addColorStop(1, o.low); x.fillStyle = g; x.fillRect(0, 0, 4, 256); skyTex.needsUpdate = true;
+  scene.fog.color.set(o.fog); hemi.color.set(o.hs); hemi.groundColor.set(o.hg); hemi.intensity = o.hi; sun.color.set(o.sun); sun.intensity = o.si;
+  if (todHour > 6 && todHour < 18.6) { const a = (todHour - 6) / 12.6 * Math.PI; sun.position.set(-150 * Math.cos(a), 20 + 110 * Math.sin(a), -60); } else sun.position.set(80, 90, 50);
+  WALL_MATS.forEach((m) => { m.emissiveIntensity = o.win; }); stars.material.opacity = o.star; nightLamp = o.lamp;
+  lampBulb.color.set(mix('#55555a', '#ffd98a', Math.min(1, o.lamp))); ground.material.color.set(mix('#c9b88f', '#5c5a6a', Math.min(1, o.lamp * .8)));
+  const hh = Math.floor(todHour), mm = Math.floor((todHour - hh) * 60); $('clock').textContent = '🕒 ' + MODES[todMode].n + ' · ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+}
+$('clock').addEventListener('click', () => { todMode = (todMode + 1) % MODES.length; applyTime(); });
+setInterval(() => { if (todMode === 0) applyTime(); }, 20000);
+
+// ---------- street lamps ----------
+const lampBulb = new THREE.MeshBasicMaterial({ color: 0x55555a });
+const MAX_LAMPS = 900;
+const lampPole = new THREE.InstancedMesh(new THREE.CylinderGeometry(.07, .09, 5.2, 6).translate(0, 2.6, 0), new THREE.MeshLambertMaterial({ color: 0x3a3a46 }), MAX_LAMPS);
+const lampHead = new THREE.InstancedMesh(new THREE.SphereGeometry(.28, 8, 6).translate(0, 5.3, 0), lampBulb, MAX_LAMPS);
+lampPole.count = lampHead.count = 0; lampPole.frustumCulled = lampHead.frustumCulled = false; scene.add(lampPole, lampHead);
+let nLamps = 0, lampDirty = false;
+function addLamp(x, z) { if (nLamps >= MAX_LAMPS) return; _p.set(x, 0, z); _s.set(1, 1, 1); _m.compose(_p, _q.identity(), _s); lampPole.setMatrixAt(nLamps, _m); lampHead.setMatrixAt(nLamps, _m); nLamps++; lampPole.count = lampHead.count = nLamps; lampDirty = true; }
+
 // ---------- collision index ----------
 const CELL = 40, grid = new Map();
 function inPoly(x, n, pts) {
@@ -182,7 +226,7 @@ const blocked = (x, n) => solid(x, n) || solid(x + R, n) || solid(x - R, n) || s
 // ---------- tiles ----------
 let tileUrl = null;
 const tilesLoaded = new Map();      // key -> state
-let pendingB = [], pendingP = [], pendingR = [];
+let pendingB = [], pendingP = [], pendingR = []; const allRoads = [];
 const pois = [];
 let totalBuilt = 0;
 const SKIP = new Set(['parking', 'bus_stop', 'bench', 'toilets', 'waste_basket', 'drinking_water', 'bicycle_parking', 'telephone', 'post_box', 'recycling', 'fountain', 'viewpoint', 'information', 'shelter']);
@@ -228,6 +272,7 @@ function ingest(tx, ty, L) {
       const isPath = w < 3.5 || cls === 'path' || cls === 'pedestrian' || cls === 'footway' || cls === 'track';
       f.rings.forEach((r) => { if (r.length < 2) return; const pts = r.map((q) => loc(q, L.transportation.extent));
         const P = isPath ? ppos : pos, I = isPath ? pidx : idx;
+        { const cum = [0]; for (let q = 1; q < pts.length; q++) cum.push(cum[q - 1] + Math.hypot(pts[q][0] - pts[q - 1][0], pts[q][1] - pts[q - 1][1])); if (cum[cum.length - 1] > 12) allRoads.push({ pts, w, isPath, cum }); }
         for (let i = 0; i + 1 < pts.length; i++) {
           const a = pts[i], c = pts[i + 1], dx = c[0] - a[0], dn = c[1] - a[1], len = Math.hypot(dx, dn); if (len < .01) continue;
           const px = -(-dn) / len * w / 2, pz = dx / len * w / 2, base = P.length / 3;   // perpendicular in world (x, z=-n)
@@ -289,9 +334,11 @@ function streamTrees(px, pn, radius) {
       const a = it.pts[i], c = it.pts[i + 1], dx = c[0] - a[0], dn = c[1] - a[1], len = Math.hypot(dx, dn); if (len < 1) continue;
       for (let t = acc; t < len; t += 13) {
         const sd = Math.floor(a[0] * 5 + a[1] * 3 + t); side = -side;
+        if (Math.floor(t / 13) % 3 === 0) { const lx = a[0] + dx / len * t + (-dn / len) * (it.w / 2 + 1) * -side, ln = a[1] + dn / len * t + (dx / len) * (it.w / 2 + 1) * -side; if (!solid(lx, ln)) addLamp(lx, -ln); }
         if (rnd(sd) > .8) continue;
         const off = it.w / 2 + 2.4, tx = a[0] + dx / len * t + (-dn / len) * off * side, tn = a[1] + dn / len * t + (dx / len) * off * side;
         if (!solid(tx, tn) && !solid(tx + 2, tn) && !solid(tx - 2, tn)) addTree(tx, -tn, sd);
+        else if (rnd(sd + 3) < .3) addLamp(tx, -tn);
       }
       acc = ((len - acc) % 13 + 13) % 13;
     }
@@ -345,6 +392,47 @@ $('invite').addEventListener('click', () => {
 $('meet').addEventListener('click', () => tryMeet());
 $('cardx').addEventListener('click', () => { $('card').hidden = true; });
 
+
+// ---------- vehicles: unlocked by steps walked ----------
+const VEH = [
+  { id: 'walk', icon: '🚶', name: 'Walking', at: 0, speed: 4.6, run: 9 },
+  { id: 'scooty', icon: '🛵', name: 'Scooty', at: 10, speed: 9, run: 12 },
+  { id: 'bike', icon: '🏍️', name: 'Bike', at: 20, speed: 14, run: 18 },
+  { id: 'car', icon: '🚗', name: 'Car', at: 30, speed: 20, run: 26 }
+];
+const STEP_M = 0.75;
+let steps = 0, unlocked = 1, cur = 0;
+const wheels = [];
+function createRide(id, color) {
+  const g = new THREE.Group(), mat = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true }); g.userData.wheels = [];
+  const add = (geo, c, x, y, z) => { const m = new THREE.Mesh(geo, mat(c)); m.position.set(x, y, z); g.add(m); return m; };
+  const wheel = (r, x, z) => { const m = add(new THREE.CylinderGeometry(r, r, .16, 12).rotateZ(Math.PI / 2), 0x1b1b22, x, r, z); g.userData.wheels.push(m); return m; };
+  if (id === 'scooty') { add(new THREE.BoxGeometry(.5, .3, 1.5), color || 0xff4d8d, 0, .5, 0); add(new THREE.BoxGeometry(.5, .5, .3), color || 0xff4d8d, 0, .85, .55); add(new THREE.BoxGeometry(.7, .08, .08), 0x222222, 0, 1.15, .55); wheel(.3, 0, .6); wheel(.3, 0, -.6); }
+  else if (id === 'bike') { add(new THREE.BoxGeometry(.3, .35, 1.7), color || 0x22b8cf, 0, .65, 0); add(new THREE.BoxGeometry(.5, .3, .55), 0x222230, 0, .9, -.1); add(new THREE.BoxGeometry(.8, .08, .08), 0x222222, 0, 1.2, .7); wheel(.36, 0, .75); wheel(.36, 0, -.75); }
+  else if (id === 'auto') { add(new THREE.BoxGeometry(1.35, .8, 2.2), 0xf2c400, 0, .85, -.1); add(new THREE.BoxGeometry(1.35, .12, 2.3), 0x1d6b3a, 0, 1.75, -.1); add(new THREE.BoxGeometry(1.2, .85, .1), 0x2d405c, 0, 1.3, .98); wheel(.3, 0, 1.0); wheel(.32, -.6, -.8); wheel(.32, .6, -.8); }
+  else { add(new THREE.BoxGeometry(1.9, .6, 4), color || 0xf9a826, 0, .75, 0); add(new THREE.BoxGeometry(1.7, .6, 2), color || 0xffd27a, 0, 1.3, -.2); add(new THREE.BoxGeometry(1.5, .45, 1.6), 0x2d405c, 0, 1.36, -.2); [[-.95, 1.3], [.95, 1.3], [-.95, -1.3], [.95, -1.3]].forEach(([x, z]) => wheel(.42, x, z)); }
+  return g;
+}
+function makeVehicle(id) { const g = createRide(id); g.visible = false; scene.add(g); return g; }
+const vehicles = { scooty: makeVehicle('scooty'), bike: makeVehicle('bike'), car: makeVehicle('car') };
+function setVehicle(i) {
+  cur = i; Object.keys(vehicles).forEach((k) => { vehicles[k].visible = VEH[i].id === k; });
+  const seat = { walk: 0, scooty: .35, bike: .45, car: .55 }[VEH[i].id]; me.userData.seat = seat;
+  [...document.querySelectorAll('#veh button')].forEach((b, k) => b.classList.toggle('on', k === i));
+}
+function renderVehBar() {
+  const bar = $('veh'); bar.innerHTML = '';
+  VEH.forEach((v, i) => { const b = document.createElement('button'); b.textContent = v.icon; b.title = v.name + (i < unlocked ? '' : ' (walk ' + v.at + ' steps)');
+    b.disabled = i >= unlocked; b.addEventListener('click', () => setVehicle(i)); bar.appendChild(b); });
+  setVehicle(cur);
+}
+function toast(t) { const n = $('toast'); n.textContent = t; n.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => n.classList.remove('show'), 3500); }
+function addSteps(m) {
+  steps += m / STEP_M; $('steps').textContent = Math.floor(steps) + ' steps';
+  while (unlocked < VEH.length && steps >= VEH[unlocked].at) { unlocked++; renderVehBar(); toast(VEH[unlocked - 1].icon + ' ' + VEH[unlocked - 1].name + ' unlocked! Tap it or press V'); }
+}
+addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'v') setVehicle((cur + 1) % unlocked); });
+
 // ---------- people ----------
 const people = [];
 const OUTFITS = [0xff4d8d, 0x22b8cf, 0xf59e0b, 0x10b981, 0x6366f1, 0xef4444];
@@ -358,19 +446,75 @@ async function loadPeople(attempt = 0) {
       const tag = label(p.name, 'rgba(255,77,141,.92)'); tag.position.set(x, 2.9, -n); scene.add(tag);
       people.push({ p, x, n, ch, phase: sd % 10 });
     });
-    $('note').textContent = people.length ? '' : 'No one has joined this city yet. Be the first: open the app and tap “Put me on the map”.';
+    $('note').textContent = list.length ? '' : 'Only demo residents so far. Real people appear once they join and are approved: open the app and tap “Put me on the map”.';
   } catch (e) {
     if (attempt < 6) { $('note').textContent = 'Waking up the community…'; setTimeout(() => loadPeople(attempt + 1), 5000); }
     else $('note').textContent = 'Could not load people right now.';
   }
 }
+
+// ---------- demo residents (placeholders, NOT real people) ----------
+const DEMO = [['Anbu', 'Baker'], ['Meena', 'Teacher'], ['Karthik', 'Auto driver'], ['Divya', 'Nurse'], ['Selvam', 'Fisherman'], ['Priya', 'Student'],
+  ['Arun', 'Mobile shop owner'], ['Lakshmi', 'Tailor'], ['Vimal', 'Photographer'], ['Janani', 'Doctor'], ['Raj', 'Coconut seller'], ['Kavya', 'Designer'], ['Suresh', 'Bank clerk'], ['Nila', 'Artist']];
+function spawnDemo() {
+  const roads = pendingR.slice().filter((r) => Math.hypot(r.x - state.x, r.n - state.n) < 400); if (!roads.length) return;
+  DEMO.forEach((d, i) => {
+    const r = roads[(i * 7 + 3) % roads.length], pt = r.pts[Math.floor(rnd(i * 5 + 1) * r.pts.length)]; if (!pt || solid(pt[0], pt[1])) return;
+    const ch = makeChar(OUTFITS[i % OUTFITS.length], 0x3a3f52, 0xe3b48a, null); ch.position.set(pt[0] + 2.5, 0, -pt[1]); ch.rotation.y = rnd(i) * 6.28; scene.add(ch);
+    const tag = label(d[0] + ' · demo', 'rgba(90,96,120,.92)'); tag.position.set(pt[0] + 2.5, 2.9, -pt[1]); scene.add(tag);
+    people.push({ p: { id: 'demo' + i, name: d[0], headline: d[1], town: 'Nagercoil', building: 'Demo profile', link: '' , demo: true }, x: pt[0] + 2.5, n: pt[1], ch, phase: i });
+  });
+}
+
 let near = null;
 function tryMeet() {
   if (!near) return; const p = near.p;
   const link = p.link && /^https:\/\//.test(p.link) ? `<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(p.link)}">Say hi 👋</a>` : '';
-  $('cardbody').innerHTML = `<h2>${esc(p.name)}</h2><p class="sub">${esc(p.headline)}</p><p><span class="tag">📍 ${esc(p.town)}</span></p><p><b>Building:</b> ${esc(p.building)}</p>${link}`;
+  $('cardbody').innerHTML = `<h2>${esc(p.name)}</h2><p class="sub">${esc(p.headline)}</p><p><span class="tag">📍 ${esc(p.town)}</span></p>${p.demo ? '<p><i>Demo profile: a placeholder to show how the city will look. Not a real person.</i></p>' : `<p><b>Building:</b> ${esc(p.building)}</p>`}${link}`;
   $('card').hidden = false;
 }
+
+
+// ---------- street life: traffic and pedestrians (scenery, not real people) ----------
+const agents = []; const CARCOL = [0xe0533d, 0xf2f2f2, 0x2f6fdb, 0x2a2a30, 0xc9ced6, 0x1f8f5f, 0xf2a900];
+function posOn(a) {
+  const r = a.road, s = Math.max(0, Math.min(r.cum[r.cum.length - 1], a.s)); let i = 0; while (i < r.cum.length - 2 && s > r.cum[i + 1]) i++;
+  const p0 = r.pts[i], p1 = r.pts[i + 1], seg = r.cum[i + 1] - r.cum[i] || 1, f = (s - r.cum[i]) / seg;
+  let tx = (p1[0] - p0[0]) / seg, tn = (p1[1] - p0[1]) / seg; if (a.dir < 0) { tx = -tx; tn = -tn; }
+  const lx = -tn, ln = tx;    // left of travel (traffic keeps left)
+  return { x: p0[0] + (p1[0] - p0[0]) * f + lx * a.off, n: p0[1] + (p1[1] - p0[1]) * f + ln * a.off, tx, tn };
+}
+function newAgent(kind) {
+  let obj, off, speed;
+  if (kind === 'ped') { obj = makeChar(OUTFITS[Math.floor(Math.random() * OUTFITS.length)], 0x3a3f52, [0xe9b98f, 0xd9a273, 0xc58c5e][Math.floor(Math.random() * 3)], null); speed = 1.2 + Math.random() * .5; }
+  else { const t = ['auto', 'car', 'car', 'scooty', 'bike'][Math.floor(Math.random() * 5)]; obj = createRide(t, CARCOL[Math.floor(Math.random() * CARCOL.length)]); speed = { auto: 6, car: 9, scooty: 7, bike: 8 }[t] * (.8 + Math.random() * .4);
+    if (t === 'scooty' || t === 'bike') { const rider = makeChar(OUTFITS[Math.floor(Math.random() * OUTFITS.length)], 0x2f3b52, 0xe3b48a, null); rider.position.y = t === 'bike' ? .45 : .35; obj.add(rider); } }
+  scene.add(obj); const a = { kind, obj, speed, road: null, s: 0, dir: 1, off: 0 }; assignRoad(a); agents.push(a); return a;
+}
+function assignRoad(a) {
+  const cands = [];
+  for (const r of allRoads) {
+    if (a.kind === 'ped' ? r.w > 8 : (r.isPath || r.w < 4)) continue;
+    const L = r.cum[r.cum.length - 1], ok = [];
+    for (let s = 0; s <= L; s += 15) { const q = posOn({ road: r, s, dir: 1, off: 0 }); const d = Math.hypot(q.x - state.x, q.n - state.n); if (d > 25 && d < 320) ok.push(s); }
+    if (ok.length) cands.push([r, ok]);
+  }
+  if (!cands.length) { a.road = null; a.obj.visible = false; return; }
+  const c = cands[Math.floor(Math.random() * cands.length)];
+  a.road = c[0]; a.s = c[1][Math.floor(Math.random() * c[1].length)]; a.dir = Math.random() < .5 ? 1 : -1;
+  a.off = a.kind === 'ped' ? a.road.w / 2 + .9 : a.road.w * .22; a.obj.visible = true;
+}
+function updateAgents(dt) {
+  agents.forEach((a, k) => {
+    if (!a.road) { if (Math.random() < .02) assignRoad(a); return; }
+    a.s += a.speed * dt * a.dir; const L = a.road.cum[a.road.cum.length - 1]; if (a.s < 0 || a.s > L) { a.dir = -a.dir; a.s = Math.max(0, Math.min(L, a.s)); }
+    const p = posOn(a); a.obj.position.set(p.x, 0, -p.n); a.obj.rotation.y = Math.atan2(p.tx, -p.tn);
+    if (a.kind === 'ped') { const sw = Math.sin(state.t * 7 + k) * .7, u = a.obj.userData; u.legL.rotation.x = sw; u.legR.rotation.x = -sw; u.armL.rotation.x = -sw * .7; u.armR.rotation.x = sw * .7; }
+    else a.obj.userData.wheels.forEach((q) => { q.rotation.x += dt * a.speed * 2; });
+    if (Math.hypot(p.x - state.x, p.n - state.n) > 360) assignRoad(a);
+  });
+}
+function ensureAgents() { if (!allRoads.length) return; while (agents.filter((a) => a.kind === 'veh').length < 26) newAgent('veh'); while (agents.filter((a) => a.kind === 'ped').length < 34) newAgent('ped'); }
 
 // ---------- shop labels (lazy, near the player) ----------
 const shopObjs = new Map(); const AWN = [0xe0533d, 0x2fa6c4, 0xf2a900, 0x5bb85d, 0x9b5de5];
@@ -404,22 +548,27 @@ function frame() {
   const mag = Math.hypot(ix, iz); state.moving = mag > .1;
   if (state.moving) {
     ix /= Math.max(1, mag); iz /= Math.max(1, mag);
-    const sp = (keys['shift'] ? 9 : 4.6) * Math.min(1, mag) * dt, c = Math.cos(state.cam), s = Math.sin(state.cam);
+    const V = VEH[cur], sp = (keys['shift'] ? V.run : V.speed) * Math.min(1, mag) * dt, c = Math.cos(state.cam), s = Math.sin(state.cam);
     const wx = ix * c + iz * s, wz = -ix * s + iz * c;            // world dir (x east, z south)
     const nx = state.x + wx * sp, nn = state.n - wz * sp;
+    if (cur === 0) addSteps(sp);
     if (!blocked(nx, nn)) { state.x = nx; state.n = nn; } else if (!blocked(nx, state.n)) state.x = nx; else if (!blocked(state.x, nn)) state.n = nn;
     const target = Math.atan2(wx, wz); let d = target - state.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); state.yaw += d * Math.min(1, dt * 12);
   }
-  me.position.set(state.x, 0, -state.n); me.rotation.y = state.yaw;
-  const sw = state.moving ? Math.sin(state.t * (keys['shift'] ? 14 : 9)) * .8 : 0, u = me.userData;
+  const seat = me.userData.seat || 0;
+  me.position.set(state.x, seat, -state.n); me.rotation.y = state.yaw;
+  if (cur > 0) { const vh = vehicles[VEH[cur].id]; vh.position.set(state.x, 0, -state.n); vh.rotation.y = state.yaw; vh.userData.wheels.forEach((q) => { if (state.moving) q.rotation.x += dt * 14; }); }
+  const sw = state.moving && cur === 0 ? Math.sin(state.t * (keys['shift'] ? 14 : 9)) * .8 : 0, u = me.userData;
   u.legL.rotation.x = sw; u.legR.rotation.x = -sw; u.armL.rotation.x = -sw * .8; u.armR.rotation.x = sw * .8;
-  const cx = state.x - Math.sin(state.cam) * Math.cos(state.pitch) * state.dist, cz = -state.n + Math.cos(state.cam) * Math.cos(state.pitch) * state.dist, cy = 1.4 + Math.sin(state.pitch) * state.dist;
+  const dd = state.dist + (cur === 3 ? 4 : 0), cx = state.x - Math.sin(state.cam) * Math.cos(state.pitch) * dd, cz = -state.n + Math.cos(state.cam) * Math.cos(state.pitch) * dd, cy = 1.4 + Math.sin(state.pitch) * dd;
   camera.position.set(cx, cy, cz); camera.lookAt(state.x, 1.5, -state.n);
   ground.position.x = Math.round(state.x / 100) * 100; ground.position.z = Math.round(-state.n / 100) * 100;
   people.forEach((q) => { const w = Math.sin(state.t * 4 + q.phase) * .5; q.ch.userData.armR.rotation.z = -2.4 + w * .6; q.ch.userData.armL.rotation.x = 0; });
+  updateAgents(dt); if (lampDirty) { lampDirty = false; lampPole.instanceMatrix.needsUpdate = true; lampHead.instanceMatrix.needsUpdate = true; }
+  stars.position.set(camera.position.x, 0, camera.position.z);
   acc += dt; accStream += dt;
   if (accStream > .09) { accStream = 0; buildBatch(state.x, state.n, 520, 110); streamTrees(state.x, state.n, 420); }
-  if (acc > .4) { acc = 0; ensureTiles(); refreshShops();
+  if (acc > .4) { acc = 0; ensureTiles(); refreshShops(); ensureAgents();
     near = null; let bd = 9; people.forEach((q) => { const d = Math.hypot(q.x - state.x, q.n - state.n); if (d < bd) { bd = d; near = q; } });
     let txt = '';
     if (near) txt = `👋 ${near.p.name} · ${near.p.headline} — press E to meet`; else { let b2 = 60, bp = null; pois.forEach((q) => { const d = Math.hypot(q.x - state.x, q.n - state.n); if (d < b2) { b2 = d; bp = q; } }); if (bp) txt = `📍 ${bp.name} · ${bp.kind} · ${Math.round(b2)} m`; }
@@ -446,6 +595,6 @@ function frame() {
     buildBatch(state.x, state.n, 300, 160); streamTrees(state.x, state.n, 300);
     const v = 25 + 70 * Math.min(1, totalBuilt / total); pct(v);
     if (totalBuilt >= total * .98 || performance.now() - t0 > 25000) resolve(); else setTimeout(step, 30); })(); });
-  pct(100); ensureTiles(); loadPeople(); $('hud').hidden = false; $('loader').classList.add('done');
-  window.__walk = { state, pois, shopObjs, scene, camera, counts: () => ({ built: totalBuilt, pendingB: pendingB.length, trees: nTrees, pois: pois.length, tiles: tilesLoaded.size }) };
+  pct(100); applyTime(); ensureTiles(); renderVehBar(); spawnDemo(); loadPeople(); $('hud').hidden = false; $('loader').classList.add('done');
+  window.__walk = { state, pois, shopObjs, scene, camera, agents, lamps: () => nLamps, counts: () => ({ built: totalBuilt, pendingB: pendingB.length, trees: nTrees, pois: pois.length, tiles: tilesLoaded.size }) };
 })();
