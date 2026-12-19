@@ -50,3 +50,10 @@ h1{margin:0;font:800 clamp(64px,16vw,130px)/.9 'Barlow Condensed',Impact,sans-se
 #xp{position:absolute;right:12px;top:max(100px,calc(env(safe-area-inset-top) + 88px));background:var(--glass);padding:6px 12px;font:800 13px 'Barlow Condensed',sans-serif;letter-spacing:.1em;color:#c8ff4d;border:1px solid rgba(200,255,77,.35)}
 #toast{white-space:pre-line}
 @media(pointer:coarse){#mini{width:128px;height:128px;left:12px;top:max(144px,calc(env(safe-area-inset-top) + 132px));bottom:auto}}
+
+#quests{position:absolute;right:12px;top:max(140px,calc(env(safe-area-inset-top) + 128px));width:218px;background:var(--glass);border:1px solid rgba(255,255,255,.15);padding:8px 10px;font-size:12px;pointer-events:auto}
+#quests b{display:block;font:800 13px 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:var(--amber);margin-bottom:4px}
+#quests div{display:flex;flex-direction:column;padding:3px 0;border-top:1px solid rgba(255,255,255,.08)}
+#quests small{opacity:.75;font-size:11px}
+#quests .ok{opacity:.55}
+@media(pointer:coarse){#quests{width:170px;font-size:11px}}

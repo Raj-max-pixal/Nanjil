@@ -400,13 +400,38 @@ $('meet').addEventListener('click', () => tryMeet());
 $('cardx').addEventListener('click', () => { $('card').hidden = true; });
 
 
+// ---------- city quests ----------
+const QUESTS = [
+  { id: 'explore', t: 'Explorer', d: 'Discover 5 places', n: 5 },
+  { id: 'scholar', t: 'Scholar', d: 'Visit 2 schools or colleges', n: 2, cat: '#2563eb' },
+  { id: 'foodie', t: 'Foodie', d: 'Find 2 food spots', n: 2, cat: '#ea580c' },
+  { id: 'care', t: 'Care', d: 'Find a hospital or pharmacy', n: 1, cat: '#dc2626' },
+  { id: 'social', t: 'Social', d: 'Meet 3 residents', n: 3 },
+  { id: 'rider', t: 'Rider', d: 'Unlock the car', n: 1 },
+];
+let qp = {}, met = new Set();
+try { qp = JSON.parse(localStorage.getItem('kumari_quests') || '{}') || {}; met = new Set(JSON.parse(localStorage.getItem('kumari_met') || '[]')); } catch (e) {}
+function saveQ() { try { localStorage.setItem('kumari_quests', JSON.stringify(qp)); localStorage.setItem('kumari_met', JSON.stringify([...met])); } catch (e) {} }
+function renderQuests() {
+  const done = QUESTS.filter((q) => (qp[q.id] || 0) >= q.n).length;
+  $('quests').innerHTML = `<b>QUESTS ${done}/${QUESTS.length}</b>` + QUESTS.map((q) => { const v = Math.min(q.n, qp[q.id] || 0), ok = v >= q.n;
+    return `<div class="${ok ? 'ok' : ''}"><span>${ok ? '✅' : '⭐'} ${q.t}</span><small>${q.d} · ${v}/${q.n}</small></div>`; }).join('');
+}
+function bump(id) {
+  const q = QUESTS.find((x) => x.id === id); if (!q || (qp[id] || 0) >= q.n) return;
+  qp[id] = (qp[id] || 0) + 1; saveQ();
+  if (qp[id] >= q.n) { xp += 50; renderXp(); toast('🏆 QUEST COMPLETE · ' + q.t + '\n+50 XP'); }
+  renderQuests();
+}
+const activeCat = () => { const q = QUESTS.find((x) => x.cat && (qp[x.id] || 0) < x.n); return q ? q.cat : null; };
+
 // ---------- discovery XP ----------
 let found = new Set(), xp = 0;
 try { found = new Set(JSON.parse(localStorage.getItem('kumari_found') || '[]')); xp = found.size * 10; } catch (e) {}
 function renderXp() { $('xp').textContent = 'LVL ' + (Math.floor(xp / 100) + 1) + ' · ' + found.size + ' places discovered'; }
 function discover() {
   pois.forEach((q) => { if (found.has(q.name + q.id) || Math.hypot(q.x - state.x, q.n - state.n) > 28) return;
-    found.add(q.name + q.id); const lvl = Math.floor(xp / 100); xp += 10; renderXp(); toast('📍 Discovered ' + q.name + '  +10 XP' + (Math.floor(xp / 100) > lvl ? '\n⭐ LEVEL UP' : ''));
+    found.add(q.name + q.id); bump('explore'); QUESTS.forEach((qq) => { if (qq.cat === q.cat) bump(qq.id); }); const lvl = Math.floor(xp / 100); xp += 10; renderXp(); toast('📍 Discovered ' + q.name + '  +10 XP' + (Math.floor(xp / 100) > lvl ? '\n⭐ LEVEL UP' : ''));
     try { localStorage.setItem('kumari_found', JSON.stringify([...found])); } catch (e) {} });
 }
 
@@ -430,6 +455,10 @@ function drawMini() {
     mctx.strokeStyle = r.isPath ? (night ? '#566' : '#b7b08c') : (night ? '#8f98a3' : '#e9e6da'); mctx.lineWidth = Math.max(r.isPath ? 1.2 : 2.2, r.w * k * .85);
     mctx.beginPath(); r.pts.forEach((p, i) => i ? mctx.lineTo(X(p[0]), Y(p[1])) : mctx.moveTo(X(p[0]), Y(p[1]))); mctx.stroke(); }
   const dot = (x, n, c, rad, ring) => { const px = X(x), py = Y(n); if (px * px + py * py > (h - 8) * (h - 8)) return; mctx.beginPath(); mctx.arc(px, py, rad, 0, 6.2832); mctx.fillStyle = c; mctx.fill(); if (ring) { mctx.lineWidth = 1.6; mctx.strokeStyle = '#fff'; mctx.stroke(); } };
+  const ac = activeCat();
+  if (ac) { const tg = pois.filter((q) => q.cat === ac && !found.has(q.name + q.id)).sort((a, b) => Math.hypot(a.x - state.x, a.n - state.n) - Math.hypot(b.x - state.x, b.n - state.n)).slice(0, 3);
+    tg.forEach((q) => { let px = X(q.x), py = Y(q.n); const m = Math.hypot(px, py), edge = h - 16; if (m > edge) { px *= edge / m; py *= edge / m; }
+      const pulse = 1 + Math.sin(state.t * 5) * .18; mctx.save(); mctx.translate(px, py); mctx.rotate(.785); mctx.scale(pulse, pulse); mctx.fillStyle = '#ffd23f'; mctx.fillRect(-7, -7, 14, 14); mctx.lineWidth = 2.4; mctx.strokeStyle = '#0e0b16'; mctx.strokeRect(-7, -7, 14, 14); mctx.restore(); }); }
   pois.forEach((q) => { if (Math.abs(q.x - state.x) < lim && Math.abs(q.n - state.n) < lim) dot(q.x, q.n, q.cat, 5, true); });
   agents.forEach((a) => { if (a.kind === 'veh' && a.road && a.obj.visible) dot(a.obj.position.x, -a.obj.position.z, '#ffd23f', 3.4, false); });
   people.forEach((q) => dot(q.x, q.n, q.p.demo ? '#c084fc' : '#ff4d8d', 5.5, true));
@@ -478,7 +507,7 @@ function renderVehBar() {
 function toast(t) { const n = $('toast'); n.textContent = t; n.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => n.classList.remove('show'), 3500); }
 function addSteps(m) {
   steps += m / STEP_M; $('steps').textContent = Math.floor(steps) + ' steps';
-  while (unlocked < VEH.length && steps >= VEH[unlocked].at) { unlocked++; renderVehBar(); toast(VEH[unlocked - 1].icon + ' ' + VEH[unlocked - 1].name + ' unlocked! Tap it or press V'); }
+  while (unlocked < VEH.length && steps >= VEH[unlocked].at) { unlocked++; renderVehBar(); if (VEH[unlocked - 1].id === 'car') bump('rider'); toast(VEH[unlocked - 1].icon + ' ' + VEH[unlocked - 1].name + ' unlocked! Tap it or press V'); }
 }
 addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'v') setVehicle((cur + 1) % unlocked); });
 
@@ -528,7 +557,7 @@ function spawnDemo() {
 
 let near = null;
 function tryMeet() {
-  if (!near) return; const p = near.p;
+  if (!near) return; const p = near.p; if (!met.has(p.id || p.name)) { met.add(p.id || p.name); bump('social'); }
   const link = p.link && /^https:\/\//.test(p.link) ? `<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(p.link)}">Say hi 👋</a>` : '';
   $('cardbody').innerHTML = `<h2>${esc(p.name)}</h2><p class="sub">${esc(p.headline)}</p><p><span class="tag">📍 ${esc(p.town)}</span></p>${p.demo ? '<p><i>Demo profile: a placeholder to show how the city will look. Not a real person.</i></p>' : `<p><b>Building:</b> ${esc(p.building)}</p>`}${link}`;
   $('card').hidden = false;
@@ -656,6 +685,6 @@ function frame() {
     buildBatch(state.x, state.n, 300, 160); streamTrees(state.x, state.n, 300);
     const v = 25 + 70 * Math.min(1, totalBuilt / total); pct(v);
     if (totalBuilt >= total * .98 || performance.now() - t0 > 25000) resolve(); else setTimeout(step, 30); })(); });
-  pct(100); applyTime(); ensureTiles(); renderVehBar(); renderXp(); spawnDemo(); spawnShopkeepers(); loadPeople(); $('hud').hidden = false; $('loader').classList.add('done');
+  pct(100); applyTime(); ensureTiles(); renderVehBar(); renderXp(); renderQuests(); spawnDemo(); spawnShopkeepers(); loadPeople(); $('hud').hidden = false; $('loader').classList.add('done');
   window.__walk = { state, pois, shopObjs, scene, camera, agents, lamps: () => nLamps, counts: () => ({ built: totalBuilt, pendingB: pendingB.length, trees: nTrees, pois: pois.length, tiles: tilesLoaded.size }) };
 })();
