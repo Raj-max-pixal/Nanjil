@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -47,7 +48,8 @@ class NammaKumariApp extends StatelessWidget {
           scaffoldBackgroundColor: Colors.transparent,
           useMaterial3: true,
           visualDensity: VisualDensity.compact,
-          fontFamily: null,
+          textTheme: GoogleFonts.plusJakartaSansTextTheme(
+              ThemeData(brightness: Brightness.light).textTheme),
           pageTransitionsTheme: const PageTransitionsTheme(builders: {
             TargetPlatform.android: CupertinoPageTransitionsBuilder(),
             TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
@@ -63,65 +65,81 @@ class NammaKumariApp extends StatelessWidget {
             scrolledUnderElevation: 0,
             titleTextStyle: TextStyle(
                 color: ink,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -.35),
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -.6),
           ),
           cardTheme: const CardThemeData(
             elevation: 0,
-            color: Color(0xCFFFFFFF),
+            color: Colors.white,
             surfaceTintColor: Colors.transparent,
             margin: EdgeInsets.zero,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(18)),
-              side: BorderSide(color: Color(0xB3FFFFFF), width: 1.2),
+              borderRadius: BorderRadius.all(Radius.circular(24)),
+              side: BorderSide(color: Color(0xFFEBE5F5), width: 1),
             ),
           ),
           inputDecorationTheme: const InputDecorationTheme(
             filled: true,
-            fillColor: Color(0xB8FFFFFF),
+            fillColor: Colors.white,
             isDense: true,
-            contentPadding: EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+            contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.all(Radius.circular(14)),
-              borderSide: BorderSide.none,
+              borderRadius: BorderRadius.all(Radius.circular(18)),
+              borderSide: BorderSide(color: Color(0xFFE5DEF2)),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.all(Radius.circular(14)),
-              borderSide: BorderSide.none,
+              borderRadius: BorderRadius.all(Radius.circular(18)),
+              borderSide: BorderSide(color: Color(0xFFE5DEF2)),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.all(Radius.circular(14)),
-              borderSide: BorderSide(color: green, width: 1.5),
+              borderRadius: BorderRadius.all(Radius.circular(18)),
+              borderSide: BorderSide(color: ink, width: 1.6),
             ),
           ),
           filledButtonTheme: FilledButtonThemeData(
             style: FilledButton.styleFrom(
-              backgroundColor: Color(0xD97C3AED),
-              foregroundColor: Colors.white,
-              elevation: 3,
-              shadowColor: Color(0x407C3AED),
-              textStyle: const TextStyle(fontWeight: FontWeight.w800),
+              backgroundColor: ink,
+              foregroundColor: lime,
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              elevation: 0,
+              textStyle: const TextStyle(
+                  fontWeight: FontWeight.w800, fontSize: 14),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
+                  borderRadius: BorderRadius.circular(24)),
+            ),
+          ),
+          textButtonTheme: TextButtonThemeData(
+            style: TextButton.styleFrom(
+              foregroundColor: green,
+              textStyle: const TextStyle(
+                  fontWeight: FontWeight.w800, fontSize: 13),
             ),
           ),
           outlinedButtonTheme: OutlinedButtonThemeData(
             style: OutlinedButton.styleFrom(
-              foregroundColor: green,
-              backgroundColor: const Color(0x80FFFFFF),
-              side: const BorderSide(color: Color(0xCCFFFFFF), width: 1.2),
+              foregroundColor: ink,
+              backgroundColor: Colors.white,
+              minimumSize: const Size(48, 48),
+              textStyle: const TextStyle(
+                  fontWeight: FontWeight.w800, fontSize: 14),
+              side: const BorderSide(color: ink, width: 1.4),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
+                  borderRadius: BorderRadius.circular(24)),
             ),
           ),
           chipTheme: const ChipThemeData(
-            backgroundColor: Color(0x8FFFFFFF),
-            selectedColor: Color(0xD97C3AED),
-            side: BorderSide(color: Color(0xAFFFFFFF)),
-            labelStyle: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5),
-            secondaryLabelStyle:
-                TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+            backgroundColor: Color(0xFFF1ECFA),
+            selectedColor: ink,
+            side: BorderSide.none,
+            labelStyle: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 12,
+                color: Color(0xFF4B4458)),
+            secondaryLabelStyle: TextStyle(
+                color: lime, fontWeight: FontWeight.w800, fontSize: 12),
+            padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             shape: StadiumBorder(),
           ),
           bottomNavigationBarTheme: const BottomNavigationBarThemeData(
@@ -143,7 +161,7 @@ class NammaKumariApp extends StatelessWidget {
             surfaceTintColor: Colors.transparent,
             showDragHandle: true,
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(34))),
           ),
           dialogTheme: const DialogThemeData(
             backgroundColor: Color(0xEFFFFFFF),
