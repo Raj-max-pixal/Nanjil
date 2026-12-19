@@ -586,7 +586,7 @@ class _AppShellState extends State<AppShell> {
     ReelsScreen(embedded: true),
     SizedBox(),
     KumariHubScreen(),
-    MapScreen(),
+    _MapWithPeople(),
     ProfileScreen(),
   ];
   void create() => showModalBottomSheet(
@@ -695,6 +695,88 @@ class _AppShellState extends State<AppShell> {
       ]),
     );
   }
+}
+
+class _MapWithPeople extends StatelessWidget {
+  const _MapWithPeople();
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        const MapScreen(),
+        Positioned(
+          right: 16,
+          bottom: 104,
+          child: GestureDetector(
+            onTap: openCityMap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: ink,
+                borderRadius: BorderRadius.circular(26),
+                boxShadow: const [
+                  BoxShadow(
+                      color: Color(0x55000000),
+                      blurRadius: 20,
+                      offset: Offset(0, 8))
+                ],
+              ),
+              child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.public_rounded, color: lime, size: 20),
+                SizedBox(width: 8),
+                Text('People of Kumari · 3D',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800)),
+              ]),
+            ),
+          ),
+        ),
+      ]);
+}
+
+class _PeopleBanner extends StatelessWidget {
+  const _PeopleBanner();
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF0E0B16), Color(0xFF2B1466)]),
+        ),
+        child: Row(children: [
+          Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('People of Kumari',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      letterSpacing: -.5,
+                      fontWeight: FontWeight.w900)),
+              const SizedBox(height: 4),
+              const Text(
+                  'Fly over the district in 3D, walk the streets and meet the people who live here.',
+                  style: TextStyle(
+                      color: Color(0xCCFFFFFF), fontSize: 12.5, height: 1.35)),
+              const SizedBox(height: 12),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                _HeroButton('3D map', Icons.public_rounded,
+                    filled: true, onTap: openCityMap),
+                _HeroButton('Walk', Icons.directions_walk_rounded,
+                    onTap: () => launchUrl(Uri.parse(walkUrl))),
+                _HeroButton('Put me on the map', Icons.person_pin_circle_outlined,
+                    onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const JoinCityScreen()))),
+              ]),
+            ]),
+          ),
+        ]),
+      );
 }
 
 class _DesktopRail extends StatelessWidget {
@@ -880,6 +962,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             constraints: const BoxConstraints(maxWidth: 1280),
                             child: Column(children: [
                               _AnimatedDistrictHero(compact: !tablet),
+                              const SizedBox(height: 12),
+                              const _PeopleBanner(),
                               const SizedBox(height: 12),
                               const _GenZStories(),
                               const SizedBox(height: 12),
