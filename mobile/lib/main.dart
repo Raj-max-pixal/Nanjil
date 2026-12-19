@@ -119,7 +119,7 @@ class NammaKumariApp extends StatelessWidget {
             backgroundColor: Color(0x8FFFFFFF),
             selectedColor: Color(0xD97C3AED),
             side: BorderSide(color: Color(0xAFFFFFFF)),
-            labelStyle: TextStyle(fontWeight: FontWeight.w700, fontSize: 10),
+            labelStyle: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5),
             secondaryLabelStyle:
                 TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
             shape: StadiumBorder(),
@@ -436,7 +436,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ? 'Create your citizen profile'
                                   : 'People, places and progress—together.',
                               style: const TextStyle(
-                                  fontSize: 11, color: Colors.black54)),
+                                  fontSize: 12, color: Colors.black54)),
                           const SizedBox(height: 12),
                           if (registerMode) ...[
                             TextField(
@@ -507,7 +507,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   padding: EdgeInsets.symmetric(horizontal: 10),
                                   child: Text('OR',
                                       style: TextStyle(
-                                          fontSize: 9, color: Colors.black45))),
+                                          fontSize: 11, color: Colors.black45))),
                               Expanded(child: Divider()),
                             ]),
                             TextButton.icon(
@@ -759,7 +759,7 @@ class _RailButton extends StatelessWidget {
                 const SizedBox(height: 5),
                 Text(item.label,
                     style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w800,
                         color: active
                             ? ink
@@ -1030,7 +1030,7 @@ class _GenZSideNav extends StatelessWidget {
                         Text(item.$1,
                             style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 9,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w700)),
                         const Spacer(),
                         if (item.$1 == 'Kumari Hub')
@@ -1066,7 +1066,7 @@ class _GenZSideNav extends StatelessWidget {
                 child: Text('Explore\nKanyakumari →',
                     style: TextStyle(
                         color: Colors.white,
-                        fontSize: 11,
+                        fontSize: 12,
                         height: 1.15,
                         fontWeight: FontWeight.w900,
                         shadows: [Shadow(blurRadius: 8)])),
@@ -1299,7 +1299,7 @@ class _AnimatedDistrictHeroState extends State<_AnimatedDistrictHero>
                         Text('LIVE IN KUMARI',
                             style: TextStyle(
                                 color: ink,
-                                fontSize: 11,
+                                fontSize: 12,
                                 letterSpacing: .8,
                                 fontWeight: FontWeight.w900)),
                       ]),
@@ -1385,7 +1385,7 @@ class _HeroPill extends StatelessWidget {
           Text(text,
               style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 7,
+                  fontSize: 9.5,
                   fontWeight: FontWeight.w700)),
         ]),
       );
@@ -1599,31 +1599,38 @@ class _GenZFeedState extends State<_GenZFeed> {
 
   @override
   Widget build(BuildContext context) => _GlassPanel(
-        padding: const EdgeInsets.all(9),
+        padding: const EdgeInsets.all(14),
         child: Column(children: [
           Row(children: [
             Expanded(
               child: SizedBox(
-                height: 34,
+                height: 38,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   itemCount: widget.tabs.length,
                   itemBuilder: (_, i) => Padding(
-                    padding: const EdgeInsets.only(right: 5),
-                    child: ChoiceChip(
-                        label: Text(widget.tabs[i]),
-                        selected: widget.selected == i,
-                        showCheckmark: false,
-                        selectedColor: green,
-                        backgroundColor: const Color(0x8FFFFFFF),
-                        labelStyle: TextStyle(
-                            color: widget.selected == i
-                                ? Colors.white
-                                : Colors.black54,
-                            fontSize: 8,
-                            fontWeight: FontWeight.w700),
-                        side: BorderSide.none,
-                        onSelected: (_) => widget.onSelected(i)),
+                    padding: const EdgeInsets.only(right: 8),
+                    child: GestureDetector(
+                      onTap: () => widget.onSelected(i),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: widget.selected == i
+                              ? ink
+                              : const Color(0xFFF1ECFA),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(widget.tabs[i],
+                            style: TextStyle(
+                                color: widget.selected == i
+                                    ? lime
+                                    : const Color(0xFF4B4458),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800)),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1641,7 +1648,7 @@ class _GenZFeedState extends State<_GenZFeed> {
           ...List.generate(
               posts.length,
               (i) => Padding(
-                    padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+                    padding: EdgeInsets.only(top: i == 0 ? 12 : 16),
                     child: _CompactSocialPost(
                       key: ValueKey(posts[i].id),
                       post: posts[i],
@@ -1657,7 +1664,7 @@ class _GenZFeedState extends State<_GenZFeed> {
             const Padding(
               padding: EdgeInsets.all(24),
               child: Text('No posts in this feed yet.',
-                  style: TextStyle(fontSize: 10, color: Colors.black45)),
+                  style: TextStyle(fontSize: 11.5, color: Colors.black45)),
             ),
         ]),
       );
@@ -1794,20 +1801,54 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
     return '${difference.inDays}d';
   }
 
+  Widget _action(IconData icon, String? count, VoidCallback onTap,
+          {Color color = ink}) =>
+      InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 22, color: color),
+            if (count != null) ...[
+              const SizedBox(width: 6),
+              Text(count,
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w800)),
+            ],
+          ]),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFFE8E1F2)),
-            borderRadius: BorderRadius.circular(16)),
+            color: Colors.white,
+            border: Border.all(color: const Color(0xFFEBE5F5)),
+            boxShadow: const [
+              BoxShadow(
+                  color: Color(0x0F3A1D7A),
+                  blurRadius: 18,
+                  offset: Offset(0, 8))
+            ],
+            borderRadius: BorderRadius.circular(24)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.fromLTRB(14, 14, 10, 8),
             child: Row(children: [
-              CircleAvatar(
-                  radius: 17,
-                  backgroundColor: widget.accent.withValues(alpha: .12),
-                  child: Icon(Icons.person, color: widget.accent, size: 18)),
-              const SizedBox(width: 8),
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(colors: [
+                      widget.accent,
+                      widget.accent.withValues(alpha: .55)
+                    ])),
+                child: const Icon(Icons.person_rounded,
+                    color: Colors.white, size: 24),
+              ),
+              const SizedBox(width: 11),
               Expanded(
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1817,73 +1858,82 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
                           child: Text(widget.post.authorName,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                  fontSize: 10, fontWeight: FontWeight.w900))),
+                                  fontSize: 15, fontWeight: FontWeight.w900))),
                       if (widget.post.officialSource != null ||
                           widget.post.badge != 'citizen') ...[
-                        const SizedBox(width: 3),
+                        const SizedBox(width: 4),
                         const Icon(Icons.verified,
-                            color: Color(0xFF3B82F6), size: 12),
+                            color: Color(0xFF3B82F6), size: 16),
                       ],
                     ]),
+                    const SizedBox(height: 2),
                     Text(
                         '${widget.post.category} · ${widget.post.location ?? widget.post.authorLocality} · $relativeTime',
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            color: Colors.black45, fontSize: 7)),
+                            color: Color(0xFF8C8498),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600)),
                   ])),
               if (ApiClient.instance.currentUser?.id != widget.post.authorId)
-                TextButton(
-                  onPressed: _toggleFollow,
-                  style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 7)),
-                  child: Text(following ? 'Following' : 'Follow',
-                      style: const TextStyle(
-                          fontSize: 8, fontWeight: FontWeight.w800)),
+                GestureDetector(
+                  onTap: _toggleFollow,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                        color: following ? const Color(0xFFF1ECFA) : ink,
+                        borderRadius: BorderRadius.circular(18)),
+                    child: Text(following ? 'Following' : 'Follow',
+                        style: TextStyle(
+                            color: following ? ink : lime,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w900)),
+                  ),
                 ),
-              const Icon(Icons.more_horiz, size: 18),
+              const SizedBox(width: 2),
+              const Icon(Icons.more_horiz, size: 22),
             ]),
           ),
           Padding(
-              padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+              padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
               child: Text(widget.post.body,
-                  style: const TextStyle(fontSize: 9, height: 1.35))),
+                  style: const TextStyle(
+                      fontSize: 15, height: 1.4, fontWeight: FontWeight.w500))),
           GestureDetector(
             onDoubleTap: _toggleLike,
-            child: AspectRatio(
-                aspectRatio: 2.05,
-                child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: widget.post.imageUrl == null
-                        ? Image.asset(widget.asset, fit: BoxFit.cover)
-                        : Image.network(widget.post.imageUrl!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                Image.asset(widget.asset, fit: BoxFit.cover)))),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 380),
+                child: AspectRatio(
+                    aspectRatio: 1.7,
+                    child: ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: widget.post.imageUrl == null
+                            ? Image.asset(widget.asset, fit: BoxFit.cover)
+                            : Image.network(widget.post.imageUrl!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Image.asset(
+                                    widget.asset,
+                                    fit: BoxFit.cover)))),
+              ),
+            ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+            padding: const EdgeInsets.fromLTRB(6, 6, 10, 8),
             child: Row(children: [
-              InkWell(
-                  onTap: _toggleLike,
-                  child: Icon(liked ? Icons.favorite : Icons.favorite_border,
-                      color: liked ? pulse : ink, size: 18)),
-              const SizedBox(width: 4),
-              Text('$likeCount', style: const TextStyle(fontSize: 7)),
-              const SizedBox(width: 18),
-              InkWell(
-                  onTap: _openComments,
-                  child: const Icon(Icons.mode_comment_outlined, size: 16)),
-              const SizedBox(width: 4),
-              Text('$commentCount', style: const TextStyle(fontSize: 7)),
-              const SizedBox(width: 18),
-              InkWell(
-                  onTap: () => _message('Share options opened.'),
-                  child: const Icon(Icons.send_outlined, size: 16)),
+              _action(liked ? Icons.favorite : Icons.favorite_border,
+                  '$likeCount', _toggleLike,
+                  color: liked ? pulse : ink),
+              _action(Icons.mode_comment_outlined, '$commentCount',
+                  _openComments),
+              _action(Icons.send_outlined, null,
+                  () => _message('Share options opened.')),
               const Spacer(),
-              InkWell(
-                  onTap: _toggleSave,
-                  child: Icon(saved ? Icons.bookmark : Icons.bookmark_border,
-                      color: saved ? green : ink, size: 18)),
+              _action(saved ? Icons.bookmark : Icons.bookmark_border, null,
+                  _toggleSave,
+                  color: saved ? green : ink),
             ]),
           ),
         ]),
@@ -1979,7 +2029,7 @@ class _PostCommentsSheetState extends State<_PostCommentsSheet> {
                         ? const Center(
                             child: Text('Start the conversation.',
                                 style: TextStyle(
-                                    fontSize: 11, color: Colors.black45)))
+                                    fontSize: 12, color: Colors.black45)))
                         : ListView.builder(
                             itemCount: comments.length,
                             itemBuilder: (_, i) => ListTile(
@@ -1989,10 +2039,10 @@ class _PostCommentsSheetState extends State<_PostCommentsSheet> {
                                   child: Text(comments[i].authorName[0])),
                               title: Text(comments[i].authorName,
                                   style: const TextStyle(
-                                      fontSize: 10,
+                                      fontSize: 11.5,
                                       fontWeight: FontWeight.w800)),
                               subtitle: Text(comments[i].body,
-                                  style: const TextStyle(fontSize: 10)),
+                                  style: const TextStyle(fontSize: 11.5)),
                             ),
                           ),
               ),
@@ -2042,7 +2092,7 @@ class _ExplorePreview extends StatelessWidget {
                       style:
                           TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
                   Text('Places, services, shops, schools & more',
-                      style: TextStyle(fontSize: 8, color: Colors.black45)),
+                      style: TextStyle(fontSize: 10, color: Colors.black45)),
                 ])),
             IconButton(
                 onPressed: () => Navigator.push(context,
@@ -2123,7 +2173,7 @@ class _DistrictRightRail extends StatelessWidget {
               Icon(Icons.monitor_heart_outlined, color: green, size: 18),
               SizedBox(width: 6),
               Text('District live status',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
             ]),
             const SizedBox(height: 10),
             const Row(children: [
@@ -2135,7 +2185,7 @@ class _DistrictRightRail extends StatelessWidget {
             ]),
             const SizedBox(height: 7),
             const Text('Illustrative preview figures',
-                style: TextStyle(fontSize: 7, color: Colors.black38)),
+                style: TextStyle(fontSize: 9.5, color: Colors.black38)),
           ]),
         ),
         const SizedBox(height: 10),
@@ -2146,7 +2196,7 @@ class _DistrictRightRail extends StatelessWidget {
               Icon(Icons.notifications_active_outlined, color: pulse, size: 18),
               SizedBox(width: 6),
               Text('Latest alerts',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
             ]),
             const SizedBox(height: 5),
             const _AlertRow(Icons.cloud_outlined, 'Heavy rain warning',
@@ -2170,13 +2220,13 @@ class _DistrictRightRail extends StatelessWidget {
                       children: [
                     Text('FM Kumari 90.4',
                         style: TextStyle(
-                            fontSize: 11, fontWeight: FontWeight.w900)),
+                            fontSize: 12, fontWeight: FontWeight.w900)),
                     Text("Kanyakumari's own FM",
-                        style: TextStyle(fontSize: 7, color: Colors.black45)),
+                        style: TextStyle(fontSize: 9.5, color: Colors.black45)),
                   ])),
               Text('● LIVE',
                   style: TextStyle(
-                      color: pulse, fontSize: 7, fontWeight: FontWeight.w900)),
+                      color: pulse, fontSize: 9.5, fontWeight: FontWeight.w900)),
             ]),
             const SizedBox(height: 12),
             Row(children: [
@@ -2257,7 +2307,7 @@ class _AlertRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 8, fontWeight: FontWeight.w800)),
+                        fontSize: 10, fontWeight: FontWeight.w800)),
                 Text(meta,
                     style: const TextStyle(fontSize: 6, color: Colors.black45)),
               ])),
@@ -2337,10 +2387,10 @@ class HomeSideRail extends StatelessWidget {
                     radius: 15,
                     backgroundColor: green,
                     child: Text('MS',
-                        style: TextStyle(color: Colors.white, fontSize: 8))),
+                        style: TextStyle(color: Colors.white, fontSize: 10))),
                 SizedBox(width: 10),
                 Text('Maria Selvi',
-                    style: TextStyle(color: Colors.white70, fontSize: 10)),
+                    style: TextStyle(color: Colors.white70, fontSize: 11.5)),
               ]),
             ]),
           ),
@@ -2375,7 +2425,7 @@ class HomeShortcutBar extends StatelessWidget {
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 8,
+                                    fontSize: 10,
                                     fontWeight: FontWeight.w700)),
                           ]),
                     ),
@@ -2464,7 +2514,7 @@ class KumariHubScreen extends StatelessWidget {
             children: [
               Text('Kumari Hub'),
               Text('Everything around your district',
-                  style: TextStyle(fontSize: 9, fontWeight: FontWeight.w500)),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500)),
             ],
           ),
           actions: [
@@ -2514,7 +2564,7 @@ class KumariHubScreen extends StatelessWidget {
                           child: const Text('NAMMA KUMARI · LOCAL FIRST',
                               style: TextStyle(
                                   color: Color(0xFFDDD6FE),
-                                  fontSize: 9,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w900,
                                   letterSpacing: 1)),
                         ),
@@ -2531,7 +2581,7 @@ class KumariHubScreen extends StatelessWidget {
                             'Find help, understand local updates and take part in your community.',
                             style: TextStyle(
                                 color: Colors.white70,
-                                fontSize: 11,
+                                fontSize: 12,
                                 height: 1.4)),
                         const SizedBox(height: 16),
                         TextField(
@@ -2594,7 +2644,7 @@ class KumariHubScreen extends StatelessWidget {
                           child: Text(
                               'Official alerts show the issuing authority and publication time. Community reports are always labelled separately.',
                               style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 11.5,
                                   height: 1.4,
                                   color: Color(0xFF7C4A08)))),
                     ]),
@@ -2629,7 +2679,7 @@ class _HubSectionTitle extends StatelessWidget {
               style:
                   const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
           Text(subtitle,
-              style: const TextStyle(fontSize: 10, color: Colors.black54)),
+              style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
         ])),
         const Icon(Icons.arrow_forward_rounded, size: 18, color: green),
       ]);
@@ -2698,7 +2748,7 @@ class _HubGrid extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            fontSize: 9, height: 1.25, color: Colors.black54)),
+                            fontSize: 11, height: 1.25, color: Colors.black54)),
                   ],
                 ),
               ),
@@ -2736,12 +2786,12 @@ class _PulsePreview extends StatelessWidget {
                 Text('VIEW LIVE',
                     style: TextStyle(
                         color: green,
-                        fontSize: 8,
+                        fontSize: 10,
                         fontWeight: FontWeight.w900)),
               ]),
               const SizedBox(height: 4),
               const Text("What's happening in your district?",
-                  style: TextStyle(fontSize: 10, color: Colors.black54)),
+                  style: TextStyle(fontSize: 11.5, color: Colors.black54)),
               const SizedBox(height: 14),
               const Row(children: [
                 _PulseMetric('24', 'Open reports', Color(0xFFEC4899)),
@@ -2750,7 +2800,7 @@ class _PulsePreview extends StatelessWidget {
               ]),
               const SizedBox(height: 8),
               const Text('Illustrative figures · not live district data',
-                  style: TextStyle(fontSize: 8, color: Colors.black38)),
+                  style: TextStyle(fontSize: 10, color: Colors.black38)),
             ]),
           ),
         ),
@@ -2777,7 +2827,7 @@ class _PulseMetric extends StatelessWidget {
             Text(label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 8, color: Colors.black54)),
+                style: const TextStyle(fontSize: 10, color: Colors.black54)),
           ]),
         ),
       );
@@ -2873,7 +2923,7 @@ class _KumariVoiceScreenState extends State<KumariVoiceScreen> {
                   const Text(
                       'Find services, report a problem or ask about your district.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white60, fontSize: 11)),
+                      style: TextStyle(color: Colors.white60, fontSize: 12)),
                   const SizedBox(height: 24),
                   Wrap(
                     spacing: 7,
@@ -2933,7 +2983,7 @@ class _KumariVoiceScreenState extends State<KumariVoiceScreen> {
                           const Text('TRY SAYING',
                               style: TextStyle(
                                   color: Color(0xFFC4B5FD),
-                                  fontSize: 8,
+                                  fontSize: 10,
                                   fontWeight: FontWeight.w900,
                                   letterSpacing: 1)),
                           const SizedBox(height: 7),
@@ -2948,7 +2998,7 @@ class _KumariVoiceScreenState extends State<KumariVoiceScreen> {
                   const Text(
                       'Voice recognition UI preview · microphone processing will require explicit permission.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white38, fontSize: 8)),
+                      style: TextStyle(color: Colors.white38, fontSize: 10)),
                 ]),
               ),
             ),
@@ -3159,7 +3209,7 @@ class _HubFeatureDetailScreen extends StatelessWidget {
                       const SizedBox(height: 5),
                       Text(feature.subtitle,
                           style: const TextStyle(
-                              color: Colors.white70, fontSize: 11)),
+                              color: Colors.white70, fontSize: 12)),
                     ]),
               ),
               const SizedBox(height: 18),
@@ -3175,7 +3225,7 @@ class _HubFeatureDetailScreen extends StatelessWidget {
                           style: const TextStyle(
                               fontSize: 12, fontWeight: FontWeight.w800)),
                       subtitle:
-                          Text(item.$2, style: const TextStyle(fontSize: 9)),
+                          Text(item.$2, style: const TextStyle(fontSize: 11)),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -3195,7 +3245,7 @@ class _HubFeatureDetailScreen extends StatelessWidget {
                       child: Text(note,
                           style: const TextStyle(
                               color: Colors.black54,
-                              fontSize: 9,
+                              fontSize: 11,
                               height: 1.35))),
                 ]),
               ),
@@ -3228,7 +3278,7 @@ class _CitizenPollsScreenState extends State<CitizenPollsScreen> {
               const Text('COMMUNITY PULSE',
                   style: TextStyle(
                       color: green,
-                      fontSize: 9,
+                      fontSize: 11,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 1.2)),
               const SizedBox(height: 8),
@@ -3236,7 +3286,7 @@ class _CitizenPollsScreenState extends State<CitizenPollsScreen> {
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
               const SizedBox(height: 5),
               const Text('342 community participants · closes in 2 days',
-                  style: TextStyle(fontSize: 10, color: Colors.black54)),
+                  style: TextStyle(fontSize: 11.5, color: Colors.black54)),
               const SizedBox(height: 18),
               ...List.generate(options.length, (i) {
                 final selected = vote == i;
@@ -3264,13 +3314,13 @@ class _CitizenPollsScreenState extends State<CitizenPollsScreen> {
                         Expanded(
                             child: Text(options[i].$1,
                                 style: const TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w700))),
                         if (vote != null)
                           Text('${options[i].$2}%',
                               style: const TextStyle(
                                   color: green,
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w900)),
                       ]),
                     ),
@@ -3290,7 +3340,7 @@ class _CitizenPollsScreenState extends State<CitizenPollsScreen> {
               const Text(
                   'Community polls are non-binding and are not government decisions or official elections. Results are shown transparently.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 9, color: Colors.black45)),
+                  style: TextStyle(fontSize: 11, color: Colors.black45)),
             ]),
           ),
         ),
@@ -3414,7 +3464,7 @@ class _DarkHomePostState extends State<DarkHomePost> {
                     ]),
                     Text('${widget.location} · 12m',
                         style: const TextStyle(
-                            color: Colors.white60, fontSize: 9)),
+                            color: Colors.white60, fontSize: 11)),
                   ])),
               const Icon(Icons.more_horiz, color: Colors.white),
             ]),
@@ -3447,12 +3497,12 @@ class _DarkHomePostState extends State<DarkHomePost> {
               Text('${widget.likes} likes',
                   style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
               Text.rich(TextSpan(
                   style: const TextStyle(
-                      color: Colors.white, fontSize: 11, height: 1.35),
+                      color: Colors.white, fontSize: 12, height: 1.35),
                   children: [
                     TextSpan(
                         text: '${widget.handle} ',
@@ -3461,7 +3511,7 @@ class _DarkHomePostState extends State<DarkHomePost> {
                   ])),
               const SizedBox(height: 4),
               Text('View all ${widget.comments} comments',
-                  style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                  style: const TextStyle(color: Colors.white54, fontSize: 11.5)),
             ]),
           ),
         ]),
@@ -3558,7 +3608,7 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
                           backgroundColor: green,
                           child: Text('MS',
                               style: TextStyle(
-                                  color: Colors.white, fontSize: 10))),
+                                  color: Colors.white, fontSize: 11.5))),
                       const SizedBox(width: 10),
                       Expanded(
                           child: TextField(
@@ -3616,7 +3666,7 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
                                     Text('@${thread.username} · now',
                                         style: const TextStyle(
                                             color: Colors.white54,
-                                            fontSize: 9)),
+                                            fontSize: 11)),
                                   ]),
                                   const SizedBox(height: 7),
                                   Text(thread.body,
@@ -3631,21 +3681,21 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
                                     Text('  ${thread.replyCount}',
                                         style: const TextStyle(
                                             color: Colors.white54,
-                                            fontSize: 9)),
+                                            fontSize: 11)),
                                     const SizedBox(width: 28),
                                     const Icon(Icons.repeat,
                                         color: Colors.white54, size: 17),
                                     Text('  ${thread.repostCount}',
                                         style: const TextStyle(
                                             color: Colors.white54,
-                                            fontSize: 9)),
+                                            fontSize: 11)),
                                     const SizedBox(width: 28),
                                     const Icon(Icons.favorite_border,
                                         color: Colors.white54, size: 17),
                                     Text('  ${thread.likeCount}',
                                         style: const TextStyle(
                                             color: Colors.white54,
-                                            fontSize: 9)),
+                                            fontSize: 11)),
                                     const Spacer(),
                                     const Icon(Icons.share_outlined,
                                         color: Colors.white54, size: 17),
@@ -3735,7 +3785,7 @@ class _FmScreenState extends State<FmScreen> {
                     fontSize: 23,
                     fontWeight: FontWeight.w900)),
             Text('${current.frequency} FM · LIVE',
-                style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
             const SizedBox(height: 16),
             SizedBox(
               width: 58,
@@ -3753,7 +3803,7 @@ class _FmScreenState extends State<FmScreen> {
             ),
             const SizedBox(height: 9),
             Text(playing ? 'Playing now' : 'Tap to listen',
-                style: const TextStyle(color: Colors.white, fontSize: 10)),
+                style: const TextStyle(color: Colors.white, fontSize: 11.5)),
           ]),
         ),
         const SizedBox(height: 20),
@@ -3788,7 +3838,7 @@ class _FmScreenState extends State<FmScreen> {
                         color: Colors.white, fontWeight: FontWeight.w700)),
                 subtitle: Text(item.description,
                     style:
-                        const TextStyle(color: Colors.white54, fontSize: 10)),
+                        const TextStyle(color: Colors.white54, fontSize: 11.5)),
                 trailing: Text(item.frequency,
                     style: const TextStyle(color: Colors.white70)),
               ),
@@ -3936,15 +3986,15 @@ class RentalsScreen extends StatelessWidget {
                                         fontWeight: FontWeight.w800)),
                                 Text(item.$2,
                                     style: const TextStyle(
-                                        fontSize: 10, color: Colors.black54)),
+                                        fontSize: 11.5, color: Colors.black54)),
                                 const SizedBox(height: 5),
                                 Text(item.$3,
                                     style: const TextStyle(
                                         color: green,
-                                        fontSize: 11,
+                                        fontSize: 12,
                                         fontWeight: FontWeight.w800)),
                                 Text(item.$4,
-                                    style: const TextStyle(fontSize: 9)),
+                                    style: const TextStyle(fontSize: 11)),
                               ])),
                           const Icon(Icons.chevron_right),
                         ]),
@@ -4015,13 +4065,13 @@ class _EventCard extends StatelessWidget {
                     Text(month,
                         style: const TextStyle(
                             color: green,
-                            fontSize: 8,
+                            fontSize: 10,
                             fontWeight: FontWeight.w800)),
                   ])),
           title: Text(title,
               style:
                   const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-          subtitle: Text(details, style: const TextStyle(fontSize: 9)),
+          subtitle: Text(details, style: const TextStyle(fontSize: 11)),
           trailing: Icon(icon, color: green),
         ),
       );
@@ -4088,7 +4138,7 @@ class _NewsCard extends StatelessWidget {
                   Text(category.toUpperCase(),
                       style: const TextStyle(
                           color: green,
-                          fontSize: 8,
+                          fontSize: 10,
                           fontWeight: FontWeight.w900)),
                   const SizedBox(height: 3),
                   Text(title,
@@ -4097,7 +4147,7 @@ class _NewsCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(summary,
                       style: const TextStyle(
-                          fontSize: 9, color: Colors.black54, height: 1.3)),
+                          fontSize: 11, color: Colors.black54, height: 1.3)),
                 ])),
           ]),
         ),
@@ -4132,7 +4182,7 @@ class OfficialCard extends StatelessWidget {
                       Icon(Icons.verified, color: Colors.blue, size: 15)
                     ]),
                     Text('Kanyakumari District · 42m',
-                        style: TextStyle(fontSize: 10, color: Colors.black54)),
+                        style: TextStyle(fontSize: 11.5, color: Colors.black54)),
                   ])),
               IconButton(onPressed: () {}, icon: const Icon(Icons.more_horiz)),
             ]),
@@ -4165,11 +4215,11 @@ class OfficialCard extends StatelessWidget {
                   ])),
               SizedBox(height: 5),
               Text('View all 31 comments',
-                  style: TextStyle(fontSize: 11, color: Colors.black54)),
+                  style: TextStyle(fontSize: 12, color: Colors.black54)),
               SizedBox(height: 4),
               Text('Official source · District Disaster Management',
                   style: TextStyle(
-                      fontSize: 9,
+                      fontSize: 11,
                       color: Color(0xFF1677A6),
                       fontWeight: FontWeight.w600)),
             ]),
@@ -4229,7 +4279,7 @@ class PostCard extends StatelessWidget {
                     ]),
                     Text('$location · 2h',
                         style: const TextStyle(
-                            fontSize: 10, color: Colors.black54)),
+                            fontSize: 11.5, color: Colors.black54)),
                   ])),
               const Icon(Icons.more_horiz),
             ]),
@@ -4252,7 +4302,7 @@ class PostCard extends StatelessWidget {
               const SizedBox(height: 3),
               Text.rich(TextSpan(
                   style: const TextStyle(
-                      fontSize: 11, height: 1.3, color: Colors.black),
+                      fontSize: 12, height: 1.3, color: Colors.black),
                   children: [
                     TextSpan(
                         text: '$handle ',
@@ -4261,7 +4311,7 @@ class PostCard extends StatelessWidget {
                   ])),
               const SizedBox(height: 3),
               Text('View all $comments comments',
-                  style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                  style: const TextStyle(fontSize: 12, color: Colors.black54)),
             ]),
           ),
         ],
@@ -4325,7 +4375,7 @@ class PostMedia extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(20)),
                             child: const Text('OFFICIAL UPDATE',
                                 style: TextStyle(
-                                    fontSize: 9,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                     color: Color(0xFF1677A6)))),
                       Text(title,
@@ -4339,7 +4389,7 @@ class PostMedia extends StatelessWidget {
                       Text(subtitle,
                           style: const TextStyle(
                               color: Colors.white70,
-                              fontSize: 10,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.6))
                     ]))
@@ -4472,7 +4522,7 @@ class ExploreChip extends StatelessWidget {
           border: Border.all(color: const Color(0xFFDDDDDD)),
           borderRadius: BorderRadius.circular(9)),
       child: Text(label,
-          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)));
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)));
 }
 
 class ExploreMediaTile extends StatelessWidget {
@@ -4509,7 +4559,7 @@ class ExploreMediaTile extends StatelessWidget {
             child: Text(title,
                 style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 10,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w900,
                     shadows: [Shadow(blurRadius: 5, color: Colors.black38)]))),
         const Positioned(
@@ -4914,7 +4964,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
               children: [
                 Text('Kumari Help Network'),
                 Text('Verified local professionals',
-                    style: TextStyle(fontSize: 9, fontWeight: FontWeight.w500)),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500)),
               ]),
           actions: [
             TextButton.icon(
@@ -4923,7 +4973,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                     MaterialPageRoute(
                         builder: (_) => const MyBookingsScreen())),
                 icon: const Icon(Iconsax.calendar_tick, size: 17),
-                label: const Text('Bookings', style: TextStyle(fontSize: 9))),
+                label: const Text('Bookings', style: TextStyle(fontSize: 11))),
           ],
         ),
         body: Center(
@@ -4975,7 +5025,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                   const SizedBox(width: 7),
                   Text('${visible.length} results',
                       style:
-                          const TextStyle(fontSize: 9, color: Colors.black45)),
+                          const TextStyle(fontSize: 11, color: Colors.black45)),
                 ]),
                 const SizedBox(height: 8),
                 ...visible.map((provider) => _ProviderCard(
@@ -5046,20 +5096,20 @@ class _ProviderCard extends StatelessWidget {
                     ]),
                     Text('${provider.category} · ${provider.locality}',
                         style: const TextStyle(
-                            fontSize: 9, color: Colors.black54)),
+                            fontSize: 11, color: Colors.black54)),
                     const SizedBox(height: 6),
                     Wrap(spacing: 8, runSpacing: 3, children: [
                       Text('★ ${provider.rating}',
                           style: const TextStyle(
                               color: Color(0xFFD97706),
-                              fontSize: 9,
+                              fontSize: 11,
                               fontWeight: FontWeight.w800)),
                       Text('${provider.jobsCompleted} jobs',
-                          style: const TextStyle(fontSize: 9)),
+                          style: const TextStyle(fontSize: 11)),
                       Text(provider.availability,
                           style: const TextStyle(
                               color: Color(0xFF059669),
-                              fontSize: 9,
+                              fontSize: 11,
                               fontWeight: FontWeight.w700)),
                     ]),
                   ])),
@@ -5071,7 +5121,7 @@ class _ProviderCard extends StatelessWidget {
                         : '₹${provider.startingPrice}+',
                     style: const TextStyle(
                         color: green,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w900)),
                 const SizedBox(height: 8),
                 const Icon(Icons.chevron_right, color: Colors.black38),
@@ -5143,19 +5193,19 @@ class _ProviderBookingSheetState extends State<_ProviderBookingSheet> {
                     Text(
                         '${widget.provider.category} · ${widget.provider.availability}',
                         style: const TextStyle(
-                            fontSize: 10, color: Colors.black54)),
+                            fontSize: 11.5, color: Colors.black54)),
                   ])),
             ]),
             const SizedBox(height: 14),
             Text(widget.provider.description,
-                style: const TextStyle(fontSize: 11, height: 1.4)),
+                style: const TextStyle(fontSize: 12, height: 1.4)),
             const SizedBox(height: 7),
             Text('Service area: ${widget.provider.serviceArea}',
-                style: const TextStyle(fontSize: 9, color: Colors.black54)),
+                style: const TextStyle(fontSize: 11, color: Colors.black54)),
             if (widget.provider.averageResponseMinutes != null)
               Text(
                   'Typical response: about ${widget.provider.averageResponseMinutes} minutes',
-                  style: const TextStyle(fontSize: 9, color: Colors.black54)),
+                  style: const TextStyle(fontSize: 11, color: Colors.black54)),
             const SizedBox(height: 16),
             TextField(
               controller: description,
@@ -5174,7 +5224,7 @@ class _ProviderBookingSheetState extends State<_ProviderBookingSheet> {
             const SizedBox(height: 14),
             const Text(
                 'Your contact details are shared only after you submit this request. Price is confirmed by the provider before work begins.',
-                style: TextStyle(fontSize: 9, color: Colors.black45)),
+                style: TextStyle(fontSize: 11, color: Colors.black45)),
             const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
@@ -5314,7 +5364,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                                 .toUpperCase(),
                                             style: TextStyle(
                                                 color: color,
-                                                fontSize: 7,
+                                                fontSize: 9.5,
                                                 fontWeight: FontWeight.w900)),
                                       ),
                                     ]),
@@ -5322,12 +5372,12 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                     Text(
                                         '${booking.serviceType} · ${booking.locality}',
                                         style: const TextStyle(
-                                            fontSize: 9,
+                                            fontSize: 11,
                                             color: Colors.black54)),
                                     const SizedBox(height: 8),
                                     Text(booking.description,
                                         style: const TextStyle(
-                                            fontSize: 10, height: 1.35)),
+                                            fontSize: 11.5, height: 1.35)),
                                     if (booking.quotedPrice != null) ...[
                                       const SizedBox(height: 7),
                                       Text('Quote: ₹${booking.quotedPrice}',
@@ -5420,7 +5470,7 @@ class _WorkScreenState extends State<WorkScreen> {
               Text('Work in Nagercoil',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               Text('Local jobs, services and flexible work',
-                  style: TextStyle(fontSize: 10, color: Colors.black54)),
+                  style: TextStyle(fontSize: 11.5, color: Colors.black54)),
             ]),
         actions: [
           IconButton(onPressed: () {}, icon: const Icon(Icons.bookmark_border))
@@ -5474,12 +5524,12 @@ class _WorkScreenState extends State<WorkScreen> {
                       style: TextStyle(
                           color: Colors.white, fontWeight: FontWeight.w800)),
                   Text('New listings are verified before publishing',
-                      style: TextStyle(color: Colors.white70, fontSize: 9)),
+                      style: TextStyle(color: Colors.white70, fontSize: 11)),
                 ])),
             Text('18 new',
                 style: TextStyle(
                     color: Colors.white,
-                    fontSize: 10,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w800)),
           ]),
         ),
@@ -5533,7 +5583,7 @@ class _WorkCard extends StatelessWidget {
                         fontSize: 17, fontWeight: FontWeight.w800)),
                 Text('${item.company} · ${item.locality}',
                     style:
-                        const TextStyle(color: Colors.black54, fontSize: 11)),
+                        const TextStyle(color: Colors.black54, fontSize: 12)),
                 const SizedBox(height: 10),
                 Text(item.pay,
                     style: const TextStyle(
@@ -5542,7 +5592,7 @@ class _WorkCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(item.description,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 11)),
+                      style: const TextStyle(fontSize: 12)),
                 ],
                 const SizedBox(height: 16),
                 FilledButton(
@@ -5571,17 +5621,17 @@ class _WorkCard extends StatelessWidget {
                             fontSize: 12, fontWeight: FontWeight.w800)),
                     Text('${item.company} · ${item.locality}',
                         style: const TextStyle(
-                            fontSize: 9, color: Colors.black54)),
+                            fontSize: 11, color: Colors.black54)),
                     const SizedBox(height: 5),
                     Text(item.pay,
                         style: const TextStyle(
-                            fontSize: 10,
+                            fontSize: 11.5,
                             color: green,
                             fontWeight: FontWeight.w700)),
                   ])),
               Chip(
                   label: Text(item.type),
-                  labelStyle: const TextStyle(fontSize: 8),
+                  labelStyle: const TextStyle(fontSize: 10),
                   visualDensity: VisualDensity.compact),
             ]),
           ),
@@ -5736,7 +5786,7 @@ class _MapScreenState extends State<MapScreen> {
                           const Spacer(),
                           Text('${visible.length} results',
                               style: const TextStyle(
-                                  color: Colors.black45, fontSize: 10)),
+                                  color: Colors.black45, fontSize: 11.5)),
                         ]),
                       ),
                       Expanded(
@@ -5780,7 +5830,7 @@ class _MapScreenState extends State<MapScreen> {
               Text('Explore Kumari',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               Text('Places, shops & markets',
-                  style: TextStyle(fontSize: 10, color: Colors.black54)),
+                  style: TextStyle(fontSize: 11.5, color: Colors.black54)),
             ],
           ),
           actions: [
@@ -5876,7 +5926,7 @@ class _MapScreenState extends State<MapScreen> {
                         SizedBox(width: 4),
                         Text('INDIAN OCEAN',
                             style: TextStyle(
-                                fontSize: 8,
+                                fontSize: 10,
                                 color: Color(0xFF32879A),
                                 fontWeight: FontWeight.w800)),
                       ]),
@@ -5913,7 +5963,7 @@ class _MapScreenState extends State<MapScreen> {
                                 child: Text(place.name,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                        fontSize: 7,
+                                        fontSize: 9.5,
                                         fontWeight: FontWeight.w700)),
                               )
                             ]),
@@ -5931,7 +5981,7 @@ class _MapScreenState extends State<MapScreen> {
                 const Spacer(),
                 Text('${visible.length} results',
                     style:
-                        const TextStyle(fontSize: 10, color: Colors.black54)),
+                        const TextStyle(fontSize: 11.5, color: Colors.black54)),
               ]),
             ),
             const SizedBox(height: 6),
@@ -5941,7 +5991,7 @@ class _MapScreenState extends State<MapScreen> {
               const Padding(
                 padding: EdgeInsets.all(14),
                 child: Text('Showing the first 150. Search or pick a category to narrow down.',
-                    style: TextStyle(fontSize: 11, color: Colors.black54)),
+                    style: TextStyle(fontSize: 12, color: Colors.black54)),
               ),
             const SizedBox(height: 18),
           ],
@@ -6003,14 +6053,14 @@ class _MapGuideCard extends StatelessWidget {
                           child: Text(place.category.toUpperCase(),
                               style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 7,
+                                  fontSize: 9.5,
                                   fontWeight: FontWeight.w900))),
                       const Spacer(),
                       const Icon(Iconsax.star1, color: Colors.amber, size: 13),
                       Text(' ${place.rating}',
                           style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 9,
+                              fontSize: 11,
                               fontWeight: FontWeight.w800)),
                     ]),
                     const SizedBox(height: 5),
@@ -6027,7 +6077,7 @@ class _MapGuideCard extends StatelessWidget {
                       const SizedBox(width: 3),
                       Text('${place.area} · ${place.price}',
                           style: const TextStyle(
-                              color: Colors.white70, fontSize: 8)),
+                              color: Colors.white70, fontSize: 10)),
                     ]),
                   ]),
             ),
@@ -6155,7 +6205,7 @@ class _LiveMapCanvasState extends State<_LiveMapCanvas> {
               Text('LIVE KUMARI MAP',
                   style: TextStyle(
                       color: Colors.white,
-                      fontSize: 8,
+                      fontSize: 10,
                       fontWeight: FontWeight.w900,
                       letterSpacing: .8)),
             ]),
@@ -6213,7 +6263,7 @@ class _DesktopMapCanvas extends StatelessWidget {
                 child: Text('KANYAKUMARI DISTRICT',
                     style: TextStyle(
                         color: Colors.white38,
-                        fontSize: 9,
+                        fontSize: 11,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 1.5))),
             ...places.map((place) => Positioned(
@@ -6262,7 +6312,7 @@ class _DesktopMapCanvas extends StatelessWidget {
                   Text('Explore map',
                       style: TextStyle(
                           color: Colors.white,
-                          fontSize: 9,
+                          fontSize: 11,
                           fontWeight: FontWeight.w800)),
                 ]),
               ),
@@ -6330,17 +6380,17 @@ class _PlaceResultCard extends StatelessWidget {
                             fontSize: 12, fontWeight: FontWeight.w800)),
                     Text('${place.category} · ${place.area}',
                         style: const TextStyle(
-                            fontSize: 9, color: Colors.black54)),
+                            fontSize: 11, color: Colors.black54)),
                     const SizedBox(height: 5),
                     Row(children: [
                       const Icon(Icons.star, color: Colors.amber, size: 14),
                       Text(' ${place.rating} (${place.reviews})',
-                          style: const TextStyle(fontSize: 10)),
+                          style: const TextStyle(fontSize: 11.5)),
                       const SizedBox(width: 10),
                       Text(place.price,
                           style: const TextStyle(
                               color: green,
-                              fontSize: 10,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w800)),
                     ])
                   ]),
@@ -6392,7 +6442,7 @@ class PlaceDetailScreen extends StatelessWidget {
                                 fontWeight: FontWeight.w900)),
                         Text('${place.area} · ${place.category}',
                             style: const TextStyle(
-                                color: Colors.white70, fontSize: 11)),
+                                color: Colors.white70, fontSize: 12)),
                       ])),
             ]),
           ),
@@ -6482,10 +6532,10 @@ class _PlaceMetric extends StatelessWidget {
           Text(value,
               textAlign: TextAlign.center,
               style:
-                  const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                  const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
           Text(label,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 8, color: Colors.black54)),
+              style: const TextStyle(fontSize: 10, color: Colors.black54)),
         ]),
       );
 }
@@ -6673,13 +6723,13 @@ class _ReviewCard extends StatelessWidget {
             const SizedBox(width: 8),
             Text(name,
                 style:
-                    const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
             const Spacer(),
             const Icon(Icons.star, size: 13, color: Colors.amber),
-            Text(rating, style: const TextStyle(fontSize: 10)),
+            Text(rating, style: const TextStyle(fontSize: 11.5)),
           ]),
           const SizedBox(height: 7),
-          Text(review, style: const TextStyle(fontSize: 10, height: 1.4)),
+          Text(review, style: const TextStyle(fontSize: 11.5, height: 1.4)),
         ]),
       );
 }
@@ -6719,7 +6769,7 @@ class ServiceCard extends StatelessWidget {
           ),
           subtitle: Text(
             '$type · $place\n★ $rating · $price',
-            style: const TextStyle(fontSize: 10, height: 1.6),
+            style: const TextStyle(fontSize: 11.5, height: 1.6),
           ),
           trailing: const Icon(Icons.chevron_right),
         ),
@@ -6769,13 +6819,13 @@ class PlaceCard extends StatelessWidget {
                       Text(
                         category,
                         style:
-                            const TextStyle(fontSize: 9, color: Colors.black54),
+                            const TextStyle(fontSize: 11, color: Colors.black54),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         distance,
                         style: const TextStyle(
-                          fontSize: 9,
+                          fontSize: 11,
                           color: green,
                           fontWeight: FontWeight.w600,
                         ),
@@ -6949,7 +6999,7 @@ class _ReportScreenState extends State<ReportScreen> {
             Expanded(
               child: Text(
                 'This starts as a community-submitted report. We will clearly tell you if a government department officially acknowledges it.',
-                style: TextStyle(fontSize: 11, height: 1.4),
+                style: TextStyle(fontSize: 12, height: 1.4),
               ),
             ),
           ],
@@ -7153,7 +7203,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
                   backgroundColor: Colors.black54,
                   side: const BorderSide(color: Colors.white38),
                   labelStyle: TextStyle(
-                      fontSize: 10,
+                      fontSize: 11.5,
                       color: selected == i ? Colors.black : Colors.white),
                   onSelected: (_) => setState(() => selected = i),
                 ),
@@ -7251,7 +7301,7 @@ class _ReelItemState extends State<ReelItem> {
                     child: const Text('Follow',
                         style: TextStyle(
                             color: Colors.white,
-                            fontSize: 10,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w700))),
               ]),
               const SizedBox(height: 10),
@@ -7275,7 +7325,7 @@ class _ReelItemState extends State<ReelItem> {
                         child: Text(widget.location,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                                color: Colors.white, fontSize: 10))),
+                                color: Colors.white, fontSize: 11.5))),
                     const SizedBox(width: 3),
                     const Icon(Icons.open_in_new,
                         color: Colors.white70, size: 11),
@@ -7299,7 +7349,7 @@ class _ReelItemState extends State<ReelItem> {
                       Text(widget.shopLabel!,
                           style: const TextStyle(
                               color: Colors.black,
-                              fontSize: 10,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w800)),
                       const SizedBox(width: 4),
                       const Icon(Icons.arrow_outward,
@@ -7327,7 +7377,7 @@ class _ReelItemState extends State<ReelItem> {
                 Text(widget.likes,
                     style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 10,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w700)),
                 const SizedBox(height: 18),
                 const Icon(Icons.mode_comment_outlined,
@@ -7335,7 +7385,7 @@ class _ReelItemState extends State<ReelItem> {
                 const Text('324',
                     style: TextStyle(
                         color: Colors.white,
-                        fontSize: 10,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w700)),
                 const SizedBox(height: 18),
                 const Icon(Icons.send_outlined, color: Colors.white, size: 29),
@@ -7558,12 +7608,12 @@ class MessageTile extends StatelessWidget {
             message,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 10),
+            style: const TextStyle(fontSize: 11.5),
           ),
           trailing: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(time, style: const TextStyle(fontSize: 8)),
+              Text(time, style: const TextStyle(fontSize: 10)),
               if (unread)
                 Container(
                   margin: const EdgeInsets.only(top: 6),
@@ -7773,7 +7823,7 @@ class _ProfileButton extends StatelessWidget {
                 child: icon == null
                     ? Text(text,
                         style: const TextStyle(
-                            fontSize: 10, fontWeight: FontWeight.w700))
+                            fontSize: 11.5, fontWeight: FontWeight.w700))
                     : Icon(icon, size: 17)),
           ),
         ),
@@ -7802,7 +7852,7 @@ class ProfileHighlight extends StatelessWidget {
                   child: Icon(icon, color: green, size: 21)),
             ),
             const SizedBox(height: 4),
-            Text(label, style: const TextStyle(fontSize: 9))
+            Text(label, style: const TextStyle(fontSize: 11))
           ])));
 }
 
@@ -7853,7 +7903,7 @@ class _Count extends StatelessWidget {
         children: [
           Text(value, style: const TextStyle(fontWeight: FontWeight.w800)),
           Text(label,
-              style: const TextStyle(fontSize: 9, color: Colors.black54)),
+              style: const TextStyle(fontSize: 11, color: Colors.black54)),
         ],
       );
 }
@@ -7881,7 +7931,7 @@ class _Action extends StatelessWidget {
           title,
           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
         ),
-        subtitle: Text(subtitle, style: const TextStyle(fontSize: 10)),
+        subtitle: Text(subtitle, style: const TextStyle(fontSize: 11.5)),
         trailing: const Icon(Icons.chevron_right),
       );
 }

@@ -125,7 +125,7 @@ class HelplinesScreen extends StatelessWidget {
                                             fontWeight: FontWeight.w800)),
                                     Text(_helplines[i].detail,
                                         style: const TextStyle(
-                                            fontSize: 11,
+                                            fontSize: 12,
                                             color: Colors.black54)),
                                   ]),
                             ),
@@ -148,7 +148,7 @@ class HelplinesScreen extends StatelessWidget {
               padding: EdgeInsets.only(top: 6),
               child: Text(
                   'These are national helpline numbers. Calls are placed by your phone, not by this app.',
-                  style: TextStyle(fontSize: 11, color: Colors.black54)),
+                  style: TextStyle(fontSize: 12, color: Colors.black54)),
             ),
           ],
         ),

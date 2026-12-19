@@ -277,7 +277,7 @@ class _DayPlannerScreenState extends State<DayPlannerScreen> {
                             children: [
                               Text(steps[i].slot.label.toUpperCase(),
                                   style: const TextStyle(
-                                      fontSize: 10,
+                                      fontSize: 11.5,
                                       letterSpacing: .8,
                                       fontWeight: FontWeight.w800,
                                       color: genZViolet)),
@@ -290,7 +290,7 @@ class _DayPlannerScreenState extends State<DayPlannerScreen> {
                                 Text(
                                     '${steps[i].stop!.category} · ${steps[i].stop!.area} · ${steps[i].legKm.toStringAsFixed(1)} km from previous stop',
                                     style: const TextStyle(
-                                        fontSize: 11, color: Colors.black54)),
+                                        fontSize: 12, color: Colors.black54)),
                               ] else
                                 const Text('Nothing nearby in the directory yet',
                                     style: TextStyle(
@@ -306,7 +306,7 @@ class _DayPlannerScreenState extends State<DayPlannerScreen> {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
                 '${fromServer ? 'Built from the live district directory' : 'Built from saved places'} (${stops.length} places). Distances are straight-line; check opening hours before you go.',
-                style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                style: const TextStyle(fontSize: 12, color: Colors.black54)),
           ),
         ],
       ),
