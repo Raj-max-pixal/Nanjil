@@ -1113,7 +1113,7 @@ class _GenZTopBar extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
           child: Row(children: [
-            if (compact) ...[
+            if (compact && MediaQuery.sizeOf(context).width < 900) ...[
               const _KumariLogo(size: 42),
               const SizedBox(width: 10),
             ],
