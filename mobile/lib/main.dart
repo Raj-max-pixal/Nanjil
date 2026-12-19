@@ -26,6 +26,8 @@ const ink = Color(0xFF17121F);
 const auroraBlue = Color(0xFF4F8CFF);
 const auroraPink = Color(0xFFFF6FB1);
 const auroraMint = Color(0xFF62E6C6);
+const lime = Color(0xFFC8FF4D);
+const walkUrl = 'https://namma-kumari-web-2kf8.onrender.com/walk/index.html?lat=8.1777&lng=77.4344';
 
 class NammaKumariApp extends StatelessWidget {
   const NammaKumariApp({super.key});
@@ -994,66 +996,92 @@ class _GenZTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
         bottom: false,
-        child: Container(
-          height: 58,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
           child: Row(children: [
             if (compact) ...[
-              const _KumariLogo(size: 36),
-              const SizedBox(width: 9),
+              const _KumariLogo(size: 42),
+              const SizedBox(width: 10),
             ],
             Expanded(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 460),
-                child: TextField(
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Iconsax.search_normal, size: 18),
-                    hintText: compact
-                        ? 'Search Kumari…'
-                        : 'Search people, places, services, jobs…',
-                    hintStyle: const TextStyle(fontSize: 10),
-                    fillColor: const Color(0xBFFFFFFF),
-                    contentPadding: EdgeInsets.zero,
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: Color(0xFFE7E0F2))),
-                    enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: Color(0xFFE7E0F2))),
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Container(
+                  height: 46,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(23),
+                    border: Border.all(color: const Color(0xFFE9E3F5)),
+                    boxShadow: const [
+                      BoxShadow(
+                          color: Color(0x143A1D7A),
+                          blurRadius: 16,
+                          offset: Offset(0, 6))
+                    ],
                   ),
+                  child: Row(children: [
+                    const Icon(Iconsax.search_normal, size: 18, color: ink),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        style: const TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.w600),
+                        decoration: InputDecoration(
+                          isCollapsed: true,
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          hintText: compact
+                              ? 'Search Kumari'
+                              : 'Search people, places, services, jobs',
+                          hintStyle: const TextStyle(
+                              fontSize: 14,
+                              color: Color(0xFF8C8498),
+                              fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                    ),
+                  ]),
                 ),
               ),
             ),
-            const Spacer(),
+            const SizedBox(width: 8),
             if (!compact)
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                 decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE7E0F2))),
+                    borderRadius: BorderRadius.circular(23),
+                    border: Border.all(color: const Color(0xFFE9E3F5))),
                 child: const Row(children: [
                   Icon(Iconsax.location, color: green, size: 16),
-                  SizedBox(width: 5),
-                  Text('Kanyakumari District',
+                  SizedBox(width: 6),
+                  Text('Kanyakumari',
                       style:
-                          TextStyle(fontSize: 9, fontWeight: FontWeight.w800)),
-                  Icon(Icons.keyboard_arrow_down, size: 16),
+                          TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                  Icon(Icons.keyboard_arrow_down, size: 17),
                 ]),
               ),
             IconButton(
                 onPressed: () {},
                 icon: const Badge(
-                    smallSize: 7, child: Icon(Iconsax.notification, size: 21))),
-            const CircleAvatar(
-                radius: 16,
-                backgroundColor: Color(0xFFEDE9FE),
-                child: Text('MS',
-                    style: TextStyle(
-                        color: green,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w900))),
+                    smallSize: 8, child: Icon(Iconsax.notification, size: 23))),
+            Container(
+              width: 38,
+              height: 38,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(colors: [green, pulse])),
+              child: const Text('MS',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900)),
+            ),
           ]),
         ),
       );
@@ -1140,34 +1168,89 @@ class _AnimatedDistrictHeroState extends State<_AnimatedDistrictHero>
               Colors.transparent
             ]))),
             Padding(
-              padding: EdgeInsets.all(widget.compact ? 17 : 24),
+              padding: EdgeInsets.all(widget.compact ? 18 : 26),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text('Namma Kumari ✦',
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                          color: lime,
+                          borderRadius: BorderRadius.circular(20)),
+                      child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.circle, size: 8, color: ink),
+                        SizedBox(width: 6),
+                        Text('LIVE IN KUMARI',
+                            style: TextStyle(
+                                color: ink,
+                                fontSize: 11,
+                                letterSpacing: .8,
+                                fontWeight: FontWeight.w900)),
+                      ]),
+                    ),
+                    const SizedBox(height: 10),
+                    Text('Your city,\nall in one place.',
                         style: TextStyle(
                             color: Colors.white,
-                            fontSize: widget.compact ? 25 : 34,
-                            letterSpacing: -1.2,
+                            height: 1.02,
+                            fontSize: widget.compact ? 27 : 38,
+                            letterSpacing: -1.4,
                             fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 2),
-                    const Text(
-                        'One district. One platform. Everyone connected.',
-                        style: TextStyle(color: Colors.white, fontSize: 10)),
-                    const SizedBox(height: 13),
-                    Wrap(spacing: 6, runSpacing: 5, children: const [
-                      _HeroPill('People', Icons.people_outline),
-                      _HeroPill('Services', Icons.handyman_outlined),
-                      _HeroPill('Tourism', Icons.explore_outlined),
-                      _HeroPill('Jobs', Icons.work_outline),
-                      _HeroPill('Events', Icons.event_outlined),
+                    const SizedBox(height: 14),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      _HeroButton('Walk the city', Icons.directions_walk_rounded,
+                          filled: true,
+                          onTap: () => launchUrl(Uri.parse(walkUrl))),
+                      _HeroButton('Plan my day', Icons.auto_awesome_rounded,
+                          onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => DayPlannerScreen(fallback: [
+                                    for (final p in kumariPlaces)
+                                      PlannerStop(
+                                          name: p.name,
+                                          area: p.area,
+                                          category: p.category,
+                                          lat: p.mapPoint.latitude,
+                                          lng: p.mapPoint.longitude),
+                                  ])))),
                     ]),
                   ]),
             ),
           ]),
         ),
       ),
+      );
+}
+
+class _HeroButton extends StatelessWidget {
+  final String text;
+  final IconData icon;
+  final bool filled;
+  final VoidCallback onTap;
+  const _HeroButton(this.text, this.icon,
+      {this.filled = false, required this.onTap});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+              color: filled ? Colors.white : Colors.white.withValues(alpha: .16),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: Colors.white38)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 17, color: filled ? ink : Colors.white),
+            const SizedBox(width: 7),
+            Text(text,
+                style: TextStyle(
+                    color: filled ? ink : Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800)),
+          ]),
+        ),
       );
 }
 
@@ -1248,15 +1331,18 @@ class _HubRibbon extends StatelessWidget {
         Row(children: [
           const Expanded(
               child: Text('Kumari Hub',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+                  style: TextStyle(
+                      fontSize: 20,
+                      letterSpacing: -.5,
+                      fontWeight: FontWeight.w900))),
           TextButton(
               onPressed: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const KumariHubScreen())),
               child: const Text('View all →',
-                  style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900))),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900))),
         ]),
         SizedBox(
-          height: 72,
+          height: 98,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: items.length,
@@ -1268,21 +1354,22 @@ class _HubRibbon extends StatelessWidget {
                 onTap: () => Navigator.push(context,
                     MaterialPageRoute(builder: (_) => const KumariHubScreen())),
                 child: Container(
-                  width: 74,
-                  padding: const EdgeInsets.all(8),
+                  width: 92,
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                      color: item.$3.withValues(alpha: .09),
-                      borderRadius: BorderRadius.circular(15)),
+                      color: item.$3.withValues(alpha: .10),
+                      border: Border.all(color: item.$3.withValues(alpha: .22)),
+                      borderRadius: BorderRadius.circular(20)),
                   child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(item.$2, color: item.$3, size: 23),
-                        const SizedBox(height: 5),
+                        Icon(item.$2, color: item.$3, size: 30),
+                        const SizedBox(height: 8),
                         Text(item.$1,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                                fontSize: 8, fontWeight: FontWeight.w800)),
+                                fontSize: 12, fontWeight: FontWeight.w800)),
                       ]),
                 ),
               );
@@ -1302,8 +1389,8 @@ class _GlassPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuroraGlassSurface(
         padding: padding,
-        radius: 20,
-        tint: const Color(0xA8FFFFFF),
+        radius: 26,
+        tint: const Color(0xDDFFFFFF),
         child: child,
       );
 }
@@ -3114,7 +3201,7 @@ class Story extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: 72,
+        width: 78,
         child: Column(
           children: [
             Stack(clipBehavior: Clip.none, children: [
@@ -3152,7 +3239,9 @@ class Story extends StatelessWidget {
               name,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  fontSize: 10, color: dark ? Colors.white : Colors.black),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: dark ? Colors.white : ink),
             ),
           ],
         ),
