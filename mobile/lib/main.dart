@@ -1125,7 +1125,7 @@ class _AnimatedDistrictHeroState extends State<_AnimatedDistrictHero>
         child: AnimatedBuilder(
         animation: controller,
         builder: (_, __) => Container(
-          height: widget.compact ? 160 : 190,
+          height: widget.compact ? 236 : 250,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
