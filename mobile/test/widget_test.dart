@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_kumari/local_economy.dart';
 import 'package:namma_kumari/city_guide.dart';
+import 'package:namma_kumari/city_prefs.dart';
 import 'package:namma_kumari/community_photos.dart';
 import 'package:namma_kumari/compose.dart';
+import 'package:namma_kumari/dams.dart';
 import 'package:namma_kumari/day_planner.dart';
 import 'package:namma_kumari/documents.dart';
 import 'package:namma_kumari/gov_services.dart';
@@ -267,6 +269,68 @@ void main() {
     await tester.tap(find.text('Create my account'));
     await tester.pump();
     expect(find.text('Password: use at least 10 characters.'), findsOneWidget);
+  });
+
+  testWidgets('lists every dam and opens its details', (tester) async {
+    Map<String, dynamic> read(String d, double level, double pct) => {
+          'date': d,
+          'level_ft': level,
+          'storage_mcft': 2029.0,
+          'percent': pct
+        };
+    final report = DamReport.fromJson({
+      'today': '2026-12-23',
+      'updating': false,
+      'dams': [
+        {
+          'id': 'pechiparai',
+          'full_ft': 48.0,
+          'capacity_mcft': 4350.0,
+          'latest': read('2026-12-22', 29.9, 46.6),
+          'previous': read('2026-12-21', 30.06, 47.0),
+          'last_year': read('2025-12-22', 41.78, 79.2),
+          'inflow_cusecs': 388.0,
+          'outflow_cusecs': 1519.0,
+          'flow_date': '2026-12-21',
+          'history': [
+            for (var i = 10; i < 23; i++) read('2026-12-$i', 31 - i / 20, 47)
+          ],
+        },
+        for (final id in ['perunchani', 'chittar-1', 'chittar-2', 'mambazhathuraiyaru', 'poigai'])
+          {
+            'id': id,
+            'full_ft': 77.0,
+            'capacity_mcft': 2890.0,
+            'latest': id == 'poigai' ? null : read('2026-12-22', 44.02, 22.1),
+            'history': <dynamic>[],
+          },
+      ],
+    });
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    addTearDown(() => tamilOn.value = false);
+    for (final tamil in [false, true]) {
+      tamilOn.value = tamil;
+      for (final width in [340.0, 1100.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 3200));
+        await tester.pumpWidget(MaterialApp(
+            key: ValueKey('$tamil$width'), home: DamsScreen(report: report)));
+        await tester.pumpAndSettle();
+        for (final f in damFacts) {
+          expect(find.text(tamil ? f.ta : f.name), findsOneWidget);
+        }
+      }
+    }
+    tamilOn.value = false;
+    await tester.binding.setSurfaceSize(const Size(340, 3600));
+    await tester.pumpAndSettle();
+    expect(find.text('Down 0.16 ft since 21 Dec'), findsOneWidget);
+    expect(find.text("Today's report is not out yet."), findsOneWidget);
+    expect(find.text("Not in the state's daily report."), findsOneWidget);
+    await tester.tap(find.text('Pechiparai Dam'));
+    await tester.pumpAndSettle();
+    expect(find.text('1,519 cu ft a second (21 Dec)'), findsOneWidget);
+    expect(find.text('41.78 ft (79.2%)'), findsOneWidget);
+    expect(find.text('Show all 13 days'), findsOneWidget);
   });
 
   testWidgets('documents ask guests to sign in', (tester) async {

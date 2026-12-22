@@ -15,6 +15,7 @@ from .schemas import Announcement, AnnouncementCreate, AuditEntry, ContentReport
 from .trust import TrustRepository, add_audit
 from .import_osm import import_places
 from .oauth import router as oauth_router
+from .dams import router as dams_router
 from .vault import router as vault_router
 from .city import CityPerson, CityPersonSubmit, CityRepository
 from .places_catalog import CATEGORIES
@@ -49,6 +50,7 @@ app.add_middleware(
 
 app.include_router(oauth_router)
 app.include_router(vault_router)
+app.include_router(dams_router)
 
 
 def _error(code: int, key: str, message: str) -> HTTPException:

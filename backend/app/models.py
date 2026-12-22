@@ -1,7 +1,8 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from sqlalchemy import (
     Boolean,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -579,3 +580,16 @@ class VaultDocumentRecord(Base):
     data: Mapped[bytes] = deferred(mapped_column(LargeBinary))
     size_bytes: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class DamLevelRecord(Base):
+    """One dam's reading for one day, from the state's published reports."""
+
+    __tablename__ = "dam_levels"
+
+    dam: Mapped[str] = mapped_column(String(40), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True, index=True)
+    level_ft: Mapped[float] = mapped_column(Float)
+    storage_mcft: Mapped[float] = mapped_column(Float)
+    inflow_cusecs: Mapped[float | None] = mapped_column(Float)
+    outflow_cusecs: Mapped[float | None] = mapped_column(Float)

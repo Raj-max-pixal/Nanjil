@@ -16,6 +16,7 @@ import 'city_guide.dart';
 import 'city_prefs.dart';
 import 'community_photos.dart';
 import 'compose.dart';
+import 'dams.dart';
 import 'day_planner.dart';
 import 'documents.dart';
 import 'empty_state.dart';
@@ -984,6 +985,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 12),
                               const GovSection(),
                               const SizedBox(height: 12),
+                              const DamsSection(),
+                              const SizedBox(height: 12),
                               const TransitSection(),
                               const SizedBox(height: 12),
                               const LocalEconomySection(),
@@ -1000,6 +1003,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ('Local news', Icons.newspaper_rounded, const Color(0xFF059669), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalNewsScreen()))),
                                 ('Business', Icons.storefront_rounded, const Color(0xFFDB2777), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalEconomyScreen()))),
                                 ('Transit matrix', Icons.grid_on_rounded, const Color(0xFF0EA5E9), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransitMatrixScreen()))),
+                                ('Dam levels', Icons.water_rounded, const Color(0xFF0369A1), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DamsScreen()))),
                                 ('Restaurants', Icons.restaurant_rounded, const Color(0xFFB45309), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('food')))),
                                 ('Festivals', Icons.celebration_rounded, const Color(0xFF9333EA), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FestivalsScreen()))),
                                 ('Taste of Kumari', Icons.eco_rounded, const Color(0xFF15803D), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TasteScreen()))),
@@ -2249,6 +2253,8 @@ class KumariHubScreen extends StatelessWidget {
         Icons.storefront_rounded, Color(0xFFDB2777), false),
     _HubFeature('Transit matrix', 'Distance, time and bus numbers',
         Icons.grid_on_rounded, Color(0xFF0EA5E9), false),
+    _HubFeature('Dam water levels', 'Every dam in the district, every day',
+        Icons.water_rounded, Color(0xFF0369A1), false),
     _HubFeature('Government services', 'Certificates, tax, land and complaints',
         Icons.account_balance_rounded, Color(0xFF14235E), false),
     _HubFeature('Emergency helplines', 'One-tap police, fire, ambulance',
@@ -2274,6 +2280,7 @@ class KumariHubScreen extends StatelessWidget {
       'Government services' => const GovServicesScreen(),
       'Local economy' => const LocalEconomyScreen(),
       'Transit matrix' => const TransitMatrixScreen(),
+      'Dam water levels' => const DamsScreen(),
       'Put me on the map' => const JoinCityScreen(),
       'Plan my day' => DayPlannerScreen(fallback: [
           for (final p in kumariPlaces)
@@ -2645,6 +2652,9 @@ final _appPages = <SearchItem>[
   SearchItem('Transit matrix', 'Distance, time and bus numbers', Icons.grid_on_rounded,
       (c) => _go(c, const TransitMatrixScreen()),
       words: 'distance route bus number தூரம் பேருந்து எண் ദൂരം ബസ്', weight: 12),
+  SearchItem('Dam water levels', 'Pechiparai, Perunchani, Chittar, Poigai and more', Icons.water_rounded,
+      (c) => _go(c, const DamsScreen()),
+      words: 'dam dams reservoir level pechiparai perunchani chittar poigai mambazhathuraiyaru mukkadal அணை அணைகள் நீர்மட்டம் பேச்சிப்பாறை பெருஞ்சாணி சிற்றாறு பொய்கை மாம்பழத்துறையாறு முக்கடல் ഡാം അണക്കെട്ട് ജലനിരപ്പ്', weight: 14),
   SearchItem('Tourist places', 'Popular and hidden spots', Icons.explore_rounded,
       (c) => _go(c, const TourismScreen()),
       words: 'tourism beach temple waterfall sunrise visit சுற்றுலா கடற்கரை கோயில் அருவி ടൂറിസം ബീച്ച് ക്ഷേത്രം', weight: 13),
@@ -2720,6 +2730,7 @@ class _HubFeatureDetailScreen extends StatelessWidget {
           ],
         'District Alerts' => [
             ('Disaster alerts', 'SACHET, National Disaster Management Authority', Icons.warning_amber_rounded, (c) => openLink('https://sachet.ndma.gov.in/')),
+            ('Dam water levels', 'Daily state report for every dam', Icons.water_rounded, (c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const DamsScreen()))),
             ('Weather warnings', 'India Meteorological Department', Icons.thunderstorm_outlined, (c) => openLink('https://mausam.imd.gov.in/')),
             ('Emergency numbers', 'Police, fire, ambulance, coast', Icons.sos_rounded, (c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const HelplinesScreen()))),
           ],

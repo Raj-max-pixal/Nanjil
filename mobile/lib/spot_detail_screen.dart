@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'city_prefs.dart';
 import 'community_photos.dart';
+import 'dams.dart';
 import 'photo_data.dart';
 import 'tourism_data.dart';
 import 'ui/photo_ui.dart';
@@ -137,6 +138,14 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
                               'https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}'),
                           icon: const Icon(Icons.directions_rounded, size: 18),
                           label: Text(tr('Directions', 'வழி'))),
+                      if (s.kind == 'Dam')
+                        OutlinedButton.icon(
+                            onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => const DamsScreen())),
+                            icon: const Icon(Icons.water_rounded, size: 18),
+                            label: Text(tr('Water levels of all dams', 'அணைகளின் நீர்மட்டம்'))),
                       if (ferry)
                         OutlinedButton.icon(
                             onPressed: () => openLink(ferryUrl),

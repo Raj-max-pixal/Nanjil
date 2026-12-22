@@ -575,6 +575,30 @@ class ApiClient {
   Future<List<Notice>> getNotices() async =>
       (await _getList('/announcements')).map(Notice.fromJson).toList();
 
+  /// Dam levels. Falls back to the last report kept on this device.
+  Future<Map<String, dynamic>> getDams() async {
+    try {
+      final report = await _request('GET', '/dams');
+      try {
+        await _storage.write(key: 'dams', value: jsonEncode(report));
+      } catch (_) {
+        // Only the offline copy is lost.
+      }
+      return report;
+    } on ApiException {
+      String? kept;
+      try {
+        kept = await _storage.read(key: 'dams');
+      } catch (_) {}
+      if (kept == null) rethrow;
+      return {
+        ...jsonDecode(kept) as Map<String, dynamic>,
+        'offline': true,
+        'updating': false,
+      };
+    }
+  }
+
   Future<DateTime?> noticesSeenAt() async =>
       DateTime.tryParse(await _storage.read(key: 'notices_seen') ?? '');
 
