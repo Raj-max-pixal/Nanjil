@@ -30,6 +30,20 @@ const _helplines = [
       Icons.shield_outlined, Color(0xFF475569)),
   _Helpline('1363', 'Tourist helpline', 'Help for visitors in India',
       Icons.luggage_outlined, Color(0xFF059669)),
+  _Helpline('1077', 'District control room', 'Flood, rain and disaster help in Kanniyakumari',
+      Icons.account_balance_outlined, Color(0xFF7C2D12)),
+  _Helpline('1093', 'Coastal helpline', 'Trouble at sea or on the beach',
+      Icons.sailing_outlined, Color(0xFF0369A1)),
+  _Helpline('104', 'Medical advice', 'Health information helpline',
+      Icons.health_and_safety_outlined, Color(0xFF0D9488)),
+  _Helpline('1512', 'Railway helpline', 'Safety on trains and at stations',
+      Icons.train_outlined, Color(0xFF4338CA)),
+  _Helpline('1906', 'Gas leak', 'LPG leak complaints',
+      Icons.gas_meter_outlined, Color(0xFFB45309)),
+  _Helpline('9498794987', 'Power cut', 'Minnagam electricity helpline, call or WhatsApp',
+      Icons.bolt_outlined, Color(0xFFCA8A04)),
+  _Helpline('1100', 'CM Helpline', 'Complaints about any state service',
+      Icons.campaign_outlined, Color(0xFF7C3AED)),
 ];
 
 /// One-tap emergency numbers. Calls open the phone's dialler.
@@ -131,7 +145,8 @@ class HelplinesScreen extends StatelessWidget {
                             ),
                             Text(_helplines[i].number,
                                 style: TextStyle(
-                                    fontSize: 20,
+                                    fontSize:
+                                        _helplines[i].number.length > 5 ? 14 : 20,
                                     fontWeight: FontWeight.w900,
                                     color: _helplines[i].color)),
                             const SizedBox(width: 6),
@@ -147,7 +162,7 @@ class HelplinesScreen extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.only(top: 6),
               child: Text(
-                  'These are national helpline numbers. Calls are placed by your phone, not by this app.',
+                  'National, state and Kanniyakumari district numbers. Calls are placed by your phone, not by this app.',
                   style: TextStyle(fontSize: 12, color: Colors.black54)),
             ),
           ],

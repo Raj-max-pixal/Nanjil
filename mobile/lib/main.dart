@@ -13,6 +13,7 @@ import 'core/api_client.dart';
 import 'city_guide.dart';
 import 'city_prefs.dart';
 import 'day_planner.dart';
+import 'gov_services.dart';
 import 'helplines_screen.dart';
 import 'join_city_screen.dart';
 import 'tourism_screen.dart';
@@ -972,6 +973,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               const _GenZStories(),
                               const SizedBox(height: 12),
                               const _HubRibbon(),
+                              const SizedBox(height: 12),
+                              const GovSection(),
                               const SizedBox(height: 12),
                               const TicketsSection(),
                               const SizedBox(height: 12),
@@ -2521,6 +2524,8 @@ class KumariHubScreen extends StatelessWidget {
         Icons.search_rounded, Color(0xFF475569), false),
     _HubFeature('Plan my day', 'A route through real places near you',
         Icons.route_rounded, Color(0xFF7C3AED), false),
+    _HubFeature('Government services', 'Certificates, tax, land and complaints',
+        Icons.account_balance_rounded, Color(0xFF14235E), false),
     _HubFeature('Emergency helplines', 'One-tap police, fire, ambulance',
         Icons.sos_rounded, Color(0xFFDC2626), false),
     _HubFeature('People of Kumari', 'Explore the district in 3D and meet its people',
@@ -2541,6 +2546,7 @@ class KumariHubScreen extends StatelessWidget {
       'Tourism Guide' => const TourismScreen(),
       'Citizen Polls' => const CitizenPollsScreen(),
       'Emergency helplines' => const HelplinesScreen(),
+      'Government services' => const GovServicesScreen(),
       'Put me on the map' => const JoinCityScreen(),
       'Plan my day' => DayPlannerScreen(fallback: [
           for (final p in kumariPlaces)
