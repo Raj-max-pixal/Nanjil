@@ -593,3 +593,90 @@ class DamLevelRecord(Base):
     storage_mcft: Mapped[float] = mapped_column(Float)
     inflow_cusecs: Mapped[float | None] = mapped_column(Float)
     outflow_cusecs: Mapped[float | None] = mapped_column(Float)
+
+
+class SalonRecord(Base):
+    """A hair or beauty salon. It takes bookings here only once its owner has joined."""
+
+    __tablename__ = "salons"
+
+    id: Mapped[str] = mapped_column(String(48), primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    area: Mapped[str] = mapped_column(String(80), index=True)
+    address: Mapped[str] = mapped_column(String(240), default="")
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
+    phone: Mapped[str] = mapped_column(String(15), default="")
+    # Who it serves: "men", "women", "all", or empty when it is not known.
+    serves: Mapped[str] = mapped_column(String(8), default="")
+    about: Mapped[str] = mapped_column(String(600), default="")
+    # Seven entries from Monday: ["09:00", "21:00"], or null when closed.
+    hours: Mapped[list | None] = mapped_column(JSON)
+    hours_note: Mapped[str] = mapped_column(String(80), default="")
+    website: Mapped[str] = mapped_column(String(300), default="")
+    source_url: Mapped[str] = mapped_column(String(300), default="")
+    owner_id: Mapped[str | None] = mapped_column(ForeignKey("users_app.id", ondelete="SET NULL"), index=True)
+    status: Mapped[str] = mapped_column(String(12), default="approved", index=True)
+    review_note: Mapped[str | None] = mapped_column(Text)
+    taking_bookings: Mapped[bool] = mapped_column(Boolean, default=False)
+    auto_confirm: Mapped[bool] = mapped_column(Boolean, default=False)
+    chairs: Mapped[int] = mapped_column(Integer, default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class SalonServiceRecord(Base):
+    __tablename__ = "salon_services"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    salon_id: Mapped[str] = mapped_column(ForeignKey("salons.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    price: Mapped[int] = mapped_column(Integer)
+    minutes: Mapped[int] = mapped_column(Integer)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class SalonClaimRecord(Base):
+    """Someone asking to manage a salon that is already listed."""
+
+    __tablename__ = "salon_claims"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    salon_id: Mapped[str] = mapped_column(ForeignKey("salons.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), index=True)
+    phone: Mapped[str] = mapped_column(String(15))
+    message: Mapped[str] = mapped_column(String(400))
+    status: Mapped[str] = mapped_column(String(12), default="pending", index=True)
+    review_note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class SalonBookingRecord(Base):
+    __tablename__ = "salon_bookings"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    salon_id: Mapped[str] = mapped_column(ForeignKey("salons.id", ondelete="CASCADE"), index=True)
+    customer_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), index=True)
+    # Copied, so a later price change does not alter what was agreed.
+    service_name: Mapped[str] = mapped_column(String(80))
+    price: Mapped[int] = mapped_column(Integer)
+    minutes: Mapped[int] = mapped_column(Integer)
+    # The salon's own date and clock time, and minutes since midnight.
+    day: Mapped[date] = mapped_column(Date, index=True)
+    start_minute: Mapped[int] = mapped_column(Integer)
+    customer_name: Mapped[str] = mapped_column(String(100))
+    phone: Mapped[str] = mapped_column(String(15))
+    note: Mapped[str] = mapped_column(String(300), default="")
+    status: Mapped[str] = mapped_column(String(12), default="requested", index=True)
+    reason: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
+
+
+class SalonReviewRecord(Base):
+    __tablename__ = "salon_reviews"
+
+    salon_id: Mapped[str] = mapped_column(ForeignKey("salons.id", ondelete="CASCADE"), primary_key=True)
+    author_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True)
+    rating: Mapped[int] = mapped_column(Integer)
+    body: Mapped[str] = mapped_column(String(800), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

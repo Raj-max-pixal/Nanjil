@@ -30,6 +30,7 @@ import 'notices.dart';
 import 'photo_data.dart';
 import 'profile_screen.dart';
 import 'saved_places.dart';
+import 'salons.dart';
 import 'search.dart';
 import 'shops_data.dart';
 import 'spot_detail_screen.dart';
@@ -985,6 +986,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 12),
                               const GovSection(),
                               const SizedBox(height: 12),
+                              const SalonsBanner(),
+                              const SizedBox(height: 12),
                               const DamsSection(),
                               const SizedBox(height: 12),
                               const TransitSection(),
@@ -1003,6 +1006,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ('Local news', Icons.newspaper_rounded, const Color(0xFF059669), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalNewsScreen()))),
                                 ('Business', Icons.storefront_rounded, const Color(0xFFDB2777), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalEconomyScreen()))),
                                 ('Transit matrix', Icons.grid_on_rounded, const Color(0xFF0EA5E9), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransitMatrixScreen()))),
+                                ('Salons', Icons.content_cut_rounded, const Color(0xFF9D2F6B), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalonsScreen()))),
                                 ('Dam levels', Icons.water_rounded, const Color(0xFF0369A1), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DamsScreen()))),
                                 ('Restaurants', Icons.restaurant_rounded, const Color(0xFFB45309), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('food')))),
                                 ('Festivals', Icons.celebration_rounded, const Color(0xFF9333EA), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FestivalsScreen()))),
@@ -2253,6 +2257,8 @@ class KumariHubScreen extends StatelessWidget {
         Icons.storefront_rounded, Color(0xFFDB2777), false),
     _HubFeature('Transit matrix', 'Distance, time and bus numbers',
         Icons.grid_on_rounded, Color(0xFF0EA5E9), false),
+    _HubFeature('Salons and stylists', 'Prices, reviews and booking',
+        Icons.content_cut_rounded, Color(0xFF9D2F6B), false),
     _HubFeature('Dam water levels', 'Every dam in the district, every day',
         Icons.water_rounded, Color(0xFF0369A1), false),
     _HubFeature('Government services', 'Certificates, tax, land and complaints',
@@ -2281,6 +2287,7 @@ class KumariHubScreen extends StatelessWidget {
       'Local economy' => const LocalEconomyScreen(),
       'Transit matrix' => const TransitMatrixScreen(),
       'Dam water levels' => const DamsScreen(),
+      'Salons and stylists' => const SalonsScreen(),
       'Put me on the map' => const JoinCityScreen(),
       'Plan my day' => DayPlannerScreen(fallback: [
           for (final p in kumariPlaces)
@@ -2652,6 +2659,9 @@ final _appPages = <SearchItem>[
   SearchItem('Transit matrix', 'Distance, time and bus numbers', Icons.grid_on_rounded,
       (c) => _go(c, const TransitMatrixScreen()),
       words: 'distance route bus number தூரம் பேருந்து எண் ദൂരം ബസ്', weight: 12),
+  SearchItem('Salons and stylists', 'Haircut, beard, bridal: prices and booking', Icons.content_cut_rounded,
+      (c) => _go(c, const SalonsScreen()),
+      words: 'salon saloon hair haircut hairdresser hairstylist barber beard shave beauty parlour spa facial bridal makeup naturals lakme முடி திருத்தகம் சலூன் அழகு நிலையம் பார்லர் முடிவெட்ட தாடி സലൂൺ ബ്യൂട്ടി പാർലർ മുടി', weight: 14),
   SearchItem('Dam water levels', 'Pechiparai, Perunchani, Chittar, Poigai and more', Icons.water_rounded,
       (c) => _go(c, const DamsScreen()),
       words: 'dam dams reservoir level pechiparai perunchani chittar poigai mambazhathuraiyaru mukkadal அணை அணைகள் நீர்மட்டம் பேச்சிப்பாறை பெருஞ்சாணி சிற்றாறு பொய்கை மாம்பழத்துறையாறு முக்கடல் ഡാം അണക്കെട്ട് ജലനിരപ്പ്', weight: 14),

@@ -575,6 +575,75 @@ class ApiClient {
   Future<List<Notice>> getNotices() async =>
       (await _getList('/announcements')).map(Notice.fromJson).toList();
 
+  // Salons -----------------------------------------------------------------
+  Future<List<Map<String, dynamic>>> getSalons() => _getList('/salons');
+
+  Future<Map<String, dynamic>> getSalon(String id) async =>
+      await hasSessionSafe()
+          ? _authorized('GET', '/salons/$id')
+          : _request('GET', '/salons/$id');
+
+  Future<bool> hasSessionSafe() async {
+    try {
+      return await hasSession();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<Map<String, dynamic>> getSalonSlots(
+          String id, String serviceId, String day) =>
+      _request('GET',
+          '/salons/$id/slots?service_id=${Uri.encodeQueryComponent(serviceId)}&day=$day');
+
+  Future<Map<String, dynamic>> bookSalon(
+          String id, Map<String, dynamic> body) =>
+      _authorized('POST', '/salons/$id/bookings', body: body);
+
+  Future<List<Map<String, dynamic>>> getSalonBookings({String? salonId}) =>
+      _authorizedList(
+          salonId == null ? '/salon-bookings' : '/salons/$salonId/bookings');
+
+  Future<Map<String, dynamic>> changeSalonBooking(String id, String status,
+          [String reason = '']) =>
+      _authorized('PATCH', '/salon-bookings/$id',
+          body: {'status': status, 'reason': reason});
+
+  Future<Map<String, dynamic>> reviewSalon(
+          String id, int rating, String body) =>
+      _authorized('POST', '/salons/$id/reviews',
+          body: {'rating': rating, 'body': body});
+
+  Future<void> deleteSalonReview(String id) =>
+      _authorized('DELETE', '/salons/$id/reviews/mine');
+
+  Future<void> claimSalon(String id, String phone, String message) =>
+      _authorized('POST', '/salons/$id/claim',
+          body: {'phone': phone, 'message': message});
+
+  Future<Map<String, dynamic>> getMySalons() =>
+      _authorized('GET', '/salons/mine');
+
+  Future<Map<String, dynamic>> saveSalon(
+          String? id, Map<String, dynamic> body) =>
+      id == null
+          ? _authorized('POST', '/salons', body: body)
+          : _authorized('PUT', '/salons/$id', body: body);
+
+  Future<Map<String, dynamic>> getSalonQueue() =>
+      _authorized('GET', '/admin/salons/pending');
+
+  Future<void> decideSalon(String kind, String id, bool approve,
+          [String? note]) =>
+      _authorized('POST', '/admin/$kind/$id/decision',
+          body: {'approve': approve, 'review_note': note});
+
+  /// The mobile number typed last time, kept only on this device.
+  Future<String> readMyPhone() async =>
+      await _storage.read(key: 'my_phone') ?? '';
+  Future<void> writeMyPhone(String phone) =>
+      _storage.write(key: 'my_phone', value: phone);
+
   /// Dam levels. Falls back to the last report kept on this device.
   Future<Map<String, dynamic>> getDams() async {
     try {
@@ -1088,6 +1157,7 @@ class ApiClient {
     await _storage.delete(key: 'access_token');
     await _storage.delete(key: 'refresh_token');
     await _storage.delete(key: 'user');
+    await _storage.delete(key: 'my_phone');
   }
 
   Future<Map<String, dynamic>> _authorized(
@@ -1245,6 +1315,9 @@ class ApiClient {
   static String? _fieldProblem(List<dynamic> problems) {
     final first = problems.firstOrNull;
     if (first is! Map) return null;
+    // Messages the server wrote itself are already in plain words.
+    final said = '${first['msg']}';
+    if (said.startsWith('Value error, ')) return said.substring(13);
     return switch ((first['loc'] as List?)?.lastOrNull) {
       'username' =>
         'Username: use 3 to 30 English letters, numbers or _ with no spaces.',

@@ -241,6 +241,7 @@ const _servicesTa = {
   'Local news': 'செய்திகள்',
   'Business': 'வணிகம்',
   'Dam levels': 'அணை நீர்மட்டம்',
+  'Salons': 'சலூன், பார்லர்',
   'Restaurants': 'உணவகங்கள்',
   'Festivals': 'திருவிழாக்கள்',
   'Taste of Kumari': 'குமரியின் சுவை',
