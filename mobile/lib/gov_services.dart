@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'city_prefs.dart';
+import 'documents.dart';
 import 'helplines_screen.dart';
 import 'spot_detail_screen.dart' show openLink;
 import 'ui/photo_ui.dart' show NightPanel, night, nightCard;
@@ -436,10 +437,14 @@ class DigiLockerCard extends StatelessWidget {
             icon: const Icon(Icons.lock_open_rounded, size: 18),
             label: Text(tr('Open DigiLocker', 'டிஜிலாக்கர் திறக்க'))),
         const SizedBox(height: 8),
-        Text(
-            tr('For your safety, this app does not store your documents.',
-                'உங்கள் பாதுகாப்புக்காக, இந்தச் செயலி ஆவணங்களைச் சேமிப்பதில்லை.'),
-            style: const TextStyle(color: Color(0xFFD5DBF5), fontSize: 12)),
+        TextButton.icon(
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const DocumentsScreen())),
+            style: TextButton.styleFrom(
+                foregroundColor: Colors.white, padding: EdgeInsets.zero),
+            icon: const Icon(Icons.lock_person_rounded, size: 18),
+            label: Text(tr('Keep your own copy in My documents',
+                'என் ஆவணங்களில் நகலை வைத்திருக்க'))),
       ]),
     );
   }
@@ -535,6 +540,11 @@ class GovSection extends StatelessWidget {
             (tr('ID, ration, vehicle', 'அடையாளம், ரேஷன், வாகனம்'),
               tr('Aadhaar, voter ID, licence', 'ஆதார், வாக்காளர், உரிமம்'),
               Icons.badge_rounded, () => go('id')),
+            (tr('My documents', 'என் ஆவணங்கள்'),
+              tr('Keep your papers here, locked', 'ஆவணங்களைப் பூட்டி வைக்க'),
+              Icons.lock_person_rounded,
+              () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const DocumentsScreen()))),
             ('DigiLocker', tr('Your official documents', 'உங்கள் ஆவணங்கள்'),
               Icons.folder_shared_rounded,
               () => openLink('https://www.digilocker.gov.in/')),

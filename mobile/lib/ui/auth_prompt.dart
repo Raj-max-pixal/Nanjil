@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api_client.dart';
 
@@ -106,18 +109,44 @@ class AuthSheet extends StatefulWidget {
 class _AuthSheetState extends State<AuthSheet> {
   bool join = false;
   bool loading = false;
-  bool hide = true;
+  bool hide = true, slow = false;
+  late String error = _takeNote();
+
+  static String _takeNote() {
+    final note = ApiClient.instance.signInNote;
+    ApiClient.instance.signInNote = '';
+    return note;
+  }
+
   final username = TextEditingController();
   final password = TextEditingController();
   final fullName = TextEditingController();
   final locality = TextEditingController(text: 'Nagercoil');
 
   Future<void> _submit() async {
-    if (username.text.trim().isEmpty || password.text.isEmpty) {
-      _toast('Enter your username and password');
-      return;
-    }
-    setState(() => loading = true);
+    final name = username.text.trim();
+    final problem = name.isEmpty || password.text.isEmpty
+        ? 'Enter your username and password.'
+        : !join
+            ? null
+            : fullName.text.trim().length < 2
+                ? 'Enter your full name.'
+                : !RegExp(r'^[a-zA-Z0-9_]{3,30}$').hasMatch(name)
+                    ? 'Username: use 3 to 30 English letters, numbers or _ with no spaces.'
+                    : password.text.length < 10
+                        ? 'Password: use at least 10 characters.'
+                        : locality.text.trim().length < 2
+                            ? 'Enter your town.'
+                            : null;
+    if (problem != null) return _toast(problem);
+    setState(() {
+      loading = true;
+      error = '';
+    });
+    // The free server sleeps when nobody uses it.
+    final waking = Timer(const Duration(seconds: 5), () {
+      if (mounted) setState(() => slow = true);
+    });
     try {
       if (join) {
         await ApiClient.instance.register(
@@ -131,16 +160,83 @@ class _AuthSheetState extends State<AuthSheet> {
       }
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (e) {
-      _toast(e.message);
+      _toast(e.statusCode == 401
+          ? 'Username or password is incorrect. New here? Tap Join first.'
+          : e.message);
     } catch (_) {
       _toast('Could not reach the server. Try again in a moment.');
     } finally {
-      if (mounted) setState(() => loading = false);
+      waking.cancel();
+      if (mounted) {
+        setState(() {
+          loading = false;
+          slow = false;
+        });
+      }
     }
   }
 
-  void _toast(String m) => ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(m)));
+  // Shown inside the sheet. A snack bar would appear behind it.
+  void _toast(String m) {
+    if (mounted) setState(() => error = m);
+  }
+
+  Future<void> _social(String provider) async {
+    setState(() {
+      loading = true;
+      error = '';
+    });
+    try {
+      final url = await ApiClient.instance.socialSignInUrl(provider);
+      if (await launchUrl(url, webOnlyWindowName: '_self')) return;
+    } catch (_) {}
+    if (mounted) {
+      setState(() => loading = false);
+      _toast('That sign-in page did not open. Try again.');
+    }
+  }
+
+  static const _brands = {
+    'google': ('Google', FontAwesomeIcons.google),
+    'facebook': ('Facebook', FontAwesomeIcons.facebook),
+    'github': ('GitHub', FontAwesomeIcons.github),
+    'linkedin': ('LinkedIn', FontAwesomeIcons.linkedin),
+    'microsoft': ('Microsoft', FontAwesomeIcons.microsoft),
+  };
+
+  Widget _socialButtons() => FutureBuilder<List<String>>(
+        future: ApiClient.instance.signInProviders(),
+        builder: (_, s) {
+          final on = [
+            for (final p in s.data ?? const <String>[])
+              if (_brands.containsKey(p)) p
+          ];
+          // Finishing in the browser is only wired up for the website.
+          if (on.isEmpty || !kIsWeb) return const SizedBox.shrink();
+          return Column(children: [
+            const SizedBox(height: 14),
+            const Text('or continue with',
+                style: TextStyle(color: Color(0xB3FFFFFF), fontSize: 13)),
+            const SizedBox(height: 10),
+            Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final p in on)
+                    OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: _ink,
+                            side: BorderSide.none,
+                            minimumSize: const Size(48, 46)),
+                        onPressed: loading ? null : () => _social(p),
+                        icon: FaIcon(_brands[p]!.$2, size: 18),
+                        label: Text(_brands[p]!.$1)),
+                ]),
+          ]);
+        },
+      );
 
   InputDecoration _field(String hint, IconData icon, {Widget? suffix}) =>
       InputDecoration(
@@ -264,8 +360,14 @@ class _AuthSheetState extends State<AuthSheet> {
                         color: const Color(0x14FFFFFF),
                         borderRadius: BorderRadius.circular(17)),
                     child: Row(children: [
-                      _tab('Sign in', !join, () => setState(() => join = false)),
-                      _tab('Join', join, () => setState(() => join = true)),
+                      _tab('Sign in', !join, () => setState(() {
+                            join = false;
+                            error = '';
+                          })),
+                      _tab('Join', join, () => setState(() {
+                            join = true;
+                            error = '';
+                          })),
                     ]),
                   ),
                   const SizedBox(height: 14),
@@ -309,6 +411,45 @@ class _AuthSheetState extends State<AuthSheet> {
                         decoration:
                             _field('Locality', Icons.place_outlined)),
                   ],
+                  if (join)
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(4, 10, 4, 0),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                            'Username: English letters, numbers or _. Password: at least 10 characters.',
+                            style: TextStyle(
+                                color: Color(0xB3FFFFFF),
+                                fontSize: 13,
+                                height: 1.4)),
+                      ),
+                    ),
+                  if (error.isNotEmpty)
+                    Semantics(
+                      liveRegion: true,
+                      child: Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(top: 12),
+                        padding: const EdgeInsets.all(13),
+                        decoration: BoxDecoration(
+                            color: const Color(0xFFFFE4E6),
+                            borderRadius: BorderRadius.circular(14)),
+                        child: Text(error,
+                            style: const TextStyle(
+                                color: Color(0xFF9F1239),
+                                fontSize: 14,
+                                height: 1.35,
+                                fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                  if (slow)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 12),
+                      child: Text(
+                          'Waking up the server. This can take up to a minute.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.white, fontSize: 14)),
+                    ),
                   const SizedBox(height: 16),
                   GestureDetector(
                     onTap: loading ? null : _submit,
@@ -339,6 +480,7 @@ class _AuthSheetState extends State<AuthSheet> {
                                   fontWeight: FontWeight.w900)),
                     ),
                   ),
+                  _socialButtons(),
                   const SizedBox(height: 8),
                   Row(children: [
                     Expanded(

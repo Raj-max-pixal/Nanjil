@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'city_prefs.dart';
 import 'compose.dart';
+import 'documents.dart';
 import 'community_photos.dart';
 import 'core/api_client.dart';
 import 'main.dart';
@@ -270,6 +271,8 @@ class _MineState extends State<_Mine> {
             child: Column(children: [
               _row(Icons.campaign_outlined, tr('Report a problem', 'புகார் அளிக்க'),
                   () => _go(const ReportScreen())),
+              _row(Icons.lock_person_outlined, tr('My documents', 'என் ஆவணங்கள்'),
+                  () => _go(const DocumentsScreen())),
               _row(Icons.fact_check_outlined, tr('My reports', 'என் புகார்கள்'),
                   () => _go(const ReportsScreen(mine: true))),
               _row(Icons.bookmark_border_rounded, tr('Saved places', 'சேமித்த இடங்கள்'),

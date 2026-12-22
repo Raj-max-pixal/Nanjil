@@ -1,8 +1,14 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
+import 'package:cryptography/cryptography.dart' show Sha256;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+
+import '../platform/web_tools.dart';
+import '../vault_crypto.dart';
 
 class ApiException implements Exception {
   final String message;
@@ -477,6 +483,20 @@ class BookingSummary {
       );
 }
 
+class VaultData {
+  final VaultKeyData? key;
+  final List<({String id, String meta})> documents;
+  const VaultData(this.key, this.documents);
+  factory VaultData.fromJson(Map<String, dynamic> j) => VaultData(
+      j['key'] == null
+          ? null
+          : VaultKeyData.fromJson(j['key'] as Map<String, dynamic>),
+      [
+        for (final d in j['documents'] as List)
+          (id: d['id'] as String, meta: d['meta'] as String)
+      ]);
+}
+
 class Report {
   final String reference, title, category, description, locality, status;
   final double? latitude, longitude;
@@ -561,8 +581,135 @@ class ApiClient {
   Future<void> markNoticesSeen(DateTime at) =>
       _storage.write(key: 'notices_seen', value: at.toUtc().toIso8601String());
 
+  Future<List<String>>? _providers;
+
+  /// Social sign-in that is switched on for this site.
+  Future<List<String>> signInProviders() => _providers ??= () async {
+        try {
+          final r = await http.get(Uri.parse('$baseUrl/auth/providers'));
+          return (jsonDecode(r.body) as List).cast<String>();
+        } catch (_) {
+          _providers = null;
+          return const <String>[];
+        }
+      }();
+
+  /// Why the last social sign-in did not finish, shown once.
+  String signInNote = '';
+  bool _returned = false;
+
+  /// Leaves for the provider's own page. The secret stays in this browser.
+  Future<Uri> socialSignInUrl(String provider) async {
+    final random = Random.secure();
+    final verifier = base64Url
+        .encode(List.generate(48, (_) => random.nextInt(256)))
+        .replaceAll('=', '');
+    await _storage.write(key: 'oauth_verifier', value: verifier);
+    final challenge = base64Url
+        .encode((await Sha256().hash(utf8.encode(verifier))).bytes)
+        .replaceAll('=', '');
+    return Uri.parse('$baseUrl/auth/oauth/$provider/start').replace(
+        queryParameters: {'challenge': challenge, 'web': Uri.base.origin});
+  }
+
+  /// Finishes a social sign-in when the provider has just sent someone back.
+  Future<void> finishSocialSignIn() async {
+    if (_returned) return;
+    _returned = true;
+    final code = Uri.base.queryParameters['login_code'];
+    final error = Uri.base.queryParameters['login_error'];
+    if (code == null && error == null) return;
+    cleanAddressBar();
+    if (error != null) {
+      signInNote = switch (error) {
+        'cancelled' => 'Sign-in was cancelled.',
+        'blocked' => 'This account is blocked.',
+        'unavailable' => 'That sign-in is not available right now.',
+        _ => 'Sign-in did not finish. Please try again.',
+      };
+      return;
+    }
+    final verifier = await _storage.read(key: 'oauth_verifier');
+    await _storage.delete(key: 'oauth_verifier');
+    if (verifier == null) return;
+    try {
+      await _saveTokens(await _request('POST', '/auth/oauth/exchange',
+          body: {'code': code, 'verifier': verifier}));
+    } on ApiException catch (e) {
+      signInNote = e.message;
+    }
+  }
+
+  Future<VaultData> getVault() async =>
+      VaultData.fromJson(await _authorized('GET', '/vault'));
+  Future<void> createVault(VaultKeyData key) =>
+      _authorized('POST', '/vault', body: key.toJson());
+  Future<void> deleteVault() => _authorized('DELETE', '/vault');
+  Future<void> deleteDocument(String id) =>
+      _authorized('DELETE', '/vault/documents/$id');
+
+  Future<Uint8List> getDocument(String id) async {
+    await me(); // refreshes an expired token first
+    final token = await _storage.read(key: 'access_token');
+    final r = await http.get(Uri.parse('$baseUrl/vault/documents/$id'),
+        headers: {'Authorization': 'Bearer $token'});
+    if (r.statusCode != 200) {
+      throw ApiException('This document did not load. Try again.',
+          statusCode: r.statusCode);
+    }
+    return r.bodyBytes;
+  }
+
+  Future<void> addDocument(
+      {required String id,
+      required String meta,
+      required Uint8List data}) async {
+    await me();
+    final token = await _storage.read(key: 'access_token');
+    final request =
+        http.MultipartRequest('POST', Uri.parse('$baseUrl/vault/documents'))
+          ..headers['Authorization'] = 'Bearer $token'
+          ..fields.addAll({'id': id, 'meta': meta})
+          ..files.add(
+              http.MultipartFile.fromBytes('data', data, filename: 'data'));
+    http.Response r;
+    try {
+      r = await http.Response.fromStream(
+          await request.send().timeout(const Duration(seconds: 120)));
+    } catch (_) {
+      throw const ApiException(
+          'The document did not upload. Check your connection and try again.');
+    }
+    if (r.statusCode != 201) {
+      Object? detail;
+      try {
+        detail = (jsonDecode(r.body) as Map)['detail'];
+      } catch (_) {}
+      throw ApiException(
+          detail is Map
+              ? detail['message'] as String
+              : 'The document was not saved. Try again.',
+          statusCode: r.statusCode);
+    }
+  }
+
   Future<bool> restoreSession() async {
+    await finishSocialSignIn();
     if (!await hasSession()) return false;
+    final known = await _storage.read(key: 'user');
+    if (known != null) {
+      // Open straight away and check with the server behind the scenes.
+      try {
+        currentUser =
+            SessionUser.fromJson(jsonDecode(known) as Map<String, dynamic>);
+        unawaited(me().then((_) {}, onError: (Object error) async {
+          if (error is ApiException && error.statusCode == 401) await logout();
+        }));
+        return true;
+      } catch (_) {
+        await _storage.delete(key: 'user');
+      }
+    }
     try {
       currentUser = await me();
       return true;
@@ -913,7 +1060,10 @@ class ApiClient {
 
   Future<void> logout() async {
     currentUser = null;
-    await _storage.deleteAll();
+    // Saved places and other settings on this device stay.
+    await _storage.delete(key: 'access_token');
+    await _storage.delete(key: 'refresh_token');
+    await _storage.delete(key: 'user');
   }
 
   Future<Map<String, dynamic>> _authorized(
@@ -993,8 +1143,9 @@ class ApiClient {
           body: {'refresh_token': refreshToken});
       await _saveTokens(data);
       return data['access_token'] as String;
-    } on ApiException {
-      await logout();
+    } on ApiException catch (error) {
+      // Losing the network for a moment is not a reason to sign out.
+      if (error.statusCode == 401) await logout();
       rethrow;
     }
   }
@@ -1005,6 +1156,8 @@ class ApiClient {
           key: 'access_token', value: data['access_token'] as String),
       _storage.write(
           key: 'refresh_token', value: data['refresh_token'] as String),
+      if (data['user'] != null)
+        _storage.write(key: 'user', value: jsonEncode(data['user'])),
     ]);
   }
 
@@ -1037,7 +1190,9 @@ class ApiClient {
     final decoded = raw is Map<String, dynamic> ? raw : <String, dynamic>{};
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final detail = decoded['detail'];
-      final message = detail is Map<String, dynamic>
+      final message = detail is List
+          ? _fieldProblem(detail)
+          : detail is Map<String, dynamic>
           ? detail['message'] as String?
           : detail is String
               ? detail
@@ -1046,5 +1201,19 @@ class ApiClient {
           statusCode: response.statusCode);
     }
     return decoded;
+  }
+
+  /// Turns the server's list of rejected fields into something readable.
+  static String? _fieldProblem(List<dynamic> problems) {
+    final first = problems.firstOrNull;
+    if (first is! Map) return null;
+    return switch ((first['loc'] as List?)?.lastOrNull) {
+      'username' =>
+        'Username: use 3 to 30 English letters, numbers or _ with no spaces.',
+      'password' => 'Password: use at least 10 characters.',
+      'full_name' => 'Enter your full name.',
+      'locality' => 'Enter your town.',
+      _ => 'Please check what you typed and try again.',
+    };
   }
 }

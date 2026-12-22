@@ -61,6 +61,9 @@ services:
       # Render generates this; read it in the dashboard (Environment) to sign in as admin.
       - key: ADMIN_PASSWORD
         generateValue: true
+      # Social sign-in. Each button appears once both of its values are added in
+      # the dashboard: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, and the same
+      # for FACEBOOK, GITHUB, LINKEDIN and MICROSOFT. Never put them in this file.
       - key: PYTHON_VERSION
         value: 3.13.9
 
