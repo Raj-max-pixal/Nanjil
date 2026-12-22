@@ -477,6 +477,19 @@ class BookingSummary {
       );
 }
 
+class Notice {
+  final String title, body, severity, author;
+  final DateTime createdAt;
+  const Notice(
+      this.title, this.body, this.severity, this.author, this.createdAt);
+  factory Notice.fromJson(Map<String, dynamic> json) => Notice(
+      json['title'] as String,
+      json['body'] as String,
+      json['severity'] as String,
+      json['author_name'] as String,
+      DateTime.parse(json['created_at'] as String));
+}
+
 class ApiClient {
   ApiClient._();
   static final ApiClient instance = ApiClient._();
@@ -500,6 +513,15 @@ class ApiClient {
 
   Future<bool> hasSession() async =>
       (await _storage.read(key: 'access_token')) != null;
+
+  Future<List<Notice>> getNotices() async =>
+      (await _getList('/announcements')).map(Notice.fromJson).toList();
+
+  Future<DateTime?> noticesSeenAt() async =>
+      DateTime.tryParse(await _storage.read(key: 'notices_seen') ?? '');
+
+  Future<void> markNoticesSeen(DateTime at) =>
+      _storage.write(key: 'notices_seen', value: at.toUtc().toIso8601String());
 
   Future<bool> restoreSession() async {
     if (!await hasSession()) return false;

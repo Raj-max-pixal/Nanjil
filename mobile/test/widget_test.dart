@@ -8,7 +8,9 @@ import 'package:namma_kumari/helplines_screen.dart';
 import 'package:namma_kumari/join_city_screen.dart';
 import 'package:namma_kumari/main.dart';
 import 'package:namma_kumari/profile_screen.dart';
+import 'package:namma_kumari/search.dart';
 import 'package:namma_kumari/transit_matrix.dart';
+import 'package:namma_kumari/voice_screen.dart';
 
 void main() {
   testWidgets('shows the social feed and Instagram-style navigation',
@@ -171,5 +173,37 @@ void main() {
   test('built-in places carry no invented ratings', () {
     expect(kumariPlaces.length, greaterThan(100));
     expect(kumariPlaces.every((p) => p.rating.isEmpty), isTrue);
+  });
+
+  test('search understands English, Tamil and Malayalam', () {
+    String first(String q) => searchItems(searchIndex, q).first.title;
+    expect(first('find a hospital near me'), 'Hospitals');
+    expect(first('அருகிலுள்ள மருத்துவமனை'), 'Hospitals');
+    expect(first('അടുത്തുള്ള ആശുപത്രി'), 'Hospitals');
+    expect(first('எங்கள் பகுதியில் குடிநீர் வரவில்லை'), 'Report a problem');
+    expect(first('birth certificate'), 'Birth certificate');
+    expect(first('Vadasery market'), 'Vadasery Market');
+    expect(searchItems(searchIndex, 'zzqq'), isEmpty);
+  });
+
+  test('map groups pins that would overlap and splits them when zoomed', () {
+    final far = groupPlaces(kumariPlaces, 9);
+    final near = groupPlaces(kumariPlaces, 17);
+    expect(far.length, lessThan(near.length));
+    expect(far.expand((g) => g).length, kumariPlaces.length);
+  });
+
+  testWidgets('voice falls back to typing when it cannot listen',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(420, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester
+        .pumpWidget(MaterialApp(home: KumariVoiceScreen(items: searchIndex)));
+    await tester.tap(find.byIcon(Icons.mic_rounded));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('Listening'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'bus');
+    await tester.pump();
+    expect(find.text('Buses, trains and tickets'), findsOneWidget);
   });
 }
