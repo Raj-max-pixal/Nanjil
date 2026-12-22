@@ -138,7 +138,7 @@ class PostSummary {
       category: json['category'] as String,
       body: json['body'] as String,
       location: json['location'] as String?,
-      imageUrl: json['image_url'] as String?,
+      imageUrl: ApiClient.absolute(json['image_url'] as String?),
       likes: json['likes'] as int? ?? 0,
       comments: json['comments'] as int? ?? 0,
       createdAt: json['created_at'] as String,
@@ -477,6 +477,24 @@ class BookingSummary {
       );
 }
 
+class Report {
+  final String reference, title, category, description, locality, status;
+  final double? latitude, longitude;
+  final String? photoUrl;
+  const Report(this.reference, this.title, this.category, this.description,
+      this.locality, this.status, this.latitude, this.longitude, this.photoUrl);
+  factory Report.fromJson(Map<String, dynamic> json) => Report(
+      json['reference'] as String,
+      json['title'] as String,
+      json['category'] as String,
+      json['description'] as String,
+      json['locality'] as String,
+      json['status'] as String,
+      (json['latitude'] as num?)?.toDouble(),
+      (json['longitude'] as num?)?.toDouble(),
+      ApiClient.absolute(json['photo_url'] as String?));
+}
+
 class Notice {
   final String title, body, severity, author;
   final DateTime createdAt;
@@ -513,6 +531,26 @@ class ApiClient {
 
   Future<bool> hasSession() async =>
       (await _storage.read(key: 'access_token')) != null;
+
+  Future<List<Report>> getReports({bool mine = false}) async => (mine
+          ? await _authorizedList('/complaints/mine')
+          : await _getList('/complaints'))
+      .map(Report.fromJson)
+      .toList();
+
+  /// Photos come back as a path on the API server.
+  static String? absolute(String? url) => url != null && url.startsWith('/')
+      ? Uri.parse(instance.baseUrl).resolve(url).toString()
+      : url;
+
+  Future<Set<String>> readSavedPlaces() async => {
+        for (final id in jsonDecode(
+            await _storage.read(key: 'saved_places') ?? '[]') as List<dynamic>)
+          id as String
+      };
+
+  Future<void> writeSavedPlaces(Set<String> ids) =>
+      _storage.write(key: 'saved_places', value: jsonEncode(ids.toList()));
 
   Future<List<Notice>> getNotices() async =>
       (await _getList('/announcements')).map(Notice.fromJson).toList();
@@ -587,12 +625,16 @@ class ApiClient {
     required String category,
     required String description,
     required String locality,
+    double? latitude,
+    double? longitude,
   }) async {
     final data = await _authorized('POST', '/complaints', body: {
       'title': title,
       'category': category,
       'description': description,
       'locality': locality,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
       'urgency': 'normal',
     });
     return ComplaintReceipt.fromJson(data);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_kumari/local_economy.dart';
 import 'package:namma_kumari/community_photos.dart';
+import 'package:namma_kumari/compose.dart';
 import 'package:namma_kumari/day_planner.dart';
 import 'package:namma_kumari/gov_services.dart';
 import 'package:namma_kumari/helplines_screen.dart';
@@ -20,7 +21,7 @@ void main() {
     expect(find.text('Your city,\nall in one place.'), findsOneWidget);
     expect(find.text('Emergency help, 24/7'), findsOneWidget);
     expect(find.text('Government services'), findsWidgets);
-    expect(find.text('Your story'), findsOneWidget);
+    expect(find.text('New post'), findsOneWidget);
     expect(find.text('Kumari Hub'), findsWidgets);
     expect(find.text('For you'), findsOneWidget);
   });
@@ -205,5 +206,26 @@ void main() {
     await tester.enterText(find.byType(TextField), 'bus');
     await tester.pump();
     expect(find.text('Buses, trains and tickets'), findsOneWidget);
+  });
+
+  testWidgets('a report needs details and never claims a location',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(420, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const MaterialApp(home: ReportScreen()));
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    await tester.tap(find.text('Send report'));
+    await tester.pump();
+    expect(find.textContaining('Add a short title'), findsOneWidget);
+  });
+
+  testWidgets('a guest is asked to sign in before posting', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(420, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const MaterialApp(home: CreatePostScreen()));
+    await tester.enterText(find.byType(TextField), 'Sunrise today');
+    await tester.tap(find.widgetWithText(FilledButton, 'Post'));
+    await tester.pumpAndSettle();
+    expect(find.text('Skip, just explore'), findsOneWidget);
   });
 }

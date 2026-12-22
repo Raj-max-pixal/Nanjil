@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .models import SpotPhotoRecord
+from .models import ComplaintRecord, PostRecord, SpotPhotoRecord
 from .trust import add_audit
 
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
@@ -108,6 +108,10 @@ def schema(r: SpotPhotoRecord) -> SpotPhoto:
                      status=r.status, review_note=r.review_note, created_at=r.created_at)
 
 
+# Photos can also belong to a post or a problem report: "post:<id>", "report:<id>".
+TARGETS = {"post": (PostRecord, "author_id", "image_url"), "report": (ComplaintRecord, "reporter_id", "photo_url")}
+
+
 class SpotPhotoRepository:
     def __init__(self, session: Session):
         self.session = session
@@ -117,8 +121,28 @@ class SpotPhotoRepository:
         rows = self.session.scalars(select(SpotPhotoRecord).where(*where).order_by(order).limit(limit))
         return [schema(r) for r in rows]
 
+    def _target(self, spot_id: str):
+        """The post or report a photo belongs to, with its owner and photo fields."""
+        kind, _, target_id = spot_id.partition(":")
+        if kind not in TARGETS or not target_id:
+            return None
+        model, owner, field = TARGETS[kind]
+        record = self.session.get(model, target_id)
+        return (record, owner, field) if record is not None else None
+
+    def _show(self, record: SpotPhotoRecord, visible: bool) -> None:
+        target = self._target(record.spot_id)
+        if target is None:
+            return
+        owner_record, _, field = target
+        url = f"/api/v1/spot-photos/{record.id}/image"
+        if visible:
+            setattr(owner_record, field, url)
+        elif getattr(owner_record, field) == url:
+            setattr(owner_record, field, None)
+
     def approved(self, spot_id: str | None, limit: int) -> list[SpotPhoto]:
-        where = [SpotPhotoRecord.status == "approved"]
+        where = [SpotPhotoRecord.status == "approved", ~SpotPhotoRecord.spot_id.contains(":")]
         if spot_id:
             where.append(SpotPhotoRecord.spot_id == spot_id)
         return self._list(*where, limit=limit)
@@ -146,7 +170,12 @@ class SpotPhotoRepository:
 
     def add(self, user: dict, spot_id: str, caption: str, data: bytes) -> SpotPhoto:
         if spot_id not in SPOT_IDS:
-            raise ValueError("invalid_spot")
+            target = self._target(spot_id)
+            if target is None or getattr(target[0], target[1]) != user["id"]:
+                raise ValueError("invalid_spot")
+            if self.session.scalar(select(func.count()).select_from(SpotPhotoRecord).where(
+                    SpotPhotoRecord.spot_id == spot_id, SpotPhotoRecord.status != "rejected")):
+                raise ValueError("already_has_photo")
         self.check_quota(user["id"])
         image, thumb = process(data)
         record = SpotPhotoRecord(
@@ -161,6 +190,7 @@ class SpotPhotoRepository:
         record = self.get(photo_id)
         if record.user_id != user_id:
             raise KeyError("photo_not_found")
+        self._show(record, False)
         self.session.delete(record)
         self.session.commit()
 
@@ -173,6 +203,7 @@ class SpotPhotoRepository:
             raise ValueError("reason_required")
         record.status = "approved" if approve else "rejected"
         record.review_note = note
+        self._show(record, approve)
         if not approve:
             # Keep the decision, not the picture.
             record.image = record.thumb = b""

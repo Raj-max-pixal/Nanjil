@@ -101,6 +101,33 @@ def test_sign_in_quota_and_storage_limits(client, maria, monkeypatch):  # noqa: 
     assert send(client, maria).json()["detail"]["code"] == "storage_full"
 
 
+@pytest.mark.parametrize("kind", ["post", "report"])
+def test_photo_on_a_post_or_report_shows_only_after_approval(client, maria, admin, kind):  # noqa: F811
+    if kind == "post":
+        made = client.post("/api/v1/posts", json={"body": "Sunrise today", "category": "Community"}, headers=maria).json()
+        shown = lambda: next(p for p in client.get("/api/v1/feed").json() if p["id"] == made["id"])["image_url"]  # noqa: E731
+    else:
+        made = client.post("/api/v1/complaints", headers=maria, json={
+            "title": "Deep pothole", "category": "Road damage", "description": "Near the school gate",
+            "locality": "Thuckalay", "latitude": 8.24291234, "longitude": 77.3}).json()
+        assert made["latitude"] == 8.2429 and made["locality"] == "Thuckalay" and "reporter_id" not in made
+        assert [c["id"] for c in client.get("/api/v1/complaints/mine", headers=maria).json()] == [made["id"]]
+        assert client.get("/api/v1/complaints/mine", headers=admin).json() == []
+        shown = lambda: client.get(f"/api/v1/complaints/{made['id']}").json()["photo_url"]  # noqa: E731
+    target = f"{kind}:{made['id']}"
+    assert send(client, admin, spot_id=target).json()["detail"]["code"] == "invalid_spot"
+    photo = send(client, maria, spot_id=target)
+    assert photo.status_code == 201, photo.text
+    assert send(client, maria, spot_id=target).json()["detail"]["code"] == "already_has_photo"
+    assert shown() is None
+    decide = f"/api/v1/admin/spot-photos/{photo.json()['id']}/decision"
+    client.post(decide, json={"approve": True}, headers=admin)
+    assert client.get(shown()).headers["content-type"] == "image/jpeg"
+    assert client.get(URL).json() == []  # not mixed into the tourist photos
+    client.post(decide, json={"approve": False, "review_note": "Shows a face"}, headers=admin)
+    assert shown() is None
+
+
 def test_only_the_owner_can_delete(client, maria, admin):  # noqa: F811
     photo = send(client, maria).json()
     assert client.delete(f"{URL}/{photo['id']}", headers=admin).status_code == 404

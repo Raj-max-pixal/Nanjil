@@ -96,6 +96,9 @@ def complaint_schema(record: ComplaintRecord) -> Complaint:
         status=ComplaintStatus(record.status),
         acknowledgement=record.acknowledgement,
         department=record.department,
+        latitude=record.latitude,
+        longitude=record.longitude,
+        photo_url=record.photo_url,
         created_at=record.created_at,
         updated_at=record.updated_at,
     )
@@ -110,6 +113,12 @@ class ComplaintRepository:
         if status_filter:
             query = query.where(ComplaintRecord.status == status_filter)
         records = self.session.scalars(query).all()
+        return [complaint_schema(record) for record in records]
+
+    def mine(self, reporter_id: str) -> "list[Complaint]":
+        records = self.session.scalars(
+            select(ComplaintRecord).where(ComplaintRecord.reporter_id == reporter_id)
+            .order_by(ComplaintRecord.created_at.desc()).limit(100)).all()
         return [complaint_schema(record) for record in records]
 
     def get(self, complaint_id: str) -> Complaint | None:
@@ -127,6 +136,10 @@ class ComplaintRepository:
             category=payload.category,
             description=payload.description,
             locality=payload.locality,
+            reporter_id=reporter_id,
+            # About 10 metres: enough to find a pothole.
+            latitude=None if payload.latitude is None else round(payload.latitude, 4),
+            longitude=None if payload.longitude is None else round(payload.longitude, 4),
             status=ComplaintStatus.submitted.value,
             acknowledgement="community_submitted",
             created_at=stamp,

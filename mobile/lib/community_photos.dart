@@ -18,6 +18,10 @@ String _spotName(String id) {
   for (final s in tourSpots) {
     if (s.id == id) return tr(s.name, spotInfo[id]?.ta ?? '');
   }
+  if (id.startsWith('post:')) return tr('Photo on a post', 'பதிவின் படம்');
+  if (id.startsWith('report:')) {
+    return tr('Photo on a problem report', 'புகாரின் படம்');
+  }
   return id;
 }
 
@@ -267,7 +271,7 @@ class _SharePhotoScreenState extends State<SharePhotoScreen> {
                                 }),
                             title: Text(_spotName(p.spotId)),
                             subtitle: Text(switch (p.status) {
-                              'approved' => tr('Live on the photo wall', 'படச் சுவரில் உள்ளது'),
+                              'approved' => tr('Approved. Everyone can see it.', 'ஏற்கப்பட்டது. அனைவரும் பார்க்கலாம்.'),
                               'rejected' =>
                                 '${tr('Not approved', 'ஏற்கப்படவில்லை')}: ${p.reviewNote}',
                               _ => tr('Waiting for approval', 'ஒப்புதலுக்காகக் காத்திருக்கிறது'),

@@ -4,10 +4,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'city_prefs.dart';
 import 'listings_data.dart';
+import 'near_me.dart';
 import 'spot_detail_screen.dart';
 import 'tourism_data.dart';
 import 'transit_matrix.dart';
@@ -291,6 +293,7 @@ class DirectoryScreen extends StatefulWidget {
 class _DirectoryScreenState extends State<DirectoryScreen> {
   late String _cat = widget.cat;
   int _town = 0;
+  LatLng? _here;
   String _q = '';
 
   @override
@@ -300,7 +303,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
         final rows = [
           for (final l in listings)
             if (l.cat == _cat && l.name.toLowerCase().contains(_q.toLowerCase()))
-              (l, _km(l.lat, l.lng, t.$3, t.$4))
+              (l, _km(l.lat, l.lng, _here?.latitude ?? t.$3, _here?.longitude ?? t.$4))
         ]..sort((a, b) => a.$2.compareTo(b.$2));
         return [
           Wrap(spacing: 7, runSpacing: 7, children: [
@@ -331,13 +334,19 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
             const SizedBox(width: 10),
             DropdownButton<int>(
               value: _town,
-              onChanged: (v) => setState(() => _town = v ?? 0),
+              onChanged: (v) => setState(() {
+                _town = v ?? 0;
+                _here = null;
+              }),
               items: [
                 for (var i = 0; i < _towns.length; i++)
                   DropdownMenuItem(
                       value: i, child: Text(tr(_towns[i].$1, _towns[i].$2))),
               ],
             ),
+            const Spacer(),
+            NearMeChip(
+                here: _here, onChanged: (v) => setState(() => _here = v)),
           ]),
           const SizedBox(height: 8),
           if (_cat == 'hospital' || _cat == 'police')
@@ -352,7 +361,10 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
             Text(tr('Nothing matches that name.', 'எதுவும் கிடைக்கவில்லை.')),
           for (final r in rows)
             _listing(r.$1,
-                sub: tr('${r.$2.toStringAsFixed(1)} km from ${t.$1}',
+                sub: _here != null
+                    ? tr('${r.$2.toStringAsFixed(1)} km from you',
+                        'உங்களிடமிருந்து ${r.$2.toStringAsFixed(1)} கி.மீ')
+                    : tr('${r.$2.toStringAsFixed(1)} km from ${t.$1}',
                     '${t.$2}: ${r.$2.toStringAsFixed(1)} கி.மீ')),
           const SizedBox(height: 6),
           Text(

@@ -83,6 +83,18 @@ const _violet = Color(0xFF7C3AED);
 const _pink = Color(0xFFFF4D8D);
 const _lime = Color(0xFFC8FF4D);
 
+/// Opens the sign-in sheet for guests. True once the person is signed in.
+Future<bool> ensureSignedIn(BuildContext context) async {
+  if (ApiClient.instance.currentUser != null) return true;
+  final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const AuthSheet());
+  return ok == true;
+}
+
 class AuthSheet extends StatefulWidget {
   const AuthSheet({super.key, this.reminder = false});
   final bool reminder;

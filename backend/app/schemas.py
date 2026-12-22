@@ -130,6 +130,9 @@ class Complaint(BaseModel):
     status: ComplaintStatus
     acknowledgement: str = "community_submitted"
     department: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    photo_url: str | None = None
     created_at: datetime
     updated_at: datetime
 

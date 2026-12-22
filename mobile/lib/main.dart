@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax/iconsax.dart';
@@ -14,6 +15,7 @@ import 'core/api_client.dart';
 import 'city_guide.dart';
 import 'city_prefs.dart';
 import 'community_photos.dart';
+import 'compose.dart';
 import 'day_planner.dart';
 import 'empty_state.dart';
 import 'gov_services.dart';
@@ -21,9 +23,11 @@ import 'helplines_screen.dart';
 import 'join_city_screen.dart';
 import 'listings_data.dart';
 import 'local_economy.dart';
+import 'near_me.dart';
 import 'notices.dart';
 import 'photo_data.dart';
 import 'profile_screen.dart';
+import 'saved_places.dart';
 import 'search.dart';
 import 'shops_data.dart';
 import 'spot_detail_screen.dart';
@@ -927,10 +931,6 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
               ),
               icon: const Icon(Icons.smart_display_outlined, size: 27),
             ),
-          if (title == null)
-            IconButton(
-                onPressed: () {},
-                icon: const Icon(Icons.favorite_border, size: 27)),
           IconButton(
             onPressed: () => Navigator.push(
               context,
@@ -1256,31 +1256,38 @@ class _GenZStories extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 10, 4, 8),
         child: SizedBox(
           height: 92,
-          child: ListView(scrollDirection: Axis.horizontal, children: const [
-            Story(
-                name: 'Your story',
-                initials: 'You',
-                isMine: true,
-                assetPath: 'assets/images/kanyakumari-sunrise.png'),
-            Story(
-                name: 'District',
-                initials: 'KK',
-                verified: true,
-                assetPath: 'assets/images/vivekananda-rock.png'),
-            Story(
-                name: 'Nagercoil',
-                initials: 'NG',
-                assetPath: 'assets/images/muttom-lighthouse.png'),
-            Story(name: 'Food', initials: '🍛'),
-            Story(name: 'Problems', initials: '⚠'),
-            Story(name: 'Shops', initials: '🛍'),
-            Story(name: 'College', initials: '🎓'),
-            Story(name: 'Events', initials: '🎉'),
-            Story(name: 'Travel', initials: '🌴'),
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            for (final (story, page) in <(Story, Widget Function())>[
+              (const Story(name: 'New post', initials: 'You', isMine: true, assetPath: 'assets/images/kanyakumari-sunrise.png'), () => const CreatePostScreen()),
+              (const Story(name: 'Tourism', initials: 'KK', assetPath: 'assets/images/vivekananda-rock.png'), () => const TourismScreen()),
+              (const Story(name: 'Threads', initials: 'NG', assetPath: 'assets/images/muttom-lighthouse.png'), () => const ThreadsScreen()),
+              (const Story(name: 'Food', initials: '🍛'), () => const DirectoryScreen('food')),
+              (const Story(name: 'Problems', initials: '⚠'), () => const ReportsScreen()),
+              (const Story(name: 'Shops', initials: '🛍'), () => const LocalEconomyScreen()),
+              (const Story(name: 'Events', initials: '🎉'), () => const EventsScreen()),
+              (const Story(name: 'Travel', initials: '🌴'), () => const TransitScreen()),
+            ])
+              InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => Navigator.push(
+                      context, MaterialPageRoute(builder: (_) => page())),
+                  child: story),
           ]),
         ),
       );
 }
+
+const _ribbonTitles = {
+  'Voice': 'Kumari Voice',
+  'Pulse': 'Kumari Pulse',
+  'Help': 'Kumari Help Network',
+  'Development': 'Development Watch',
+  'Mobility': 'Kumari Mobility',
+  'Blood': 'Blood Connect',
+  'Education': 'Education Hub',
+  'Tourism': 'Tourism Guide',
+  'Polls': 'Citizen Polls',
+};
 
 class _HubRibbon extends StatelessWidget {
   const _HubRibbon();
@@ -1323,12 +1330,10 @@ class _HubRibbon extends StatelessWidget {
               final item = items[i];
               return InkWell(
                 borderRadius: BorderRadius.circular(15),
-                onTap: () => Navigator.push(
+                onTap: () => const KumariHubScreen()._open(
                     context,
-                    MaterialPageRoute(
-                        builder: (_) => item.$1 == 'Tourism'
-                            ? const TourismScreen()
-                            : const KumariHubScreen())),
+                    [...KumariHubScreen.signature, ...KumariHubScreen.explore]
+                        .firstWhere((f) => f.title == _ribbonTitles[item.$1])),
                 child: Container(
                   width: 92,
                   padding: const EdgeInsets.all(10),
@@ -1390,7 +1395,14 @@ class _GenZFeedState extends State<_GenZFeed> {
   @override
   void initState() {
     super.initState();
+    feedChanged.addListener(_loadFeed);
     _loadFeed();
+  }
+
+  @override
+  void dispose() {
+    feedChanged.removeListener(_loadFeed);
+    super.dispose();
   }
 
   @override
@@ -1499,6 +1511,35 @@ class _GenZFeedState extends State<_GenZFeed> {
       );
 }
 
+void _sharePost(BuildContext context, PostSummary post) {
+  final text =
+      '${post.body}\n\n${post.authorName} on Namma Kumari\nhttps://namma-kumari-web-2kf8.onrender.com';
+  showModalBottomSheet<void>(
+    context: context,
+    builder: (sheet) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(
+            leading: const Icon(Icons.chat_rounded, color: Color(0xFF15803D)),
+            title: const Text('Share on WhatsApp'),
+            onTap: () {
+              Navigator.pop(sheet);
+              openLink('https://wa.me/?text=${Uri.encodeComponent(text)}');
+            }),
+        ListTile(
+            leading: const Icon(Icons.copy_rounded),
+            title: const Text('Copy text and link'),
+            onTap: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              Navigator.pop(sheet);
+              await Clipboard.setData(ClipboardData(text: text));
+              messenger.showSnackBar(const SnackBar(content: Text('Copied')));
+            }),
+        const SizedBox(height: 12),
+      ]),
+    ),
+  );
+}
+
 class _CompactSocialPost extends StatefulWidget {
   final PostSummary post;
   final String asset;
@@ -1521,13 +1562,11 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
   late int likeCount = widget.post.likes;
   late int commentCount = widget.post.comments;
 
-  bool get isPreviewPost => widget.post.id.startsWith('fallback-');
-
   void _message(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   Future<void> _toggleLike() async {
-    if (busy) return;
+    if (busy || !await ensureSignedIn(context) || !mounted) return;
     final previous = liked;
     final previousCount = likeCount;
     setState(() {
@@ -1535,11 +1574,6 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
       likeCount += liked ? 1 : -1;
       busy = true;
     });
-    if (isPreviewPost) {
-      setState(() => busy = false);
-      _message('Preview reaction saved locally. Sign in to sync it.');
-      return;
-    }
     try {
       final result = await ApiClient.instance.toggleLike(widget.post.id);
       if (mounted) {
@@ -1550,63 +1584,42 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
       }
     } on ApiException catch (error) {
       if (!mounted) return;
-      if (error.message.contains('sign in')) {
-        _message('Like saved for this preview. Sign in to sync it.');
-      } else {
-        setState(() {
-          liked = previous;
-          likeCount = previousCount;
-        });
-        _message(error.message);
-      }
+      setState(() {
+        liked = previous;
+        likeCount = previousCount;
+      });
+      _message(error.message);
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
   Future<void> _toggleSave() async {
+    if (!await ensureSignedIn(context) || !mounted) return;
     final previous = saved;
     setState(() => saved = !saved);
-    if (isPreviewPost) {
-      _message(
-          saved ? 'Saved in this preview.' : 'Removed from preview saves.');
-      return;
-    }
     try {
       final result = await ApiClient.instance.toggleSave(widget.post.id);
       if (mounted) setState(() => saved = result.active);
     } on ApiException catch (error) {
       if (!mounted) return;
-      if (error.message.contains('sign in')) {
-        _message('Saved for this preview. Sign in to sync it.');
-      } else {
-        setState(() => saved = previous);
-        _message(error.message);
-      }
+      setState(() => saved = previous);
+      _message(error.message);
     }
   }
 
   Future<void> _toggleFollow() async {
+    if (!await ensureSignedIn(context) || !mounted) return;
     final previous = following;
     setState(() => following = !following);
-    if (isPreviewPost) {
-      _message(following
-          ? 'Following in this preview.'
-          : 'Unfollowed in this preview.');
-      return;
-    }
     try {
       final result =
           await ApiClient.instance.toggleFollow(widget.post.authorId);
       if (mounted) setState(() => following = result);
     } on ApiException catch (error) {
       if (!mounted) return;
-      if (error.message.contains('sign in')) {
-        _message('Followed for this preview. Sign in to sync it.');
-      } else {
-        setState(() => following = previous);
-        _message(error.message);
-      }
+      setState(() => following = previous);
+      _message(error.message);
     }
   }
 
@@ -1615,7 +1628,6 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
         isScrollControlled: true,
         builder: (_) => _PostCommentsSheet(
           post: widget.post,
-          previewOnly: isPreviewPost,
           onCommentAdded: () => setState(() => commentCount++),
         ),
       );
@@ -1720,8 +1732,6 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
                             fontWeight: FontWeight.w900)),
                   ),
                 ),
-              const SizedBox(width: 2),
-              const Icon(Icons.more_horiz, size: 22),
             ]),
           ),
           Padding(
@@ -1729,6 +1739,7 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
               child: Text(widget.post.body,
                   style: const TextStyle(
                       fontSize: 15, height: 1.4, fontWeight: FontWeight.w500))),
+          if (widget.post.imageUrl != null)
           GestureDetector(
             onDoubleTap: _toggleLike,
             child: Padding(
@@ -1739,13 +1750,10 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
                     aspectRatio: 1.7,
                     child: ClipRRect(
                         borderRadius: BorderRadius.circular(18),
-                        child: widget.post.imageUrl == null
-                            ? Image.asset(widget.asset, fit: BoxFit.cover)
-                            : Image.network(widget.post.imageUrl!,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Image.asset(
-                                    widget.asset,
-                                    fit: BoxFit.cover)))),
+                        child: Image.network(widget.post.imageUrl!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) =>
+                                const ColoredBox(color: Color(0xFFF1ECFA))))),
               ),
             ),
           ),
@@ -1758,7 +1766,7 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
               _action(Icons.mode_comment_outlined, '$commentCount',
                   _openComments),
               _action(Icons.send_outlined, null,
-                  () => _message('Share options opened.')),
+                  () => _sharePost(context, widget.post)),
               const Spacer(),
               _action(saved ? Icons.bookmark : Icons.bookmark_border, null,
                   _toggleSave,
@@ -1771,11 +1779,9 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
 
 class _PostCommentsSheet extends StatefulWidget {
   final PostSummary post;
-  final bool previewOnly;
   final VoidCallback onCommentAdded;
   const _PostCommentsSheet(
       {required this.post,
-      required this.previewOnly,
       required this.onCommentAdded});
   @override
   State<_PostCommentsSheet> createState() => _PostCommentsSheetState();
@@ -1794,10 +1800,6 @@ class _PostCommentsSheetState extends State<_PostCommentsSheet> {
   }
 
   Future<void> _load() async {
-    if (widget.previewOnly) {
-      setState(() => loading = false);
-      return;
-    }
     try {
       final loaded = await ApiClient.instance.getComments(widget.post.id);
       if (mounted) setState(() => comments = loaded);
@@ -1811,17 +1813,8 @@ class _PostCommentsSheetState extends State<_PostCommentsSheet> {
   Future<void> _send() async {
     final text = controller.text.trim();
     if (text.isEmpty || sending) return;
+    if (!await ensureSignedIn(context) || !mounted) return;
     setState(() => sending = true);
-    if (widget.previewOnly) {
-      controller.clear();
-      widget.onCommentAdded();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Preview comment added locally. Sign in to sync.')));
-        setState(() => sending = false);
-      }
-      return;
-    }
     try {
       final created = await ApiClient.instance.addComment(widget.post.id, text);
       if (!mounted) return;
@@ -2629,7 +2622,7 @@ final _appPages = <SearchItem>[
       words: 'hospital doctor clinic medical மருத்துவமனை மருத்துவர் டாக்டர் ആശുപത്രി ഡോക്ടർ', weight: 19),
   SearchItem('Report a problem', 'Road, water, garbage, streetlight', Icons.campaign_rounded,
       (c) => _go(c, const ReportScreen()),
-      words: 'complaint pothole drainage electricity broken புகார் குடிநீர் தண்ணீர் சாலை குப்பை தெருவிளக்கு மின்சாரம் பிரச்சனை പരാതി വെള്ളം റോഡ് മാലിന്യം', weight: 15),
+      words: 'complaint reports pothole drainage electricity broken புகார் குடிநீர் தண்ணீர் சாலை குப்பை தெருவிளக்கு மின்சாரம் பிரச்சனை പരാതി വെള്ളം റോഡ് മാലിന്യം', weight: 15),
   SearchItem('Hotels and places to stay', 'Nearest first', Icons.hotel_rounded,
       (c) => _go(c, const LocalEconomyScreen(tab: 1)),
       words: 'hotel lodge room homestay விடுதி தங்க அறை ஹோட்டல் ഹോട്ടൽ മുറി താമസം', weight: 14),
@@ -2668,6 +2661,14 @@ final _appPages = <SearchItem>[
   SearchItem('Plan my day', 'A route through real places', Icons.route_rounded,
       (c) => _go(c, planMyDay()), words: 'trip itinerary பயணம் திட்டம் യാത്ര', weight: 8),
 ];
+
+SearchItem? savedPlaceItem(String id) {
+  final p = kumariPlaces.where((p) => p.id == id).firstOrNull;
+  return p == null
+      ? null
+      : SearchItem(p.name, '${p.category} · ${p.area}', p.icon,
+          (c) => _go(c, PlaceDetailScreen(place: p)));
+}
 
 DayPlannerScreen planMyDay() => DayPlannerScreen(fallback: [
       for (final p in kumariPlaces)
@@ -2863,111 +2864,7 @@ class Story extends StatelessWidget {
       );
 }
 
-class DarkHomePost extends StatefulWidget {
-  final String name, handle, caption, location, asset, likes, comments;
-  final bool verified;
-  const DarkHomePost({
-    super.key,
-    required this.name,
-    required this.handle,
-    required this.caption,
-    required this.location,
-    required this.asset,
-    required this.likes,
-    required this.comments,
-    this.verified = false,
-  });
-  @override
-  State<DarkHomePost> createState() => _DarkHomePostState();
-}
 
-class _DarkHomePostState extends State<DarkHomePost> {
-  bool liked = false;
-  bool saved = false;
-  @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        color: Colors.black,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 9, 8, 8),
-            child: Row(children: [
-              CircleAvatar(
-                  radius: 17, backgroundImage: AssetImage(widget.asset)),
-              const SizedBox(width: 9),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Row(children: [
-                      Flexible(
-                          child: Text(widget.name,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800))),
-                      if (widget.verified) ...[
-                        const SizedBox(width: 4),
-                        const Icon(Icons.verified,
-                            size: 14, color: Color(0xFF4BA3FF))
-                      ]
-                    ]),
-                    Text('${widget.location} · 12m',
-                        style: const TextStyle(
-                            color: Colors.white60, fontSize: 11)),
-                  ])),
-              const Icon(Icons.more_horiz, color: Colors.white),
-            ]),
-          ),
-          AspectRatio(
-              aspectRatio: 1.3,
-              child: Image.asset(widget.asset, fit: BoxFit.cover)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 11),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                GestureDetector(
-                    onTap: () => setState(() => liked = !liked),
-                    child: Icon(liked ? Icons.favorite : Icons.favorite_border,
-                        color: liked ? const Color(0xFFED4956) : Colors.white,
-                        size: 25)),
-                const SizedBox(width: 16),
-                const Icon(Icons.mode_comment_outlined,
-                    color: Colors.white, size: 23),
-                const SizedBox(width: 16),
-                const Icon(Icons.send_outlined, color: Colors.white, size: 23),
-                const Spacer(),
-                GestureDetector(
-                    onTap: () => setState(() => saved = !saved),
-                    child: Icon(saved ? Icons.bookmark : Icons.bookmark_border,
-                        color: Colors.white, size: 25)),
-              ]),
-              const SizedBox(height: 7),
-              Text('${widget.likes} likes',
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800)),
-              const SizedBox(height: 4),
-              Text.rich(TextSpan(
-                  style: const TextStyle(
-                      color: Colors.white, fontSize: 12, height: 1.35),
-                  children: [
-                    TextSpan(
-                        text: '${widget.handle} ',
-                        style: const TextStyle(fontWeight: FontWeight.w800)),
-                    TextSpan(text: widget.caption),
-                  ])),
-              const SizedBox(height: 4),
-              Text('View all ${widget.comments} comments',
-                  style: const TextStyle(color: Colors.white54, fontSize: 11.5)),
-            ]),
-          ),
-        ]),
-      );
-}
 
 class ThreadsScreen extends StatefulWidget {
   const ThreadsScreen({super.key});
@@ -3204,32 +3101,6 @@ class RentalsScreen extends StatelessWidget {
                     .toList()
                 : const <(String, String, String, String, IconData)>[];
             return ListView(children: [
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: TextField(
-                    decoration: InputDecoration(
-                        hintText: 'Search homes, PG, hostels or shops',
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: IconButton(
-                            onPressed: () {}, icon: const Icon(Icons.tune)))),
-              ),
-              SizedBox(
-                height: 42,
-                child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    children: const [
-                      ChoiceChip(label: Text('Everything'), selected: true),
-                      SizedBox(width: 6),
-                      ChoiceChip(label: Text('Homes'), selected: false),
-                      SizedBox(width: 6),
-                      ChoiceChip(label: Text('Hostels'), selected: false),
-                      SizedBox(width: 6),
-                      ChoiceChip(label: Text('PG'), selected: false),
-                      SizedBox(width: 6),
-                      ChoiceChip(label: Text('Shops'), selected: false),
-                    ]),
-              ),
               if (items.isEmpty)
                 EmptyNote(
                     icon: Icons.home_work_rounded,
@@ -3266,11 +3137,6 @@ class RentalsScreen extends StatelessWidget {
                             const SizedBox(height: 14),
                             const Text(
                                 'See the place and check the owner before you pay anything.'),
-                            const SizedBox(height: 16),
-                            FilledButton.icon(
-                                onPressed: () {},
-                                icon: const Icon(Icons.phone_outlined),
-                                label: const Text('Contact owner')),
                           ]),
                         ),
                       ),
@@ -3467,284 +3333,10 @@ class _NewsCard extends StatelessWidget {
       );
 }
 
-class OfficialCard extends StatelessWidget {
-  const OfficialCard({super.key});
-  @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 8, 9),
-            child: Row(children: [
-              const CircleAvatar(
-                  backgroundColor: Color(0xFFE2F0F8),
-                  foregroundColor: Colors.blue,
-                  child: Icon(Icons.apartment)),
-              const SizedBox(width: 10),
-              const Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Row(children: [
-                      Flexible(
-                          child: Text('Kanyakumari District Updates',
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w700, fontSize: 12))),
-                      SizedBox(width: 5),
-                      Icon(Icons.verified, color: Colors.blue, size: 15)
-                    ]),
-                    Text('Kanyakumari District · 42m',
-                        style: TextStyle(fontSize: 11.5, color: Colors.black54)),
-                  ])),
-              IconButton(onPressed: () {}, icon: const Icon(Icons.more_horiz)),
-            ]),
-          ),
-          const PostMedia(
-              title: 'RAIN\nALERT',
-              subtitle: 'KANYAKUMARI DISTRICT',
-              icon: Icons.cloudy_snowing,
-              colors: [Color(0xFF173C5A), Color(0xFF498FA6)],
-              official: true),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(12, 7, 12, 11),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _SocialBar(likes: '248', comments: '31'),
-              SizedBox(height: 8),
-              Text('248 likes',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-              SizedBox(height: 5),
-              Text.rich(TextSpan(
-                  style: TextStyle(
-                      fontSize: 12, height: 1.35, color: Colors.black),
-                  children: [
-                    TextSpan(
-                        text: 'kk_updates ',
-                        style: TextStyle(fontWeight: FontWeight.w700)),
-                    TextSpan(
-                        text:
-                            'Heavy rain is forecast this evening. Avoid low-lying roads and follow verified district advisories.')
-                  ])),
-              SizedBox(height: 5),
-              Text('View all 31 comments',
-                  style: TextStyle(fontSize: 12, color: Colors.black54)),
-              SizedBox(height: 4),
-              Text('Official source · District Disaster Management',
-                  style: TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFF1677A6),
-                      fontWeight: FontWeight.w600)),
-            ]),
-          ),
-        ],
-      );
-}
 
-class PostCard extends StatelessWidget {
-  final String name, handle, body, location, likes, comments;
-  final String mediaTitle;
-  final IconData mediaIcon;
-  final List<Color> colors;
-  final String? assetPath;
-  final String? badge;
-  const PostCard({
-    super.key,
-    required this.name,
-    required this.handle,
-    required this.body,
-    required this.location,
-    required this.likes,
-    required this.comments,
-    required this.mediaTitle,
-    required this.mediaIcon,
-    required this.colors,
-    this.assetPath,
-    this.badge,
-  });
-  @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 7, 8, 6),
-            child: Row(children: [
-              CircleAvatar(
-                  radius: 17,
-                  backgroundColor: const Color(0xFFE7EEE9),
-                  child: Text(name[0],
-                      style: const TextStyle(
-                          color: deepGreen, fontWeight: FontWeight.bold))),
-              const SizedBox(width: 8),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Row(children: [
-                      Text(name,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w700, fontSize: 12)),
-                      if (badge != null) ...[
-                        const SizedBox(width: 5),
-                        const Icon(Icons.verified,
-                            color: Colors.green, size: 14)
-                      ]
-                    ]),
-                    Text('$location · 2h',
-                        style: const TextStyle(
-                            fontSize: 11.5, color: Colors.black54)),
-                  ])),
-              const Icon(Icons.more_horiz),
-            ]),
-          ),
-          PostMedia(
-              title: mediaTitle,
-              subtitle: location.toUpperCase(),
-              icon: mediaIcon,
-              colors: colors,
-              assetPath: assetPath),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 9),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _SocialBar(likes: likes, comments: comments),
-              const SizedBox(height: 5),
-              Text('$likes likes',
-                  style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 3),
-              Text.rich(TextSpan(
-                  style: const TextStyle(
-                      fontSize: 12, height: 1.3, color: Colors.black),
-                  children: [
-                    TextSpan(
-                        text: '$handle ',
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
-                    TextSpan(text: body)
-                  ])),
-              const SizedBox(height: 3),
-              Text('View all $comments comments',
-                  style: const TextStyle(fontSize: 12, color: Colors.black54)),
-            ]),
-          ),
-        ],
-      );
-}
 
-class PostMedia extends StatelessWidget {
-  final String title, subtitle;
-  final IconData icon;
-  final List<Color> colors;
-  final bool official;
-  final String? assetPath;
-  const PostMedia(
-      {super.key,
-      required this.title,
-      required this.subtitle,
-      required this.icon,
-      required this.colors,
-      this.official = false,
-      this.assetPath});
-  @override
-  Widget build(BuildContext context) => AspectRatio(
-      aspectRatio: 1.75,
-      child: Container(
-          decoration: assetPath == null
-              ? BoxDecoration(
-                  gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: colors))
-              : null,
-          child: Stack(fit: StackFit.expand, children: [
-            if (assetPath != null) Image.asset(assetPath!, fit: BoxFit.cover),
-            if (assetPath != null)
-              const DecoratedBox(
-                  decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Colors.transparent, Color(0xB3000000)]))),
-            if (assetPath == null)
-              Positioned(
-                  right: -20,
-                  bottom: -20,
-                  child: Icon(icon,
-                      size: 150, color: Colors.white.withValues(alpha: .12))),
-            Positioned(
-                left: 18,
-                right: 18,
-                bottom: 18,
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (official)
-                        Container(
-                            margin: const EdgeInsets.only(bottom: 6),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 9, vertical: 5),
-                            decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(20)),
-                            child: const Text('OFFICIAL UPDATE',
-                                style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFF1677A6)))),
-                      Text(title,
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 23,
-                              fontWeight: FontWeight.w900,
-                              height: .9,
-                              letterSpacing: -1.5)),
-                      const SizedBox(height: 5),
-                      Text(subtitle,
-                          style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.6))
-                    ]))
-          ])));
-}
 
-class _SocialBar extends StatefulWidget {
-  final String likes, comments;
-  const _SocialBar({required this.likes, required this.comments});
-  @override
-  State<_SocialBar> createState() => _SocialBarState();
-}
 
-class _SocialBarState extends State<_SocialBar> {
-  bool liked = false;
-  bool saved = false;
-  @override
-  Widget build(BuildContext context) => Row(
-        children: [
-          GestureDetector(
-            onTap: () => setState(() => liked = !liked),
-            child: AnimatedScale(
-              scale: liked ? 1.12 : 1,
-              duration: const Duration(milliseconds: 180),
-              child: Icon(liked ? Icons.favorite : Icons.favorite_border,
-                  size: 24,
-                  color: liked ? const Color(0xFFED4956) : Colors.black),
-            ),
-          ),
-          const SizedBox(width: 15),
-          const Icon(Icons.mode_comment_outlined, size: 22),
-          const SizedBox(width: 15),
-          const Icon(Icons.send_outlined, size: 22),
-          const Spacer(),
-          GestureDetector(
-            onTap: () => setState(() => saved = !saved),
-            child:
-                Icon(saved ? Icons.bookmark : Icons.bookmark_border, size: 24),
-          ),
-        ],
-      );
-}
 
 class ExploreScreen extends StatelessWidget {
   const ExploreScreen({super.key});
@@ -4679,22 +4271,8 @@ class _WorkScreenState extends State<WorkScreen> {
               Text('Local jobs, services and flexible work',
                   style: TextStyle(fontSize: 11.5, color: Colors.black54)),
             ]),
-        actions: [
-          IconButton(onPressed: () {}, icon: const Icon(Icons.bookmark_border))
-        ],
       ),
       body: ListView(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
-          child: TextField(
-            decoration: InputDecoration(
-              hintText: 'Search work in Nagercoil',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: IconButton(
-                  onPressed: () {}, icon: const Icon(Icons.tune_outlined)),
-            ),
-          ),
-        ),
         SizedBox(
           height: 46,
           child: ListView.separated(
@@ -4807,12 +4385,6 @@ class _WorkCard extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 12)),
                 ],
-                const SizedBox(height: 16),
-                FilledButton(
-                    onPressed: () {},
-                    style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(44)),
-                    child: const Text('View contact & apply')),
               ]),
             ),
           ),
@@ -5320,6 +4892,7 @@ class _LiveMapCanvas extends StatefulWidget {
 
 class _LiveMapCanvasState extends State<_LiveMapCanvas> {
   final controller = MapController();
+  LatLng? me;
 
   void zoom(double delta) {
     final camera = controller.camera;
@@ -5366,6 +4939,22 @@ class _LiveMapCanvasState extends State<_LiveMapCanvas> {
               ),
             ),
             _PlacePins(places: widget.places, onTap: widget.onTap),
+            if (me != null)
+              MarkerLayer(markers: [
+                Marker(
+                    point: me!,
+                    width: 24,
+                    height: 24,
+                    child: Semantics(
+                      label: 'You are here',
+                      child: Container(
+                          decoration: BoxDecoration(
+                              color: const Color(0xFF2563EB),
+                              shape: BoxShape.circle,
+                              border:
+                                  Border.all(color: Colors.white, width: 4))),
+                    )),
+              ]),
             RichAttributionWidget(
               attributions: [
                 TextSourceAttribution(
@@ -5383,8 +4972,12 @@ class _LiveMapCanvasState extends State<_LiveMapCanvas> {
           child: Column(children: [
             _MapControl(
                 icon: Iconsax.gps,
-                onTap: () =>
-                    controller.move(const LatLng(8.1833, 77.4119), 13)),
+                onTap: () async {
+                  final here = await findMe(context);
+                  if (here == null || !mounted) return;
+                  setState(() => me = here);
+                  controller.move(here, 14);
+                }),
             const SizedBox(height: 7),
             _MapControl(icon: Iconsax.add, onTap: () => zoom(1)),
             const SizedBox(height: 7),
@@ -5794,10 +5387,7 @@ class PlaceDetailScreen extends StatelessWidget {
                         label: const Text('Directions'))),
                 const SizedBox(width: 8),
                 Expanded(
-                    child: OutlinedButton.icon(
-                        onPressed: () {},
-                        icon: const Icon(Icons.bookmark_border),
-                        label: const Text('Save'))),
+                    child: SavePlaceButton(place.id)),
               ]),
               if (place.address != null)
                 Padding(
@@ -6159,266 +5749,7 @@ class PlaceCard extends StatelessWidget {
       );
 }
 
-class ReportScreen extends StatefulWidget {
-  const ReportScreen({super.key});
-  @override
-  State<ReportScreen> createState() => _ReportScreenState();
-}
 
-class _ReportScreenState extends State<ReportScreen> {
-  int step = 0;
-  bool submitting = false;
-  String category = 'Road damage';
-  final title = TextEditingController();
-  final description = TextEditingController();
-
-  List<Widget> get content {
-    if (step == 0) {
-      return [
-        const Text(
-          'What is the problem?',
-          style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 7),
-        const Text(
-          'Choose the closest category. You can add details next.',
-          style: TextStyle(color: Colors.black54),
-        ),
-        const SizedBox(height: 20),
-        RadioGroup<String>(
-          groupValue: category,
-          onChanged: (next) => setState(() => category = next!),
-          child: Column(
-            children: [
-              'Road damage',
-              'Garbage',
-              'Water supply',
-              'Drainage',
-              'Electricity',
-              'Streetlight',
-              'Public transport',
-              'Other',
-            ]
-                .map(
-                  (value) => RadioListTile<String>(
-                    value: value,
-                    title: Text(value),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    tileColor: const Color(0x9EFFFFFF),
-                  ),
-                )
-                .toList(),
-          ),
-        ),
-      ];
-    }
-    if (step == 1) {
-      return [
-        const Text(
-          'Add clear details',
-          style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: title,
-          decoration: const InputDecoration(
-            labelText: 'Short title',
-            hintText: 'Example: Deep pothole near school',
-          ),
-        ),
-        const SizedBox(height: 13),
-        TextField(
-          controller: description,
-          maxLines: 5,
-          decoration: const InputDecoration(
-            labelText: 'What happened?',
-            hintText: 'Describe the location and safety impact',
-          ),
-        ),
-        const SizedBox(height: 13),
-        const Card(
-          child: ListTile(
-            leading: Icon(Icons.add_a_photo_outlined, color: green),
-            title: Text('Add photo or video'),
-            subtitle: Text('Do not include faces unless necessary'),
-            trailing: Icon(Icons.chevron_right),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.my_location, color: green),
-            title: const Text('Use current location'),
-            subtitle: const Text(
-              'You control whether precise location is shared',
-            ),
-            trailing: Switch(value: true, onChanged: (_) {}),
-          ),
-        ),
-      ];
-    }
-    return [
-      const Text(
-        'Review and submit',
-        style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
-      ),
-      const SizedBox(height: 18),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                category,
-                style: const TextStyle(
-                  color: green,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 7),
-              Text(
-                title.text.isEmpty ? 'Untitled report' : title.text,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                description.text.isEmpty
-                    ? 'No description provided'
-                    : description.text,
-              ),
-              const SizedBox(height: 12),
-              const Row(
-                children: [
-                  Icon(Icons.location_on_outlined, size: 17),
-                  Text(' Current location · private precision'),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-      const SizedBox(height: 13),
-      Container(
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFF1D6),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: const Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.info_outline, color: Color(0xFFA56500)),
-            SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'This starts as a community-submitted report. We will clearly tell you if a government department officially acknowledges it.',
-                style: TextStyle(fontSize: 12, height: 1.4),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ];
-  }
-
-  Future<void> continueFlow() async {
-    if (step < 2) {
-      if (step == 1 &&
-          (title.text.trim().length < 5 ||
-              description.text.trim().length < 10)) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Add a clear title and description to continue.')));
-        return;
-      }
-      setState(() => step++);
-      return;
-    }
-    setState(() => submitting = true);
-    try {
-      final receipt = await ApiClient.instance.createComplaint(
-        title: title.text.trim(),
-        category: category,
-        description: description.text.trim(),
-        locality: 'Nagercoil',
-      );
-      if (!mounted) return;
-      showDialog(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          icon: const Icon(Icons.check_circle, color: green, size: 44),
-          title: const Text('Report submitted'),
-          content: Text(
-            'Reference ${receipt.reference}\n\nThis is currently community submitted. You can track every update from your profile.',
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () =>
-                  Navigator.popUntil(context, (route) => route.isFirst),
-              child: const Text('Done'),
-            ),
-          ],
-        ),
-      );
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.message)));
-    } finally {
-      if (mounted) setState(() => submitting = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: const Text('Report a problem'),
-          backgroundColor: const Color(0x96FFFFFF),
-          surfaceTintColor: Colors.transparent,
-        ),
-        body: SafeArea(
-          child: Column(
-            children: [
-              LinearProgressIndicator(value: (step + 1) / 3),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: content,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: FilledButton(
-                  onPressed: submitting ? null : continueFlow,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                  ),
-                  child: submitting
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                              color: Colors.white, strokeWidth: 2))
-                      : Text(step < 2 ? 'Continue' : 'Submit report'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-
-  @override
-  void dispose() {
-    title.dispose();
-    description.dispose();
-    super.dispose();
-  }
-}
 
 class ReelsScreen extends StatefulWidget {
   final bool embedded;
@@ -6553,137 +5884,7 @@ class ReelItem extends StatelessWidget {
 }
 
 
-class CreatePostScreen extends StatefulWidget {
-  const CreatePostScreen({super.key});
-  @override
-  State<CreatePostScreen> createState() => _CreatePostScreenState();
-}
 
-class _CreatePostScreenState extends State<CreatePostScreen> {
-  int selected = 0;
-  String category = 'Community';
-  bool sharing = false;
-  final caption = TextEditingController();
-  final assets = const [
-    'assets/images/kanyakumari-sunrise.png',
-    'assets/images/muttom-lighthouse.png',
-    'assets/images/vivekananda-rock.png'
-  ];
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-            backgroundColor: const Color(0x96FFFFFF),
-            surfaceTintColor: Colors.transparent,
-            title: const Text('New post',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            actions: [
-              TextButton(
-                  onPressed: sharing ? null : _sharePost,
-                  child: sharing
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('Share',
-                          style: TextStyle(
-                              color: Color(0xFF0095F6),
-                              fontWeight: FontWeight.w800)))
-            ]),
-        body: ListView(children: [
-          AspectRatio(
-              aspectRatio: 1.18,
-              child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
-                  child: Image.asset(assets[selected],
-                      key: ValueKey(selected), fit: BoxFit.cover))),
-          SizedBox(
-              height: 76,
-              child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.all(8),
-                  itemBuilder: (_, i) => GestureDetector(
-                      onTap: () => setState(() => selected = i),
-                      child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          width: 60,
-                          decoration: BoxDecoration(
-                              border: Border.all(
-                                  color: selected == i
-                                      ? const Color(0xFF0095F6)
-                                      : Colors.transparent,
-                                  width: 3),
-                              borderRadius: BorderRadius.circular(8),
-                              image: DecorationImage(
-                                  image: AssetImage(assets[i]),
-                                  fit: BoxFit.cover)))),
-                  separatorBuilder: (_, __) => const SizedBox(width: 6),
-                  itemCount: assets.length)),
-          Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-              child: TextField(
-                  controller: caption,
-                  maxLines: 4,
-                  decoration: const InputDecoration(
-                      hintText: 'Write a caption…',
-                      filled: false,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none))),
-          const Divider(),
-          SizedBox(
-              height: 44,
-              child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  children: ['Community', 'Tourism', 'Local news', 'Events']
-                      .map((item) => Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: ChoiceChip(
-                              label: Text(item),
-                              selected: category == item,
-                              showCheckmark: false,
-                              onSelected: (_) =>
-                                  setState(() => category = item))))
-                      .toList())),
-          const ListTile(
-              leading: Icon(Icons.location_on_outlined),
-              title: Text('Add location'),
-              trailing: Icon(Icons.chevron_right)),
-          const ListTile(
-              leading: Icon(Icons.person_add_alt),
-              title: Text('Tag people'),
-              trailing: Icon(Icons.chevron_right)),
-        ]),
-      );
-
-  Future<void> _sharePost() async {
-    final body = caption.text.trim();
-    if (body.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Write a caption before sharing.')));
-      return;
-    }
-    setState(() => sharing = true);
-    try {
-      await ApiClient.instance.createPost(body: body, category: category);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Post shared with your community')));
-      Navigator.pop(context, true);
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.message)));
-    } finally {
-      if (mounted) setState(() => sharing = false);
-    }
-  }
-
-  @override
-  void dispose() {
-    caption.dispose();
-    super.dispose();
-  }
-}
 
 class MessagesScreen extends StatelessWidget {
   const MessagesScreen({super.key});
