@@ -70,6 +70,8 @@ void main() {
   });
 
   testWidgets('finds a government service by search', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(500, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const MaterialApp(home: GovServicesScreen()));
     await tester.enterText(find.byType(TextField).first, 'birth');
     await tester.pump();
