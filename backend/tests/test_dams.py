@@ -34,9 +34,18 @@ uraiyar
 54.12 44.54 46.92 35.83 80.4445
 89 Kodaiyar Poigaiyar 42.65 104.85 15.1 24.02 22.9089
 """
-FLOWS = """<table><tr><td>1</td><td> Pechiparai </td><td>48</td><td>4350</td><td><b>29.9</b></td><td>2029</td>
-<td>388</td><td>1,519</td><td>41.78</td><td>3446</td></tr>
-<tr><td>Perunchani</td><td>77</td><td>2890</td><td>70.5</td><td>644</td><td>43</td><td>200</td></tr></table>"""
+# Rows are never closed on the real page.
+FLOWS = """<table><thead><tr class="danger"><th>Reservoirs</th></tr></thead>
+<tr class="bg-info" >
+           <td>Pechiparai</td>\r
+           <td>48</td><td>4350</td><td>29.9</td><td>2029</td><td>388</td><td>1,519</td><td>41.68</td><td>3432</td>
+           <tr>
+
+<tr class="bg-info" >
+           <td>Perunchani</td>
+           <td>77</td><td>2890</td><td>70.5</td><td>638</td><td>43</td><td>200</td><td>65.04</td><td>1823</td>
+           <tr>
+</table>"""
 
 
 @pytest.fixture(autouse=True)

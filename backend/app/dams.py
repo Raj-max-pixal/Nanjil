@@ -109,7 +109,8 @@ def parse_report(text: str, day: date) -> dict[str, tuple[float, float]]:
 def parse_flows(page: str) -> dict[str, tuple[float, float, float]]:
     """Level, inflow and outflow from the Agriculture department's table."""
     found = {}
-    for row in re.findall(r"<tr\b.*?</tr>", page, re.S | re.I):
+    # The page opens a new row instead of closing the last one.
+    for row in re.split(r"<tr\b", page, flags=re.I):
         cells = [html.unescape(re.sub(r"<[^>]+>", "", c)).strip() for c in re.findall(r"<td\b[^>]*>(.*?)</td>", row, re.S | re.I)]
         for dam, name in FLOW_NAMES.items():
             if name not in cells:
