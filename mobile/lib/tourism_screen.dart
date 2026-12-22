@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'city_prefs.dart';
 import 'spot_detail_screen.dart';
+import 'photo_data.dart';
 import 'tourism_data.dart';
+import 'ui/photo_ui.dart';
 
 String spotName(TourSpot s) => tr(s.name, spotInfo[s.id]?.ta ?? '');
 
@@ -154,6 +156,20 @@ class _SpotCard extends StatelessWidget {
         border: Border.all(color: Colors.black.withOpacity(.06)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (spotPhotos[s.id] != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: GestureDetector(
+              onTap: () => openSpot(context, s),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: SizedBox(
+                    height: 200,
+                    width: double.infinity,
+                    child: PhotoFill(spotPhotos[s.id]!.first, size: 1280)),
+              ),
+            ),
+          ),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
             width: 44,
@@ -239,77 +255,55 @@ class HomeTourismSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(2, 10, 2, 6),
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 9),
               child: Text(title,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800)),
             ),
             SizedBox(
-              height: 112 * scale,
+              height: 268,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 18),
                 itemCount: items.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (_, i) {
-                  final s = items[i];
-                  final col = s.hidden ? _teal : _gold;
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: () => openSpot(context, s),
-                    child: Container(
-                      width: 150,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [col.withOpacity(.30), Colors.white]),
-                        border: Border.all(color: col.withOpacity(.5)),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(_iconFor(s.kind), color: _ink, size: 24),
-                            const Spacer(),
-                            Text(spotName(s),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontSize: 12.5, fontWeight: FontWeight.w900, height: 1.15)),
-                            Text(s.area,
-                                style: const TextStyle(fontSize: 11, color: Colors.black54)),
-                          ]),
-                    ),
-                  );
-                },
+                separatorBuilder: (_, __) => const SizedBox(width: 11),
+                itemBuilder: (_, i) => SpotPhotoCard(items[i],
+                    onTap: () => openSpot(context, items[i])),
               ),
             ),
           ],
         );
+    // Places with photos come first.
+    List<TourSpot> pick(bool hidden) => [
+          ...tourSpots.where((s) => s.hidden == hidden && spotPhotos[s.id] != null),
+          ...tourSpots.where((s) => s.hidden == hidden && spotPhotos[s.id] == null),
+        ];
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(13, 11, 13, 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.black.withOpacity(.06)),
-      ),
+    return NightPanel(
+      title: tr('Discover Kumari', 'குமரியைக் காண்போம்'),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        const LangToggle(),
+        TextButton(
+            onPressed: all,
+            style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFFC8FF4D)),
+            child: Text(tr('See all →', 'அனைத்தும் →'))),
+      ]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(
-              child: Text(tr('Discover Kumari', 'குமரியைக் காண்போம்'),
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -.5))),
-          const LangToggle(),
-          TextButton(onPressed: all, child: Text(tr('See all →', 'அனைத்தும் →'))),
-        ]),
-        row(tr('⭐ Popular spots', '⭐ பிரபல இடங்கள்'), tourSpots.where((s) => !s.hidden).take(10).toList()),
-        row(tr('💎 Hidden gems', '💎 மறைந்த இடங்கள்'), tourSpots.where((s) => s.hidden).toList()),
+        row(tr('⭐ Popular spots', '⭐ பிரபல இடங்கள்'), pick(false)),
+        row(tr('💎 Hidden gems', '💎 மறைந்த இடங்கள்'), pick(true)),
         Padding(
-          padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 9),
           child: Text(tr('Local services', 'உள்ளூர் சேவைகள்'),
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800)),
         ),
         GridView(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
           gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
               maxCrossAxisExtent: 150,
               mainAxisExtent: 84 * scale,
@@ -319,24 +313,28 @@ class HomeTourismSection extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           children: [
             for (final sv in services)
-              InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: sv.$4,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: sv.$3.withOpacity(.10),
-                    border: Border.all(color: sv.$3.withOpacity(.25)),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(sv.$2, color: sv.$3, size: 26),
-                    const SizedBox(height: 6),
-                    Text(tr(sv.$1, _servicesTa[sv.$1] ?? ''),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-                  ]),
+              Material(
+                color: nightCard,
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: sv.$4,
+                  child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(sv.$2,
+                            color: Color.lerp(sv.$3, Colors.white, .45),
+                            size: 26),
+                        const SizedBox(height: 6),
+                        Text(tr(sv.$1, _servicesTa[sv.$1] ?? ''),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700)),
+                      ]),
                 ),
               ),
           ],

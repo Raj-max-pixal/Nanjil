@@ -5,7 +5,9 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'city_prefs.dart';
+import 'photo_data.dart';
 import 'tourism_data.dart';
+import 'ui/photo_ui.dart';
 
 const ferryUrl = 'https://psckfs.tn.gov.in/';
 const _walk = 'https://namma-kumari-web-2kf8.onrender.com/walk/index.html';
@@ -106,7 +108,10 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 40),
                   children: [
-                    _photo(),
+                    if (spotPhotos[s.id] != null)
+                      PhotoGallery(spotPhotos[s.id]!, s.name)
+                    else
+                      _photo(),
                     Text(tr(s.name, i?.ta ?? ''),
                         style: const TextStyle(
                             fontSize: 25,
@@ -149,12 +154,21 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
                                   onPressed: () => openLink('https://${i.source}'),
                                   child: Text(tr('Source: ${i.source.split('/').first}, checked 22 Dec 2026',
                                       'ஆதாரம்: ${i.source.split('/').first}, 22 டிச 2026')))),
-                      if (ferry)
-                        _card(
-                            Icons.confirmation_number_outlined,
-                            tr('Ferry tickets', 'படகு டிக்கெட்'),
-                            tr('Normal entry ₹100, special entry ₹300 per person in December 2026. The memorial charges its own entry separately. Check the official site for today\'s price and slots.',
-                                'டிசம்பர் 2026 நிலவரப்படி ஒருவருக்குச் சாதாரண நுழைவு ₹100, சிறப்பு நுழைவு ₹300. நினைவு மண்டப நுழைவுக் கட்டணம் தனி. இன்றைய விலை, நேரத்தை அதிகாரப்பூர்வ தளத்தில் பார்க்கவும்.')),
+                      if (spotTickets[s.id] != null) ...[
+                        Text(tr('Tickets', 'டிக்கெட்'),
+                            style: const TextStyle(
+                                fontSize: 17, fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 8),
+                        Wrap(spacing: 10, runSpacing: 10, children: [
+                          for (final k in spotTickets[s.id]!)
+                            SizedBox(
+                                width: 290,
+                                height: 190 +
+                                    86 * MediaQuery.textScalerOf(context).scale(1),
+                                child: TicketCard(k)),
+                        ]),
+                        const SizedBox(height: 12),
+                      ],
                       _card(Icons.wb_sunny_outlined,
                           tr('Best time to visit', 'செல்ல ஏற்ற நேரம்'),
                           tr(i.best, i.bestTa)),
@@ -169,6 +183,12 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
                                 style: const TextStyle(
                                     fontSize: 12, color: Color(0xFF5B5468)))),
                       _wiki(i, ta),
+                      const SizedBox(height: 16),
+                      Text(tr('See what people are posting', 'மக்கள் பகிர்பவை'),
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w900)),
+                      const SizedBox(height: 8),
+                      SocialLinks('${s.name} Kanyakumari'),
                     ],
                   ],
                 ),
