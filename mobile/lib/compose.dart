@@ -76,9 +76,12 @@ class PhotoBox extends StatelessWidget {
                           Icon(Icons.add_a_photo_rounded,
                               size: 28, color: Color(0xFF4C1D95)),
                           SizedBox(width: 12),
-                          Text('Add a photo (optional)',
-                              style: TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.w800)),
+                          Flexible(
+                            child: Text('Add a photo (optional)',
+                                style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800)),
+                          ),
                         ]),
             ),
           ),

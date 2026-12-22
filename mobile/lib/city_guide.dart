@@ -328,10 +328,13 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                 hintText: tr('Search by name', 'பெயரால் தேடுக')),
           ),
           const SizedBox(height: 10),
-          Row(children: [
+          Wrap(
+              spacing: 10,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
             Text(tr('Nearest to', 'அருகில்'),
                 style: const TextStyle(fontWeight: FontWeight.w800)),
-            const SizedBox(width: 10),
             DropdownButton<int>(
               value: _town,
               onChanged: (v) => setState(() {
@@ -344,7 +347,6 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                       value: i, child: Text(tr(_towns[i].$1, _towns[i].$2))),
               ],
             ),
-            const Spacer(),
             NearMeChip(
                 here: _here, onChanged: (v) => setState(() => _here = v)),
           ]),

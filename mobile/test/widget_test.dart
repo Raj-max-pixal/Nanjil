@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_kumari/local_economy.dart';
+import 'package:namma_kumari/city_guide.dart';
 import 'package:namma_kumari/community_photos.dart';
 import 'package:namma_kumari/compose.dart';
 import 'package:namma_kumari/day_planner.dart';
@@ -227,5 +228,18 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Post'));
     await tester.pumpAndSettle();
     expect(find.text('Skip, just explore'), findsOneWidget);
+  });
+
+  testWidgets('directory and shops fit a small phone', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(340, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final page in const [
+      DirectoryScreen('hospital'),
+      LocalEconomyScreen(tab: 1)
+    ]) {
+      await tester.pumpWidget(MaterialApp(home: page));
+      await tester.pump();
+      expect(find.text('Near me'), findsOneWidget);
+    }
   });
 }
