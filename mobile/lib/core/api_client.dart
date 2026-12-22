@@ -1101,7 +1101,7 @@ class ApiClient {
       return await _request(method, path, body: body, token: token);
     } on ApiException catch (error) {
       if (error.statusCode != 401) rethrow;
-      token = await _refresh();
+      token = await _refresh(token);
       return _request(method, path, body: body, token: token);
     }
   }
@@ -1131,7 +1131,7 @@ class ApiClient {
         'Accept': 'application/json',
       });
       if (response.statusCode == 401) {
-        token = await _refresh();
+        token = await _refresh(token);
         return await _authorizedList(path);
       }
       if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -1156,7 +1156,16 @@ class ApiClient {
     }
   }
 
-  Future<String> _refresh() async {
+  Future<String>? _renewing;
+
+  /// Renews the session once, however many requests found [used] expired.
+  /// A renewal token works a single time, so a second try would sign out.
+  Future<String> _refresh(String used) =>
+      _renewing ??= _renew(used).whenComplete(() => _renewing = null);
+
+  Future<String> _renew(String used) async {
+    final current = await _storage.read(key: 'access_token');
+    if (current != null && current != used) return current;
     final refreshToken = await _storage.read(key: 'refresh_token');
     if (refreshToken == null) {
       throw const ApiException(
@@ -1168,8 +1177,13 @@ class ApiClient {
       await _saveTokens(data);
       return data['access_token'] as String;
     } on ApiException catch (error) {
+      if (error.statusCode == 401) {
+        // Another tab may have renewed it a moment ago.
+        final latest = await _storage.read(key: 'access_token');
+        if (latest != null && latest != used) return latest;
+        await logout();
+      }
       // Losing the network for a moment is not a reason to sign out.
-      if (error.statusCode == 401) await logout();
       rethrow;
     }
   }

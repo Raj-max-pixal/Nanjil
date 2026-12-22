@@ -2,12 +2,16 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:namma_kumari/local_economy.dart';
 import 'package:namma_kumari/city_guide.dart';
 import 'package:namma_kumari/city_prefs.dart';
 import 'package:namma_kumari/community_photos.dart';
 import 'package:namma_kumari/compose.dart';
+import 'package:namma_kumari/core/api_client.dart';
 import 'package:namma_kumari/dams.dart';
 import 'package:namma_kumari/day_planner.dart';
 import 'package:namma_kumari/documents.dart';
@@ -331,6 +335,34 @@ void main() {
     expect(find.text('1,519 cu ft a second (21 Dec)'), findsOneWidget);
     expect(find.text('41.78 ft (79.2%)'), findsOneWidget);
     expect(find.text('Show all 13 days'), findsOneWidget);
+  });
+
+  test('requests that expire together renew the session once', () async {
+    FlutterSecureStorage.setMockInitialValues(
+        {'access_token': 'old', 'refresh_token': 'r1'});
+    var renewals = 0;
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('/auth/refresh')) {
+        renewals++;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        return http.Response(
+            jsonEncode(renewals == 1
+                ? {'access_token': 'new', 'refresh_token': 'r2'}
+                : {'detail': 'used'}),
+            renewals == 1 ? 200 : 401);
+      }
+      final ok = request.headers['Authorization'] == 'Bearer new';
+      return http.Response(
+          ok ? '{"posts":0,"followers":0,"following":0,"photos":0}' : '{}',
+          ok ? 200 : 401);
+    });
+    await http.runWithClient(
+        () => Future.wait([
+              for (var i = 0; i < 5; i++) ApiClient.instance.getProfile(),
+            ]),
+        () => client);
+    expect(renewals, 1);
+    expect(await ApiClient.instance.hasSession(), isTrue);
   });
 
   testWidgets('documents ask guests to sign in', (tester) async {

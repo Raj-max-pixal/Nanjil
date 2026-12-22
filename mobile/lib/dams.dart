@@ -1020,7 +1020,7 @@ class _DamsSectionState extends State<DamsSection> with _DamLoader {
             child: Padding(
               padding: const EdgeInsets.only(top: 14),
               child: SizedBox(
-                height: 116 + 74 * scale,
+                height: 118 + 46 * scale,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 18),
