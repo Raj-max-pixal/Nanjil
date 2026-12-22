@@ -14,6 +14,8 @@ from .ratelimit import spot_photo_limiter, city_person_limiter, place_submission
 from .schemas import Announcement, AnnouncementCreate, AuditEntry, ContentReport, ContentReportCreate, ReportDecision, VerificationDecision, VerificationRequest, VerificationRequestCreate
 from .trust import TrustRepository, add_audit
 from .import_osm import import_places
+from .oauth import router as oauth_router
+from .vault import router as vault_router
 from .city import CityPerson, CityPersonSubmit, CityRepository
 from .places_catalog import CATEGORIES
 from .spot_photos import MAX_UPLOAD_BYTES, PhotoDecision, SpotPhoto, SpotPhotoRepository
@@ -43,6 +45,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+app.include_router(oauth_router)
+app.include_router(vault_router)
 
 
 def _error(code: int, key: str, message: str) -> HTTPException:

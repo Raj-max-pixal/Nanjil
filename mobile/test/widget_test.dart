@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namma_kumari/local_economy.dart';
@@ -5,6 +8,7 @@ import 'package:namma_kumari/city_guide.dart';
 import 'package:namma_kumari/community_photos.dart';
 import 'package:namma_kumari/compose.dart';
 import 'package:namma_kumari/day_planner.dart';
+import 'package:namma_kumari/documents.dart';
 import 'package:namma_kumari/gov_services.dart';
 import 'package:namma_kumari/helplines_screen.dart';
 import 'package:namma_kumari/join_city_screen.dart';
@@ -12,6 +16,8 @@ import 'package:namma_kumari/main.dart';
 import 'package:namma_kumari/profile_screen.dart';
 import 'package:namma_kumari/search.dart';
 import 'package:namma_kumari/transit_matrix.dart';
+import 'package:namma_kumari/ui/auth_prompt.dart';
+import 'package:namma_kumari/vault_crypto.dart';
 import 'package:namma_kumari/voice_screen.dart';
 
 void main() {
@@ -241,5 +247,55 @@ void main() {
       await tester.pump();
       expect(find.text('Near me'), findsOneWidget);
     }
+  });
+
+  testWidgets('joining explains what is wrong inside the sheet',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(460, 1100));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester
+        .pumpWidget(const MaterialApp(home: Scaffold(body: AuthSheet())));
+    await tester.tap(find.text('Join'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'Raj');
+    await tester.enterText(find.byType(TextField).at(1), 'raj kumar');
+    await tester.enterText(find.byType(TextField).at(2), 'short');
+    await tester.tap(find.text('Create my account'));
+    await tester.pump();
+    expect(find.textContaining('with no spaces'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(1), 'raj_kumar');
+    await tester.tap(find.text('Create my account'));
+    await tester.pump();
+    expect(find.text('Password: use at least 10 characters.'), findsOneWidget);
+  });
+
+  testWidgets('documents ask guests to sign in', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: DocumentsScreen()));
+    expect(find.text('Sign in to start'), findsOneWidget);
+  });
+
+  test('a locked document opens only with the right password', () async {
+    final file = Uint8List.fromList(utf8.encode('%PDF-1.7 birth certificate'));
+    final (locker, key) =
+        await VaultCrypto.create('blue boat morning', iterations: 1000);
+    final id = VaultCrypto.newId();
+    final sealed = await locker.sealFile(id, file);
+    final details = await locker.sealDetails(
+        id, const DocumentDetails('birth', 'அம்மா', 'application/pdf'));
+    expect(id, matches(RegExp(r'^[a-f0-9]{32}$')));
+    expect(latin1.decode(sealed), isNot(contains('birth')));
+    expect(utf8.decode(base64Decode(details), allowMalformed: true),
+        isNot(contains('birth')));
+
+    expect(await VaultCrypto.unlock('blue boat evening', key), isNull);
+    final again = (await VaultCrypto.unlock('blue boat morning', key))!;
+    expect(await again.openFile(id, sealed), file);
+    expect((await again.openDetails(id, details)).name, 'அம்மா');
+    // A document cannot be swapped for another one on the server.
+    await expectLater(
+        again.openFile(VaultCrypto.newId(), sealed), throwsA(anything));
+    expect(documentMime(file), 'application/pdf');
+    expect(documentMime(Uint8List.fromList(utf8.encode('<html><script>'))),
+        isNull);
   });
 }

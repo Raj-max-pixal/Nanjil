@@ -17,6 +17,7 @@ import 'city_prefs.dart';
 import 'community_photos.dart';
 import 'compose.dart';
 import 'day_planner.dart';
+import 'documents.dart';
 import 'empty_state.dart';
 import 'gov_services.dart';
 import 'helplines_screen.dart';
@@ -2647,6 +2648,9 @@ final _appPages = <SearchItem>[
   SearchItem('Tourist places', 'Popular and hidden spots', Icons.explore_rounded,
       (c) => _go(c, const TourismScreen()),
       words: 'tourism beach temple waterfall sunrise visit சுற்றுலா கடற்கரை கோயில் அருவி ടൂറിസം ബീച്ച് ക്ഷേത്രം', weight: 13),
+  SearchItem('My documents', 'Your own papers, locked', Icons.lock_person_rounded,
+      (c) => _go(c, const DocumentsScreen()),
+      words: 'locker digilocker aadhaar store save upload ஆவணங்கள் ஆதார் ரேஷன் രേഖകൾ', weight: 11),
   SearchItem('Government services', 'Certificates, tax, land and complaints', Icons.account_balance_rounded,
       (c) => _go(c, const GovServicesScreen()),
       words: 'அரசு சேவை சான்றிதழ் வரி பட்டா സർക്കാർ സേവനം സർട്ടിഫിക്കറ്റ് നികുതി', weight: 13),
