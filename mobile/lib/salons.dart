@@ -213,13 +213,17 @@ class SalonBox extends StatelessWidget {
   final Color color;
   const SalonBox({super.key, required this.child, this.color = Colors.white});
   @override
-  Widget build(BuildContext context) => Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(18),
-      decoration:
-          BoxDecoration(color: color, borderRadius: BorderRadius.circular(24)),
-      child: child);
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Material(
+          color: color,
+          borderRadius: BorderRadius.circular(24),
+          child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(18),
+              child: child),
+        ),
+      );
 }
 
 class SalonHead extends StatelessWidget {
