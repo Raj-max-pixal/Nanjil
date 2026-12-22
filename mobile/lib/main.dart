@@ -152,11 +152,12 @@ class NammaKumariApp extends StatelessWidget {
             backgroundColor: const Color(0xFFF1ECFA),
             selectedColor: ink,
             side: BorderSide.none,
-            labelStyle: GoogleFonts.plusJakartaSans(
+            // The system font: chips are measured before a web font arrives.
+            labelStyle: const TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 12,
-                color: const Color(0xFF4B4458)),
-            secondaryLabelStyle: GoogleFonts.plusJakartaSans(
+                color: Color(0xFF4B4458)),
+            secondaryLabelStyle: const TextStyle(
                 color: lime, fontWeight: FontWeight.w800, fontSize: 12),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             shape: const StadiumBorder(),
