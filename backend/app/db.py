@@ -11,10 +11,11 @@ class Base(DeclarativeBase):
 
 
 database_url = os.getenv("DATABASE_URL", "sqlite:///./namma_kumari.sqlite3")
-if database_url.startswith("postgresql://"):
-    database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+for _prefix in ("postgresql://", "postgres://"):
+    if database_url.startswith(_prefix):
+        database_url = "postgresql+psycopg://" + database_url[len(_prefix):]
 connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
-engine = create_engine(database_url, pool_pre_ping=True, connect_args=connect_args)
+engine = create_engine(database_url, pool_pre_ping=True, pool_recycle=240, connect_args=connect_args)
 session_factory = sessionmaker(engine, expire_on_commit=False)
 
 

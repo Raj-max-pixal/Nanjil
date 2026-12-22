@@ -6,6 +6,7 @@ import 'package:namma_kumari/gov_services.dart';
 import 'package:namma_kumari/helplines_screen.dart';
 import 'package:namma_kumari/join_city_screen.dart';
 import 'package:namma_kumari/main.dart';
+import 'package:namma_kumari/transit_matrix.dart';
 
 void main() {
   testWidgets('shows the social feed and Instagram-style navigation',
@@ -89,5 +90,21 @@ void main() {
     await tester.tap(find.text('Send for approval'));
     await tester.pump();
     expect(find.text('Choose a photo first.'), findsOneWidget);
+  });
+
+  testWidgets('transit matrix shows trips and bus numbers', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(500, 2200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const MaterialApp(home: TransitMatrixScreen()));
+    expect(find.text('19.1 km'), findsWidgets);
+    await tester.tap(find.text('Travel time'));
+    await tester.pump();
+    expect(find.text('19 min'), findsWidgets);
+    await tester.tap(find.byTooltip('Swap towns'));
+    await tester.pump();
+    expect(find.text('19.8 km'), findsOneWidget);
+    await tester.tap(find.text('Bus numbers'));
+    await tester.pump();
+    expect(find.text('1, 2, 3, 303'), findsWidgets);
   });
 }

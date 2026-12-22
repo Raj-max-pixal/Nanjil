@@ -10,6 +10,7 @@ import 'city_prefs.dart';
 import 'listings_data.dart';
 import 'spot_detail_screen.dart';
 import 'tourism_data.dart';
+import 'transit_matrix.dart';
 
 const _bg = Color(0xFFF6F4FA);
 const _muted = Color(0xFF5B5468);
@@ -370,6 +371,15 @@ class TransitScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       _page(context, 'Getting around', 'போக்குவரத்து', (context) => [
+            _tile(
+                icon: Icons.grid_on_rounded,
+                title: tr('Transit matrix', 'போக்குவரத்து அட்டவணை'),
+                sub: tr('Distance, time and bus numbers between towns and spots',
+                    'ஊர்களுக்கிடையே தூரம், நேரம், பேருந்து எண்கள்'),
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const TransitMatrixScreen()))),
             _heading(tr('Book and check live', 'முன்பதிவு மற்றும் நேரலை')),
             _tile(
                 icon: Icons.train_rounded,
