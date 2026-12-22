@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'city_prefs.dart';
+import 'spot_detail_screen.dart';
 import 'tourism_data.dart';
+
+String spotName(TourSpot s) => tr(s.name, spotInfo[s.id]?.ta ?? '');
+
+void openSpot(BuildContext context, TourSpot s) => Navigator.push(
+    context, MaterialPageRoute(builder: (_) => SpotDetailScreen(s)));
 
 const _walkBase = 'https://namma-kumari-web-2kf8.onrender.com/walk/index.html';
 const _gold = Color(0xFFF5B301);
@@ -49,13 +56,20 @@ class _TourismScreenState extends State<TourismScreen> {
   String _tab = 'popular';
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+      valueListenable: tamilOn, builder: (context, _, __) => _page(context));
+
+  Widget _page(BuildContext context) {
     final list = tourSpots
         .where((s) => _tab == 'all' || s.type == _tab)
         .toList();
     return Scaffold(
       backgroundColor: const Color(0xFFF6F4FA),
-      appBar: AppBar(title: const Text('Tourism')),
+      appBar: AppBar(title: Text(tr('Tourism', 'சுற்றுலா')), actions: const [
+        Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: Center(child: LangToggle()))
+      ]),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -87,7 +101,8 @@ class _TourismScreenState extends State<TourismScreen> {
             _tabChip('all', 'All'),
           ]),
           const SizedBox(height: 12),
-          for (final s in list) _SpotCard(s),
+          // ignore: prefer_const_constructors
+          for (final s in list) _SpotCard(s, key: ValueKey('${s.id}${tamilOn.value}')),
           const Padding(
             padding: EdgeInsets.only(top: 6),
             child: Text(
@@ -125,7 +140,7 @@ class _TourismScreenState extends State<TourismScreen> {
 
 class _SpotCard extends StatelessWidget {
   final TourSpot s;
-  const _SpotCard(this.s);
+  const _SpotCard(this.s, {super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -151,7 +166,7 @@ class _SpotCard extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s.name,
+              Text(spotName(s),
                   style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900)),
               const SizedBox(height: 2),
               Text('${s.hidden ? "💎 Hidden" : "⭐ Popular"} · ${s.kind} · ${s.area}',
@@ -160,20 +175,32 @@ class _SpotCard extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 8),
-        Text(s.blurb, style: const TextStyle(fontSize: 13, height: 1.4)),
+        Text(tr(s.blurb, spotInfo[s.id]?.blurbTa ?? ''),
+            style: const TextStyle(fontSize: 13, height: 1.4)),
+        if (spotInfo[s.id] != null) ...[
+          const SizedBox(height: 6),
+          Text('🕒 ${tr(spotInfo[s.id]!.hours, spotInfo[s.id]!.hoursTa)}',
+              style: const TextStyle(
+                  fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.4)),
+        ],
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: [
           FilledButton.icon(
+            onPressed: () => openSpot(context, s),
+            icon: const Icon(Icons.info_outline_rounded, size: 18),
+            label: Text(tr('More info', 'மேலும்')),
+          ),
+          OutlinedButton.icon(
             onPressed: () =>
                 _open('$_walkBase?lat=${s.lat}&lng=${s.lng}&spot=${s.id}'),
             icon: const Icon(Icons.directions_walk_rounded, size: 18),
-            label: const Text('Walk there'),
+            label: Text(tr('Walk there', '3D நடை')),
           ),
           OutlinedButton.icon(
             onPressed: () => _open(
                 'https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}'),
             icon: const Icon(Icons.directions_rounded, size: 18),
-            label: const Text('Directions'),
+            label: Text(tr('Directions', 'வழி')),
           ),
         ]),
       ]),
@@ -181,12 +208,31 @@ class _SpotCard extends StatelessWidget {
   }
 }
 
+const _servicesTa = {
+  'Hotels & stay': 'விடுதிகள்',
+  'Hospitals': 'மருத்துவமனை',
+  'Transit': 'போக்குவரத்து',
+  'Emergency': 'அவசரம்',
+  'Local news': 'செய்திகள்',
+  'Business': 'வணிகம்',
+  'Restaurants': 'உணவகங்கள்',
+  'Festivals': 'திருவிழாக்கள்',
+  'Taste of Kumari': 'குமரியின் சுவை',
+  'Police': 'காவல்',
+  'City map': 'வரைபடம்',
+  'Text & contrast': 'எழுத்து அளவு',
+};
+
 class HomeTourismSection extends StatelessWidget {
   final List<(String, IconData, Color, VoidCallback)> services;
   const HomeTourismSection({super.key, required this.services});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+      valueListenable: tamilOn, builder: (context, _, __) => _section(context));
+
+  Widget _section(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(1);
     void all() => Navigator.push(
         context, MaterialPageRoute(builder: (_) => const TourismScreen()));
     Widget row(String title, List<TourSpot> items) => Column(
@@ -198,7 +244,7 @@ class HomeTourismSection extends StatelessWidget {
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
             ),
             SizedBox(
-              height: 118,
+              height: 112 * scale,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: items.length,
@@ -208,8 +254,7 @@ class HomeTourismSection extends StatelessWidget {
                   final col = s.hidden ? _teal : _gold;
                   return InkWell(
                     borderRadius: BorderRadius.circular(18),
-                    onTap: () => _open(
-                        '$_walkBase?lat=${s.lat}&lng=${s.lng}&spot=${s.id}'),
+                    onTap: () => openSpot(context, s),
                     child: Container(
                       width: 150,
                       padding: const EdgeInsets.all(12),
@@ -226,7 +271,7 @@ class HomeTourismSection extends StatelessWidget {
                           children: [
                             Icon(_iconFor(s.kind), color: _ink, size: 24),
                             const Spacer(),
-                            Text(s.name,
+                            Text(spotName(s),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -251,25 +296,27 @@ class HomeTourismSection extends StatelessWidget {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Expanded(
-              child: Text('Discover Kumari',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -.5))),
-          TextButton(onPressed: all, child: const Text('See all →')),
+          Expanded(
+              child: Text(tr('Discover Kumari', 'குமரியைக் காண்போம்'),
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -.5))),
+          const LangToggle(),
+          TextButton(onPressed: all, child: Text(tr('See all →', 'அனைத்தும் →'))),
         ]),
-        row('⭐ Popular spots', tourSpots.where((s) => !s.hidden).take(10).toList()),
-        row('💎 Hidden gems', tourSpots.where((s) => s.hidden).toList()),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(2, 14, 2, 8),
-          child: Text('Local services',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+        row(tr('⭐ Popular spots', '⭐ பிரபல இடங்கள்'), tourSpots.where((s) => !s.hidden).take(10).toList()),
+        row(tr('💎 Hidden gems', '💎 மறைந்த இடங்கள்'), tourSpots.where((s) => s.hidden).toList()),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
+          child: Text(tr('Local services', 'உள்ளூர் சேவைகள்'),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
         ),
-        GridView.count(
-          crossAxisCount: 3,
+        GridView(
+          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 150,
+              mainAxisExtent: 84 * scale,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8),
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 1.25,
           children: [
             for (final sv in services)
               InkWell(
@@ -284,7 +331,9 @@ class HomeTourismSection extends StatelessWidget {
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Icon(sv.$2, color: sv.$3, size: 26),
                     const SizedBox(height: 6),
-                    Text(sv.$1,
+                    Text(tr(sv.$1, _servicesTa[sv.$1] ?? ''),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
                   ]),
