@@ -51,28 +51,6 @@ double _km(double a, double b, double c, double d) {
 void _map(double lat, double lng) => openLink(
     'https://www.google.com/maps/search/?api=1&query=$lat,$lng');
 
-/// Shown above listings that are examples, not real offers.
-class SampleNotice extends StatelessWidget {
-  const SampleNotice({super.key});
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-        valueListenable: tamilOn,
-        builder: (context, _, __) => Container(
-          width: double.infinity,
-          margin: const EdgeInsets.all(12),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-              color: const Color(0xFFFFF4D6),
-              borderRadius: BorderRadius.circular(16)),
-          child: Text(
-              tr('Examples only. These show how listings will look. They are not real offers.',
-                  'மாதிரிகள் மட்டுமே. பட்டியல் எப்படி இருக்கும் என்பதைக் காட்டுகின்றன. இவை உண்மையான வாய்ப்புகள் அல்ல.'),
-              style: const TextStyle(
-                  fontSize: 13, height: 1.4, color: Color(0xFF5C3B00))),
-        ),
-      );
-}
-
 /// Shop, Stay and Grow in one place.
 class LocalEconomyScreen extends StatefulWidget {
   final int tab;
