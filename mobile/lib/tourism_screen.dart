@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'city_prefs.dart';
+import 'dams.dart';
 import 'spot_detail_screen.dart';
 import 'photo_data.dart';
 import 'tourism_data.dart';
@@ -206,6 +207,13 @@ class _SpotCard extends StatelessWidget {
             icon: const Icon(Icons.info_outline_rounded, size: 18),
             label: Text(tr('More info', 'மேலும்')),
           ),
+          if (s.kind == 'Dam')
+            OutlinedButton.icon(
+              onPressed: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const DamsScreen())),
+              icon: const Icon(Icons.water_rounded, size: 18),
+              label: Text(tr('Dam levels', 'அணை நீர்மட்டம்')),
+            ),
           OutlinedButton.icon(
             onPressed: () =>
                 _open('$_walkBase?lat=${s.lat}&lng=${s.lng}&spot=${s.id}'),
@@ -232,6 +240,7 @@ const _servicesTa = {
   'Emergency': 'அவசரம்',
   'Local news': 'செய்திகள்',
   'Business': 'வணிகம்',
+  'Dam levels': 'அணை நீர்மட்டம்',
   'Restaurants': 'உணவகங்கள்',
   'Festivals': 'திருவிழாக்கள்',
   'Taste of Kumari': 'குமரியின் சுவை',
