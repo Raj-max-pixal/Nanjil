@@ -596,11 +596,12 @@ class DamLevelRecord(Base):
 
 
 class SalonRecord(Base):
-    """A hair or beauty salon. It takes bookings here only once its owner has joined."""
+    """A salon, shop or restaurant. It takes bookings or orders only once its owner has joined."""
 
     __tablename__ = "salons"
 
     id: Mapped[str] = mapped_column(String(48), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16), default="salon", server_default="salon", index=True)
     name: Mapped[str] = mapped_column(String(120))
     area: Mapped[str] = mapped_column(String(80), index=True)
     address: Mapped[str] = mapped_column(String(240), default="")
@@ -660,6 +661,8 @@ class SalonBookingRecord(Base):
     service_name: Mapped[str] = mapped_column(String(80))
     price: Mapped[int] = mapped_column(Integer)
     minutes: Mapped[int] = mapped_column(Integer)
+    # What was ordered from a shop: [{"name", "price", "quantity"}]. Empty for an appointment.
+    items: Mapped[list | None] = mapped_column(JSON)
     # The salon's own date and clock time, and minutes since midnight.
     day: Mapped[date] = mapped_column(Date, index=True)
     start_minute: Mapped[int] = mapped_column(Integer)

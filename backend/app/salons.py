@@ -1,6 +1,7 @@
-"""Hair and beauty salons: directory, prices, reviews and appointments.
+"""Salons, shops and restaurants: directory, prices, reviews, appointments and orders.
 
-A salon can be booked in the app only after its owner has joined, been checked
+Salons take appointments; shops and restaurants take orders to collect. Both
+use the same records, told apart by ``kind``. A salon can be booked in the app only after its owner has joined, been checked
 by a moderator, and added services and opening hours. Otherwise a booking would
 reach nobody, so the app offers a call or a prepared message instead.
 Payment always happens at the salon.
@@ -29,6 +30,7 @@ from .models import (
 )
 from .ratelimit import salon_booking_limiter, salon_edit_limiter
 from .salons_catalog import CATALOG
+from .shops_catalog import SHOPS
 from .security import get_current_user, get_optional_user, require_permission
 from .trust import add_audit
 
@@ -38,6 +40,12 @@ DAYS_AHEAD = 14
 NOTICE_MINUTES = 30
 MAX_UPCOMING = 4
 HOLDS_CHAIR = ("requested", "confirmed")
+OPEN = (*HOLDS_CHAIR, "ready")
+SHOP_KINDS = ("grocery", "mall", "market", "clothes", "jewellery", "electronics", "home", "books", "bakery", "food", "craft", "other")
+# Places with many sellers have nobody to take one order.
+VISIT_ONLY = ("mall", "market")
+PICKUP_NOTICE_MINUTES = 60
+PICKUP_DAYS = 7
 CLOCK = r"^([01]\d|2[0-3]):[0-5]\d$"
 
 router = APIRouter(prefix="/api/v1")
@@ -52,6 +60,8 @@ def _error(code: int, key: str, message: str) -> HTTPException:
 
 def clean_phone(value: str, mobile: bool = False) -> str:
     digits = re.sub(r"\D", "", value)
+    if not mobile and re.fullmatch(r"1800\d{6,7}", digits):
+        return digits
     if len(digits) == 12 and digits.startswith("91"):
         digits = digits[2:]
     if mobile or not digits.startswith("0"):
@@ -67,11 +77,13 @@ class ServiceItem(BaseModel):
     id: str = ""
     name: str = Field(min_length=2, max_length=80)
     price: int = Field(ge=0, le=200_000)
-    minutes: int = Field(ge=10, le=480)
+    # How long it takes at a salon. Shops leave it at 0.
+    minutes: int = Field(default=0, ge=0, le=480)
 
 
 class SalonSummary(BaseModel):
     id: str
+    kind: str
     name: str
     area: str
     address: str
@@ -120,10 +132,10 @@ class OwnedSalon(SalonDetail):
 class SalonEdit(BaseModel):
     address: str = Field(min_length=5, max_length=240)
     phone: str
-    serves: Literal["men", "women", "all"]
+    serves: Literal["", "men", "women", "all"] = ""
     about: str = Field(default="", max_length=600)
     hours: list[list[str] | None] = Field(min_length=7, max_length=7)
-    services: list[ServiceItem] = Field(max_length=40)
+    services: list[ServiceItem] = Field(max_length=300)
     taking_bookings: bool = False
     auto_confirm: bool = False
     chairs: int = Field(default=1, ge=1, le=20)
@@ -149,6 +161,7 @@ class SalonEdit(BaseModel):
 
 
 class SalonCreate(SalonEdit):
+    kind: Literal["salon", *SHOP_KINDS] = "salon"
     name: str = Field(min_length=2, max_length=120)
     area: str = Field(min_length=2, max_length=80)
     latitude: float = Field(ge=7.95, le=8.65)
@@ -209,13 +222,40 @@ class BookingCreate(BaseModel):
         return clean_phone(value, mobile=True)
 
 
+class OrderLine(BaseModel):
+    id: str
+    quantity: int = Field(ge=1, le=50)
+
+
+class OrderCreate(BaseModel):
+    items: list[OrderLine] = Field(min_length=1, max_length=40)
+    day: date
+    time: str = Field(pattern=CLOCK)
+    name: str = Field(min_length=2, max_length=100)
+    phone: str
+    note: str = Field(default="", max_length=300)
+
+    @field_validator("phone")
+    @classmethod
+    def _phone(cls, value: str) -> str:
+        return clean_phone(value, mobile=True)
+
+
+class OrderedItem(BaseModel):
+    name: str
+    price: int
+    quantity: int
+
+
 class BookingChange(BaseModel):
-    status: Literal["confirmed", "declined", "cancelled", "completed", "no_show"]
+    status: Literal["confirmed", "ready", "declined", "cancelled", "completed", "no_show"]
     reason: str = Field(default="", max_length=200)
 
 
 class SalonBooking(BaseModel):
     id: str
+    kind: str
+    items: list[OrderedItem]
     salon_id: str
     salon_name: str
     salon_phone: str
@@ -252,8 +292,8 @@ class ReviewQueue(BaseModel):
 
 def seed_salons(session: Session) -> None:
     """Add listed salons. One that has an owner is never overwritten."""
-    known = {r.id: r for r in session.scalars(select(SalonRecord).where(SalonRecord.id.in_([c["id"] for c in CATALOG])))}
-    for item in CATALOG:
+    known = {r.id: r for r in session.scalars(select(SalonRecord).where(SalonRecord.id.in_([c["id"] for c in (*CATALOG, *SHOPS)])))}
+    for item in (*CATALOG, *SHOPS):
         record = known.get(item["id"])
         if record is None:
             session.add(SalonRecord(**item))
@@ -308,14 +348,15 @@ class SalonRepository:
     @staticmethod
     def _summary(r: SalonRecord, facts: dict) -> dict:
         return {
-            "id": r.id, "name": r.name, "area": r.area, "address": r.address, "latitude": r.latitude,
+            "id": r.id, "kind": r.kind, "name": r.name, "area": r.area, "address": r.address, "latitude": r.latitude,
             "longitude": r.longitude, "phone": r.phone, "serves": r.serves, "hours": r.hours,
             "hours_note": r.hours_note, **facts,
-            "bookable": r.status == "approved" and r.owner_id is not None and r.taking_bookings,
+            "bookable": r.status == "approved" and r.owner_id is not None and r.taking_bookings and r.kind not in VISIT_ONLY,
         }
 
-    def approved(self) -> list[SalonSummary]:
-        rows = self.session.scalars(select(SalonRecord).where(SalonRecord.status == "approved").order_by(SalonRecord.name)).all()
+    def approved(self, salons: bool = True) -> list[SalonSummary]:
+        rows = self.session.scalars(select(SalonRecord).where(
+            SalonRecord.status == "approved", (SalonRecord.kind == "salon") == salons).order_by(SalonRecord.name)).all()
         facts = self._facts([r.id for r in rows])
         return [SalonSummary(**self._summary(r, facts[r.id])) for r in rows]
 
@@ -372,6 +413,8 @@ class SalonRepository:
 
     # -- owners ----------------------------------------------------------------
     def _apply(self, r: SalonRecord, data: SalonEdit) -> None:
+        if r.kind == "salon" and (not data.serves or any(s.minutes < 10 for s in data.services)):
+            raise _error(422, "salon_details", "Say who the salon serves and how long each service takes.")
         for key in ("address", "phone", "serves", "about", "hours", "taking_bookings", "auto_confirm", "chairs"):
             setattr(r, key, getattr(data, key))
         r.hours_note = ""
@@ -385,10 +428,10 @@ class SalonRepository:
         if self.session.scalar(select(func.count()).select_from(SalonRecord).where(
                 SalonRecord.owner_id == user_id, SalonRecord.status == "pending")) >= 3:
             raise _error(409, "too_many_pending", "You already have 3 salons waiting for a check.")
-        r = SalonRecord(id=str(uuid4()), name=data.name.strip(), area=data.area.strip(), latitude=data.latitude,
+        r = SalonRecord(id=str(uuid4()), kind=data.kind, name=data.name.strip(), area=data.area.strip(), latitude=data.latitude,
                         longitude=data.longitude, owner_id=user_id, status="pending")
-        self.session.add(r)
         self._apply(r, data)
+        self.session.add(r)
         self.session.commit()
         return self.owner_view(r)
 
@@ -488,16 +531,12 @@ class SalonRepository:
         r = self.session.scalar(select(SalonRecord).where(SalonRecord.id == salon_id).with_for_update())
         if r is None or r.status != "approved":
             raise _error(404, "salon_not_found", "This salon is not listed.")
-        if r.owner_id is None or not r.taking_bookings:
+        if r.owner_id is None or not r.taking_bookings or r.kind != "salon":
             raise _error(409, "not_bookable", "This salon does not take bookings in the app right now.")
         service = self._service(salon_id, data.service_id)
         if not any(s.free and s.time == data.time for s in self.slots(r, service.minutes, data.day).slots):
             raise _error(409, "slot_taken", "That time is no longer free. Choose another.")
-        upcoming = self.session.scalar(select(func.count()).select_from(SalonBookingRecord).where(
-            SalonBookingRecord.customer_id == user_id, SalonBookingRecord.status.in_(HOLDS_CHAIR),
-            SalonBookingRecord.day >= now_ist().date()))
-        if upcoming >= MAX_UPCOMING:
-            raise _error(409, "too_many_bookings", f"You already have {MAX_UPCOMING} upcoming bookings. Cancel one first.")
+        self._check_upcoming(user_id)
         b = SalonBookingRecord(
             id=str(uuid4()), salon_id=salon_id, customer_id=user_id, service_name=service.name, price=service.price,
             minutes=service.minutes, day=data.day, start_minute=_minute(data.time), customer_name=data.name.strip(),
@@ -506,13 +545,52 @@ class SalonRepository:
         self.session.commit()
         return self._booking(b, r)
 
+    def _check_upcoming(self, user_id: str) -> None:
+        upcoming = self.session.scalar(select(func.count()).select_from(SalonBookingRecord).where(
+            SalonBookingRecord.customer_id == user_id, SalonBookingRecord.status.in_(OPEN),
+            SalonBookingRecord.day >= now_ist().date()))
+        if upcoming >= MAX_UPCOMING:
+            raise _error(409, "too_many_bookings", f"You already have {MAX_UPCOMING} upcoming bookings or orders. Cancel one first.")
+
+    def order(self, shop_id: str, user_id: str, data: OrderCreate) -> SalonBooking:
+        """An order to collect and pay for at the shop. Prices are the shop's, never the customer's."""
+        r = self.record(shop_id)
+        if r.owner_id is None or not r.taking_bookings or r.kind == "salon" or r.kind in VISIT_ONLY:
+            raise _error(409, "not_orderable", "This shop does not take orders in the app right now.")
+        now, hours = now_ist(), r.hours[data.day.weekday()] if r.hours else None
+        when = datetime.combine(data.day, datetime.min.time()) + timedelta(minutes=_minute(data.time))
+        if hours is None or not hours[0] <= data.time < hours[1]:
+            raise _error(409, "shop_closed", "The shop is closed at that time. Choose another.")
+        if when < now + timedelta(minutes=PICKUP_NOTICE_MINUTES) or data.day > now.date() + timedelta(days=PICKUP_DAYS):
+            raise _error(409, "bad_time", "Choose a time at least an hour from now and within a week.")
+        self._check_upcoming(user_id)
+        sold = {s.id: s for s in self.services(shop_id)}
+        wanted: dict[str, int] = defaultdict(int)
+        for line in data.items:
+            if line.id not in sold:
+                raise _error(409, "items_changed", "The shop changed its price list. Open the shop again.")
+            wanted[line.id] += line.quantity
+        items = [{"name": sold[i].name, "price": sold[i].price, "quantity": n} for i, n in wanted.items()]
+        summary = ", ".join(f"{i['name']} ×{i['quantity']}" for i in items)
+        b = SalonBookingRecord(
+            id=str(uuid4()), salon_id=shop_id, customer_id=user_id, items=items, minutes=0,
+            service_name=summary if len(summary) <= 80 else summary[:79] + "…",
+            price=sum(i["price"] * i["quantity"] for i in items), day=data.day, start_minute=_minute(data.time),
+            customer_name=data.name.strip(), phone=data.phone, note=data.note.strip(),
+            status="confirmed" if r.auto_confirm else "requested")
+        self.session.add(b)
+        self.session.commit()
+        return self._booking(b, r)
+
     @staticmethod
     def _booking(b: SalonBookingRecord, r: SalonRecord) -> SalonBooking:
         return SalonBooking(
-            id=b.id, salon_id=r.id, salon_name=r.name, salon_phone=r.phone, address=r.address, latitude=r.latitude,
+            id=b.id, kind=r.kind, items=b.items or [], salon_id=r.id, salon_name=r.name, salon_phone=r.phone, address=r.address, latitude=r.latitude,
             longitude=r.longitude, service_name=b.service_name, price=b.price, minutes=b.minutes, day=b.day,
             time=_clock(b.start_minute), customer_name=b.customer_name, customer_phone=b.phone, note=b.note,
-            status=b.status, reason=b.reason, past=_ended(b, now_ist()))
+            status=b.status, reason=b.reason,
+            # An order can be collected until the end of its day.
+            past=b.day < now_ist().date() if b.items else _ended(b, now_ist()))
 
     def bookings(self, *where) -> list[SalonBooking]:
         rows = self.session.execute(
@@ -527,10 +605,18 @@ class SalonRepository:
             raise _error(404, "booking_not_found", "This booking was not found.")
         now = now_ist()
         owner, customer = user_id == r.owner_id, user_id == b.customer_id
-        allowed = (
-            (data.status == "cancelled" and b.status in HOLDS_CHAIR and not _started(b, now) and (customer or owner))
-            or (owner and data.status in ("confirmed", "declined") and b.status == "requested" and not _started(b, now))
-            or (owner and data.status in ("completed", "no_show") and b.status == "confirmed" and _started(b, now)))
+        if b.items:
+            open_day = b.day >= now.date()
+            allowed = (
+                (data.status == "cancelled" and b.status in (OPEN if owner else HOLDS_CHAIR) and open_day)
+                or (owner and data.status in ("confirmed", "declined") and b.status == "requested" and open_day)
+                or (owner and data.status == "ready" and b.status in HOLDS_CHAIR and open_day)
+                or (owner and data.status in ("completed", "no_show") and b.status in ("confirmed", "ready")))
+        else:
+            allowed = data.status != "ready" and (
+                (data.status == "cancelled" and b.status in HOLDS_CHAIR and not _started(b, now) and (customer or owner))
+                or (owner and data.status in ("confirmed", "declined") and b.status == "requested" and not _started(b, now))
+                or (owner and data.status in ("completed", "no_show") and b.status == "confirmed" and _started(b, now)))
         if not allowed:
             raise _error(409, "not_allowed", "This booking can no longer be changed that way.")
         if owner and not customer and data.status in ("declined", "cancelled") and not data.reason.strip():
@@ -553,6 +639,16 @@ class SalonRepository:
 @router.get("/salons", response_model=list[SalonSummary])
 def list_salons(session: Db) -> list[SalonSummary]:
     return SalonRepository(session).approved()
+
+
+@router.get("/shops", response_model=list[SalonSummary])
+def list_shops(session: Db) -> list[SalonSummary]:
+    return SalonRepository(session).approved(salons=False)
+
+
+@router.post("/salons/{shop_id}/orders", response_model=SalonBooking, status_code=status.HTTP_201_CREATED, dependencies=[Depends(salon_booking_limiter)])
+def order_from_shop(shop_id: str, payload: OrderCreate, user: User, session: Db) -> SalonBooking:
+    return SalonRepository(session).order(shop_id, user["id"], payload)
 
 
 @router.post("/salons", response_model=OwnedSalon, status_code=status.HTTP_201_CREATED, dependencies=[Depends(salon_edit_limiter)])
