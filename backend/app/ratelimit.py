@@ -84,4 +84,5 @@ report_limiter = RateLimiter("report", limit=20, window_seconds=3600)
 verification_limiter = RateLimiter("verification", limit=5, window_seconds=3600)
 place_submission_limiter = RateLimiter("place_submission", limit=10, window_seconds=3600)
 city_person_limiter = RateLimiter("city_person", limit=10, window_seconds=3600)
-ALL_LIMITERS = [city_person_limiter, place_submission_limiter, login_limiter, register_limiter, refresh_limiter, report_limiter, verification_limiter]
+spot_photo_limiter = RateLimiter("spot_photo", limit=20, window_seconds=3600)
+ALL_LIMITERS = [spot_photo_limiter, city_person_limiter, place_submission_limiter, login_limiter, register_limiter, refresh_limiter, report_limiter, verification_limiter]

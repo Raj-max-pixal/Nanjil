@@ -12,6 +12,7 @@ import 'add_place_screen.dart';
 import 'core/api_client.dart';
 import 'city_guide.dart';
 import 'city_prefs.dart';
+import 'community_photos.dart';
 import 'day_planner.dart';
 import 'gov_services.dart';
 import 'helplines_screen.dart';
@@ -995,12 +996,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ('Text & contrast', Icons.accessibility_new_rounded, const Color(0xFF475569), () => showReadingSettings(context)),
                               ]),
                               const SizedBox(height: 12),
-                              PhotoWall(
-                                  onShare: () => Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                          builder: (_) =>
-                                              const CreatePostScreen()))),
+                              PhotoWall(onShare: () => openSharePhoto(context)),
                               const SizedBox(height: 12),
                               if (desktop)
                                 Row(
@@ -1044,174 +1040,6 @@ class _HomeScreenState extends State<HomeScreen> {
           },
         ),
       );
-}
-
-class _GenZSideNav extends StatelessWidget {
-  const _GenZSideNav();
-  @override
-  Widget build(BuildContext context) {
-    const items = [
-      ('Home', Iconsax.home),
-      ('Kumari Hub', Iconsax.category),
-      ('Clips / Reels', Iconsax.video_play),
-      ('Threads', Iconsax.message),
-      ('Explore Map', Iconsax.map_1),
-      ('Services', Iconsax.setting_2),
-      ('Work & Jobs', Iconsax.briefcase),
-      ('Rentals', Iconsax.home_2),
-      ('Events', Iconsax.calendar_1),
-      ('News', Iconsax.note_1),
-      ('FM Station', Iconsax.music),
-      ('Messages', Iconsax.send_1),
-      ('Profile', Iconsax.profile_circle),
-    ];
-    return Container(
-      width: 190,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xDF211052), Color(0xD94B1BB7), Color(0xE617113B)],
-        ),
-        border: Border(right: BorderSide(color: Color(0x55FFFFFF))),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 15, 12, 12),
-          child: Column(children: [
-            const Row(children: [
-              _KumariLogo(size: 42),
-              SizedBox(width: 9),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text('Namma Kumari',
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900)),
-                    Text('ONE DISTRICT · ONE APP',
-                        style: TextStyle(
-                            color: Colors.white54,
-                            fontSize: 6,
-                            letterSpacing: .8)),
-                  ])),
-            ]),
-            const SizedBox(height: 18),
-            ...List.generate(items.length, (i) {
-              final item = items[i];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 3),
-                child: Material(
-                  color: i == 0 ? const Color(0x24FFFFFF) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(11),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(11),
-                    onTap: () {
-                      if (item.$1 == 'Kumari Hub') {
-                        Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const KumariHubScreen()));
-                      } else if (item.$1 == 'Explore Map') {
-                        Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const MapScreen()));
-                      } else if (item.$1 == 'Work & Jobs') {
-                        Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const WorkScreen()));
-                      } else if (item.$1 == 'Services') {
-                        Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const ServicesScreen()));
-                      } else if (item.$1 == 'Threads') {
-                        Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const ThreadsScreen()));
-                      } else if (item.$1 == 'Rentals') {
-                        Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const RentalsScreen()));
-                      } else if (item.$1 == 'Events') {
-                        Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const EventsScreen()));
-                      } else if (item.$1 == 'News') {
-                        Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const LocalNewsScreen()));
-                      } else if (item.$1 == 'FM Station') {
-                        Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const FmScreen()));
-                      }
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 8),
-                      child: Row(children: [
-                        Icon(item.$2, color: Colors.white, size: 17),
-                        const SizedBox(width: 10),
-                        Text(item.$1,
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700)),
-                        const Spacer(),
-                        if (item.$1 == 'Kumari Hub')
-                          Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 5, vertical: 2),
-                              decoration: BoxDecoration(
-                                  color: pulse,
-                                  borderRadius: BorderRadius.circular(20)),
-                              child: const Text('NEW',
-                                  style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 5,
-                                      fontWeight: FontWeight.w900))),
-                      ]),
-                    ),
-                  ),
-                ),
-              );
-            }),
-            const Spacer(),
-            Container(
-              height: 82,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                  image: const DecorationImage(
-                      image:
-                          AssetImage('assets/images/kanyakumari-sunrise.png'),
-                      fit: BoxFit.cover),
-                  borderRadius: BorderRadius.circular(16)),
-              child: const Align(
-                alignment: Alignment.bottomLeft,
-                child: Text('Explore\nKanyakumari →',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        height: 1.15,
-                        fontWeight: FontWeight.w900,
-                        shadows: [Shadow(blurRadius: 8)])),
-              ),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
 }
 
 class _KumariLogo extends StatelessWidget {
@@ -1415,29 +1243,6 @@ class _HeroButton extends StatelessWidget {
                     fontWeight: FontWeight.w800)),
           ]),
         ),
-      );
-}
-
-class _HeroPill extends StatelessWidget {
-  final String text;
-  final IconData icon;
-  const _HeroPill(this.text, this.icon);
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-        decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: .18),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white24)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, color: Colors.white, size: 11),
-          const SizedBox(width: 4),
-          Text(text,
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w700)),
-        ]),
       );
 }
 
@@ -7730,6 +7535,23 @@ class ProfileScreen extends StatelessWidget {
                             child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
+                              if (ApiClient.instance.canModerate)
+                                ListTile(
+                                    leading:
+                                        const Icon(Icons.fact_check_outlined),
+                                    title: const Text('Review photos'),
+                                    trailing: const Icon(Icons.chevron_right),
+                                    onTap: () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                            builder: (_) =>
+                                                const ReviewPhotosScreen()))),
+                              ListTile(
+                                  leading:
+                                      const Icon(Icons.photo_library_outlined),
+                                  title: const Text('My photos'),
+                                  trailing: const Icon(Icons.chevron_right),
+                                  onTap: () => openSharePhoto(context)),
                               const ListTile(
                                   leading: Icon(Icons.settings_outlined),
                                   title: Text('Settings and privacy'),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:namma_kumari/community_photos.dart';
 import 'package:namma_kumari/day_planner.dart';
+import 'package:namma_kumari/gov_services.dart';
 import 'package:namma_kumari/helplines_screen.dart';
 import 'package:namma_kumari/join_city_screen.dart';
 import 'package:namma_kumari/main.dart';
@@ -10,7 +12,9 @@ void main() {
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: AppShell()));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.textContaining('Namma Kumari'), findsWidgets);
+    expect(find.text('Your city,\nall in one place.'), findsOneWidget);
+    expect(find.text('Emergency help, 24/7'), findsOneWidget);
+    expect(find.text('Government services'), findsWidgets);
     expect(find.text('Your story'), findsOneWidget);
     expect(find.text('Kumari Hub'), findsWidgets);
     expect(find.text('For you'), findsOneWidget);
@@ -63,5 +67,27 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     // Signed out in tests, so the screen shows the sign-in message or the form.
     expect(find.text('Put me on the map'), findsOneWidget);
+  });
+
+  testWidgets('finds a government service by search', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(500, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const MaterialApp(home: GovServicesScreen()));
+    await tester.enterText(find.byType(TextField).first, 'birth');
+    await tester.pump();
+    expect(find.text('Birth certificate'), findsOneWidget);
+    expect(find.text('Ration card'), findsNothing);
+  });
+
+  testWidgets('asks for a photo before sending', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(500, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+        const MaterialApp(home: SharePhotoScreen(spotId: 'kalikesam')));
+    await tester.pump();
+    expect(find.text('Kalikesam'), findsWidgets);
+    await tester.tap(find.text('Send for approval'));
+    await tester.pump();
+    expect(find.text('Choose a photo first.'), findsOneWidget);
   });
 }

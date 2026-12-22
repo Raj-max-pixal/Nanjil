@@ -8,11 +8,12 @@ from sqlalchemy import (
     Index,
     Integer,
     JSON,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, deferred, mapped_column
 
 from .db import Base
 
@@ -504,6 +505,25 @@ class CityPersonRecord(Base):
     latitude: Mapped[float] = mapped_column(Float, default=0)
     longitude: Mapped[float] = mapped_column(Float, default=0)
     link: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    status: Mapped[str] = mapped_column(String(12), default="pending", index=True)
+    review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class SpotPhotoRecord(Base):
+    """A visitor's photo of a tourist spot, shown only after approval."""
+
+    __tablename__ = "spot_photos"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    spot_id: Mapped[str] = mapped_column(String(60), index=True)
+    name: Mapped[str] = mapped_column(String(120), default="")
+    caption: Mapped[str] = mapped_column(String(200), default="")
+    # Deferred so that listing photos never loads the pictures themselves.
+    image: Mapped[bytes] = deferred(mapped_column(LargeBinary))
+    thumb: Mapped[bytes] = deferred(mapped_column(LargeBinary))
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(12), default="pending", index=True)
     review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

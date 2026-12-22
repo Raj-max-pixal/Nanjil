@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 from typing import Annotated
-from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi import Body, Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile, status
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -10,12 +10,13 @@ from .db import get_session, initialize_database, session_factory
 from .repositories import CommunityRepository, ComplaintRepository, ContentRepository, PlaceRepository, ServiceRepository
 from .media_service import create_intent, finalize_upload, media_path
 from .models import MediaRecord
-from .ratelimit import city_person_limiter, place_submission_limiter, login_limiter, refresh_limiter, register_limiter, report_limiter, verification_limiter
+from .ratelimit import spot_photo_limiter, city_person_limiter, place_submission_limiter, login_limiter, refresh_limiter, register_limiter, report_limiter, verification_limiter
 from .schemas import Announcement, AnnouncementCreate, AuditEntry, ContentReport, ContentReportCreate, ReportDecision, VerificationDecision, VerificationRequest, VerificationRequestCreate
 from .trust import TrustRepository, add_audit
 from .import_osm import import_places
 from .city import CityPerson, CityPersonSubmit, CityRepository
 from .places_catalog import CATEGORIES
+from .spot_photos import MAX_UPLOAD_BYTES, PhotoDecision, SpotPhoto, SpotPhotoRepository
 from .schemas import CategoryCount, PlaceDecision, PlaceSubmission
 
 
@@ -337,6 +338,91 @@ def decide_city_person(person_id: str, payload: PlaceDecision, user: Annotated[d
     except ValueError as error:
         messages = {"already_decided": "This profile has already been reviewed.", "reason_required": "A reason is required when rejecting a profile."}
         raise _error(status.HTTP_409_CONFLICT, str(error), messages.get(str(error), "Decision cannot be recorded.")) from None
+
+
+PHOTO_ERRORS = {
+    "invalid_spot": "Choose one of the listed places.",
+    "invalid_image": "Use a JPG, PNG or WebP photo.",
+    "image_too_large": "This photo has too many pixels. Choose a smaller one.",
+    "image_too_small": "This photo is too small. Choose one at least 400 pixels wide and tall.",
+    "too_many_pending": "You already have 10 photos waiting for review. Try again after they are reviewed.",
+    "storage_full": "Photo sharing is paused because storage is full.",
+    "already_decided": "This photo has already been reviewed.",
+    "reason_required": "A reason is required when rejecting a photo.",
+}
+
+
+def _photo_bytes(repo: SpotPhotoRepository, photo_id: str, size: str, public: bool) -> Response:
+    try:
+        record = repo.get(photo_id)
+    except KeyError:
+        record = None
+    if record is None or record.status == "rejected" or (public and record.status != "approved"):
+        raise _error(status.HTTP_404_NOT_FOUND, "photo_not_found", "Photo was not found.")
+    # Short public caching so that a taken-down photo disappears quickly.
+    return Response(
+        content=record.thumb if size == "thumb" else record.image, media_type="image/jpeg",
+        headers={"Cache-Control": "public, max-age=600" if public else "private, no-store", "X-Content-Type-Options": "nosniff"})
+
+
+@app.get("/api/v1/spot-photos", response_model=list[SpotPhoto])
+def spot_photos(session: Annotated[Session, Depends(get_session)], spot_id: str | None = None, limit: Annotated[int, Query(ge=1, le=60)] = 24) -> list[SpotPhoto]:
+    return SpotPhotoRepository(session).approved(spot_id, limit)
+
+
+@app.post("/api/v1/spot-photos", response_model=SpotPhoto, status_code=status.HTTP_201_CREATED, dependencies=[Depends(spot_photo_limiter)])
+def add_spot_photo(
+    user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)],
+    spot_id: Annotated[str, Form(max_length=60)], photo: Annotated[UploadFile, File()],
+    own_photo: Annotated[bool, Form()], caption: Annotated[str, Form(max_length=200)] = "",
+) -> SpotPhoto:
+    if not own_photo:
+        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "permission_required", "Confirm that you took this photo.")
+    data = photo.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise _error(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "media_too_large", "Choose a photo under 12 MB.")
+    try:
+        return SpotPhotoRepository(session).add(user, spot_id, caption, data)
+    except ValueError as error:
+        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, str(error), PHOTO_ERRORS.get(str(error), "This photo cannot be used.")) from None
+
+
+@app.get("/api/v1/spot-photos/mine", response_model=list[SpotPhoto])
+def my_spot_photos(user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> list[SpotPhoto]:
+    return SpotPhotoRepository(session).mine(user["id"])
+
+
+@app.get("/api/v1/spot-photos/{photo_id}/image")
+def spot_photo_image(photo_id: str, session: Annotated[Session, Depends(get_session)], size: str = "full") -> Response:
+    return _photo_bytes(SpotPhotoRepository(session), photo_id, size, public=True)
+
+
+@app.delete("/api/v1/spot-photos/{photo_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_spot_photo(photo_id: str, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> None:
+    try:
+        SpotPhotoRepository(session).delete(photo_id, user["id"])
+    except KeyError:
+        raise _error(status.HTTP_404_NOT_FOUND, "photo_not_found", "Photo was not found.") from None
+
+
+@app.get("/api/v1/admin/spot-photos/pending", response_model=list[SpotPhoto])
+def pending_spot_photos(_: Annotated[dict, Depends(require_permission("moderation:manage"))], session: Annotated[Session, Depends(get_session)]) -> list[SpotPhoto]:
+    return SpotPhotoRepository(session).pending()
+
+
+@app.get("/api/v1/admin/spot-photos/{photo_id}/image")
+def review_spot_photo_image(photo_id: str, _: Annotated[dict, Depends(require_permission("moderation:manage"))], session: Annotated[Session, Depends(get_session)], size: str = "full") -> Response:
+    return _photo_bytes(SpotPhotoRepository(session), photo_id, size, public=False)
+
+
+@app.post("/api/v1/admin/spot-photos/{photo_id}/decision", response_model=SpotPhoto)
+def decide_spot_photo(photo_id: str, payload: PhotoDecision, user: Annotated[dict, Depends(require_permission("moderation:manage"))], session: Annotated[Session, Depends(get_session)]) -> SpotPhoto:
+    try:
+        return SpotPhotoRepository(session).decide(photo_id, user["id"], payload.approve, payload.review_note)
+    except KeyError:
+        raise _error(status.HTTP_404_NOT_FOUND, "photo_not_found", "Photo was not found.") from None
+    except ValueError as error:
+        raise _error(status.HTTP_409_CONFLICT, str(error), PHOTO_ERRORS.get(str(error), "Decision cannot be recorded.")) from None
 
 
 @app.get("/api/v1/places/{place_id}", response_model=Place)

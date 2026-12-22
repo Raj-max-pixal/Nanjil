@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../city_prefs.dart';
+import '../community_photos.dart';
 import '../photo_data.dart';
 import '../spot_detail_screen.dart' show SpotDetailScreen, openLink;
 import '../tourism_data.dart';
@@ -766,7 +767,9 @@ class PhotoWall extends StatelessWidget {
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const CommunityPhotoGrid(),
                   GridView.builder(
+                    padding: EdgeInsets.zero,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: _wall.length,
@@ -831,6 +834,7 @@ class PhotoWall extends StatelessWidget {
                     },
                   ),
                   const SizedBox(height: 14),
+                  const ReviewPhotosButton(),
                   FilledButton.icon(
                     onPressed: onShare,
                     style: FilledButton.styleFrom(

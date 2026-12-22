@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'city_prefs.dart';
+import 'community_photos.dart';
 import 'photo_data.dart';
 import 'tourism_data.dart';
 import 'ui/photo_ui.dart';
@@ -183,6 +184,8 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
                                 style: const TextStyle(
                                     fontSize: 12, color: Color(0xFF5B5468)))),
                       _wiki(i, ta),
+                      const SizedBox(height: 16),
+                      SpotCommunityPhotos(s.id),
                       const SizedBox(height: 16),
                       Text(tr('See what people are posting', 'மக்கள் பகிர்பவை'),
                           style: const TextStyle(
