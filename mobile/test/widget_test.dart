@@ -35,7 +35,8 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Kumari Help Network'), findsOneWidget);
     expect(find.text('Available professionals'), findsOneWidget);
-    expect(find.text('Johnson Electricals'), findsOneWidget);
+    expect(find.text('No workers listed yet'), findsOneWidget);
+    expect(find.text('Johnson Electricals'), findsNothing);
     expect(find.text('Bookings'), findsOneWidget);
   });
 
@@ -149,5 +150,26 @@ void main() {
     await tester.tap(find.text('Open the matrix'));
     await tester.pumpAndSettle();
     expect(find.byType(TransitMatrixScreen), findsOneWidget);
+  });
+
+  testWidgets('screens show no invented listings', (tester) async {
+    for (final (screen, note) in const [
+      (WorkScreen(), 'No local jobs posted yet'),
+      (RentalsScreen(), 'No rentals listed yet'),
+      (ThreadsScreen(), 'No threads yet'),
+      (MessagesScreen(), 'No messages yet'),
+      (CitizenPollsScreen(), 'No poll is open'),
+      (FmScreen(), 'Kumari FM 101.0'),
+    ]) {
+      await tester.pumpWidget(MaterialApp(home: screen));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(find.text(note), findsOneWidget, reason: note);
+    }
+  });
+
+  test('built-in places carry no invented ratings', () {
+    expect(kumariPlaces.length, greaterThan(100));
+    expect(kumariPlaces.every((p) => p.rating.isEmpty), isTrue);
   });
 }
