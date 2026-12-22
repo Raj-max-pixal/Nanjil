@@ -180,3 +180,119 @@ class _SpotCard extends StatelessWidget {
     );
   }
 }
+
+class HomeTourismSection extends StatelessWidget {
+  final List<(String, IconData, Color, VoidCallback)> services;
+  const HomeTourismSection({super.key, required this.services});
+
+  @override
+  Widget build(BuildContext context) {
+    void all() => Navigator.push(
+        context, MaterialPageRoute(builder: (_) => const TourismScreen()));
+    Widget row(String title, List<TourSpot> items) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 10, 2, 6),
+              child: Text(title,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+            ),
+            SizedBox(
+              height: 118,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: items.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, i) {
+                  final s = items[i];
+                  final col = s.hidden ? _teal : _gold;
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => _open(
+                        '$_walkBase?lat=${s.lat}&lng=${s.lng}&spot=${s.id}'),
+                    child: Container(
+                      width: 150,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [col.withOpacity(.30), Colors.white]),
+                        border: Border.all(color: col.withOpacity(.5)),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(_iconFor(s.kind), color: _ink, size: 24),
+                            const Spacer(),
+                            Text(s.name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontSize: 12.5, fontWeight: FontWeight.w900, height: 1.15)),
+                            Text(s.area,
+                                style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                          ]),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        );
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(13, 11, 13, 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.black.withOpacity(.06)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Expanded(
+              child: Text('Discover Kumari',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -.5))),
+          TextButton(onPressed: all, child: const Text('See all →')),
+        ]),
+        row('⭐ Popular spots', tourSpots.where((s) => !s.hidden).take(10).toList()),
+        row('💎 Hidden gems', tourSpots.where((s) => s.hidden).toList()),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(2, 14, 2, 8),
+          child: Text('Local services',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+        ),
+        GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          childAspectRatio: 1.25,
+          children: [
+            for (final sv in services)
+              InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: sv.$4,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: sv.$3.withOpacity(.10),
+                    border: Border.all(color: sv.$3.withOpacity(.25)),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(sv.$2, color: sv.$3, size: 26),
+                    const SizedBox(height: 6),
+                    Text(sv.$1,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                  ]),
+                ),
+              ),
+          ],
+        ),
+      ]),
+    );
+  }
+}

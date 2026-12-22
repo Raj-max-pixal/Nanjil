@@ -970,6 +970,15 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 12),
                               const _HubRibbon(),
                               const SizedBox(height: 12),
+                              HomeTourismSection(services: [
+                                ('Hotels & stay', Icons.hotel_rounded, const Color(0xFF7C3AED), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ServicesScreen()))),
+                                ('Hospitals', Icons.local_hospital_rounded, const Color(0xFFDC2626), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelplinesScreen()))),
+                                ('Transit', Icons.directions_bus_rounded, const Color(0xFF2563EB), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MapScreen()))),
+                                ('Emergency', Icons.emergency_rounded, const Color(0xFFEA580C), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelplinesScreen()))),
+                                ('Local news', Icons.newspaper_rounded, const Color(0xFF059669), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalNewsScreen()))),
+                                ('Business', Icons.storefront_rounded, const Color(0xFFDB2777), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ServicesScreen()))),
+                              ]),
+                              const SizedBox(height: 12),
                               if (desktop)
                                 Row(
                                     crossAxisAlignment:
