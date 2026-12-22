@@ -591,8 +591,9 @@ class SalonCard extends StatelessWidget {
                                         size: 17,
                                         color: const Color(0xFFB45309)),
                                     const SizedBox(width: 3),
-                                    Text(_ratingText(s),
-                                        style: const TextStyle(fontSize: 13)),
+                                    Flexible(
+                                        child: Text(_ratingText(s),
+                                            style: const TextStyle(fontSize: 13))),
                                   ]),
                                   _OpenTag(s),
                                 ]),
