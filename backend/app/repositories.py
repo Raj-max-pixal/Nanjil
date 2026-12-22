@@ -9,6 +9,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from .models import (
+    SpotPhotoRecord,
     CommentRecord,
     ComplaintHistoryRecord,
     ComplaintRecord,
@@ -252,6 +253,26 @@ class CommunityRepository:
             query = query.where(PostRecord.category.ilike("%tour%"))
         records = self.session.scalars(query).all()
         return [self.post_schema(record, viewer_id) for record in records]
+
+    def own_posts(self, user_id: str, saved: bool, limit: int = 60) -> list[Post]:
+        query = select(PostRecord).order_by(PostRecord.created_at.desc()).limit(limit)
+        if saved:
+            query = query.where(PostRecord.id.in_(
+                select(SavedPostRecord.post_id).where(SavedPostRecord.user_id == user_id)))
+        else:
+            query = query.where(PostRecord.author_id == user_id)
+        return [self.post_schema(record, user_id) for record in self.session.scalars(query)]
+
+    def profile_counts(self, user_id: str) -> dict[str, int]:
+        def count(model, *where) -> int:
+            return self.session.scalar(select(func.count()).select_from(model).where(*where)) or 0
+
+        return {
+            "posts": count(PostRecord, PostRecord.author_id == user_id),
+            "followers": count(FollowRecord, FollowRecord.followed_id == user_id),
+            "following": count(FollowRecord, FollowRecord.follower_id == user_id),
+            "photos": count(SpotPhotoRecord, SpotPhotoRecord.user_id == user_id, SpotPhotoRecord.status == "approved"),
+        }
 
     def create_post(self, author_id: str, payload: PostCreate) -> Post:
         post_id = str(uuid4())

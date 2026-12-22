@@ -100,16 +100,14 @@ class _AuthSheetState extends State<AuthSheet> {
   final fullName = TextEditingController();
   final locality = TextEditingController(text: 'Nagercoil');
 
-  Future<void> _submit({bool demo = false}) async {
-    if (!demo && (username.text.trim().isEmpty || password.text.isEmpty)) {
+  Future<void> _submit() async {
+    if (username.text.trim().isEmpty || password.text.isEmpty) {
       _toast('Enter your username and password');
       return;
     }
     setState(() => loading = true);
     try {
-      if (demo) {
-        await ApiClient.instance.login('maria', 'Citizen@123');
-      } else if (join) {
+      if (join) {
         await ApiClient.instance.register(
           username: username.text.trim(),
           fullName: fullName.text.trim(),
@@ -331,18 +329,6 @@ class _AuthSheetState extends State<AuthSheet> {
                   ),
                   const SizedBox(height: 8),
                   Row(children: [
-                    Expanded(
-                      child: TextButton.icon(
-                        onPressed: loading ? null : () => _submit(demo: true),
-                        icon: const Icon(Icons.bolt_rounded,
-                            size: 18, color: _lime),
-                        label: const Text('Try demo citizen',
-                            style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12.5)),
-                      ),
-                    ),
                     Expanded(
                       child: TextButton(
                         onPressed: loading
