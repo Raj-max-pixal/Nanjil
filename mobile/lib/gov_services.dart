@@ -57,7 +57,6 @@ const govServices = [
       'தமிழ்நாடு இ-சேவை தளத்தில் விண்ணப்பிக்கவும், அல்லது ஆவணங்களுடன் அருகிலுள்ள இ-சேவை மையத்திற்குச் செல்லவும்.',
       [
         GovLink('Apply on e-Sevai', 'இ-சேவையில் விண்ணப்பிக்க', 'https://www.tnesevai.tn.gov.in/'),
-        GovLink('Check status', 'நிலை அறிய', 'https://edistricts.tn.gov.in/revenue/status.html'),
       ],
       phone: '18004256000'),
   GovService(
@@ -522,7 +521,7 @@ class GovSection extends StatelessWidget {
               MaterialPageRoute(builder: (_) => GovServicesScreen(group: g)));
           final tiles = <(String, String, IconData, VoidCallback)>[
             (tr('Birth certificate', 'பிறப்புச் சான்றிதழ்'),
-              tr('Download or register', 'பெற அல்லது பதிவு செய்ய'),
+              tr('Download your copy', 'நகலைப் பதிவிறக்க'),
               Icons.child_friendly_rounded, () => go('cert')),
             (tr('Property tax and bills', 'சொத்து வரி, கட்டணங்கள்'),
               tr('House, water, electricity', 'வீடு, குடிநீர், மின்சாரம்'),
