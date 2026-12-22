@@ -481,6 +481,16 @@ class _AuthSheetState extends State<AuthSheet> {
                     ),
                   ),
                   _socialButtons(),
+                  TextButton(
+                      onPressed: () => launchUrl(
+                          Uri.base.resolve('/privacy.html'),
+                          webOnlyWindowName: '_blank'),
+                      child: const Text('How we use your information',
+                          style: TextStyle(
+                              color: Color(0xB3FFFFFF),
+                              fontSize: 13,
+                              decoration: TextDecoration.underline,
+                              decorationColor: Color(0xB3FFFFFF)))),
                   const SizedBox(height: 8),
                   Row(children: [
                     Expanded(
