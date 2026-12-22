@@ -32,7 +32,7 @@ List<String> _words(String text) => [
 bool _latin(String w) => RegExp(r'^[a-z0-9]').hasMatch(w);
 
 int _match(String token, String word) {
-  if (token == word) return 4;
+  if (token == word || '${token}s' == word) return 4;
   if (_latin(token)) {
     if (token.length > 1 && word.startsWith(token)) return 3;
     // "electricians" still finds "electrician".
