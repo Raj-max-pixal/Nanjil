@@ -11,12 +11,11 @@ config = context.config
 if config.config_file_name:
     fileConfig(config.config_file_name)
 database_url = os.getenv("DATABASE_URL", config.get_main_option("sqlalchemy.url"))
-if database_url.startswith("postgresql://"):
-    database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
-config.set_main_option(
-    "sqlalchemy.url",
-    database_url,
-)
+for prefix in ("postgresql://", "postgres://"):
+    if database_url.startswith(prefix):
+        database_url = "postgresql+psycopg://" + database_url[len(prefix):]
+# ConfigParser treats % specially, and passwords in URLs may contain it.
+config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 target_metadata = Base.metadata
 
 

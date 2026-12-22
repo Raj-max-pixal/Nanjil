@@ -18,6 +18,7 @@ import 'gov_services.dart';
 import 'helplines_screen.dart';
 import 'join_city_screen.dart';
 import 'tourism_screen.dart';
+import 'transit_matrix.dart';
 import 'ui/auth_prompt.dart';
 import 'ui/gen_z.dart';
 import 'ui/photo_ui.dart';
@@ -988,6 +989,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ('Emergency', Icons.emergency_rounded, const Color(0xFFEA580C), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelplinesScreen()))),
                                 ('Local news', Icons.newspaper_rounded, const Color(0xFF059669), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalNewsScreen()))),
                                 ('Business', Icons.storefront_rounded, const Color(0xFFDB2777), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ServicesScreen()))),
+                                ('Transit matrix', Icons.grid_on_rounded, const Color(0xFF0EA5E9), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransitMatrixScreen()))),
                                 ('Restaurants', Icons.restaurant_rounded, const Color(0xFFB45309), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('food')))),
                                 ('Festivals', Icons.celebration_rounded, const Color(0xFF9333EA), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FestivalsScreen()))),
                                 ('Taste of Kumari', Icons.eco_rounded, const Color(0xFF15803D), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TasteScreen()))),

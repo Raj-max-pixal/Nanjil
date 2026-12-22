@@ -228,6 +228,7 @@ const _servicesTa = {
   'Hotels & stay': 'விடுதிகள்',
   'Hospitals': 'மருத்துவமனை',
   'Transit': 'போக்குவரத்து',
+  'Transit matrix': 'தூர அட்டவணை',
   'Emergency': 'அவசரம்',
   'Local news': 'செய்திகள்',
   'Business': 'வணிகம்',

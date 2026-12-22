@@ -43,6 +43,9 @@ services:
     envVars:
       - key: DATABASE_URL
         sync: false
+      # Set this to move to another Postgres. Data is copied once, on the next start.
+      - key: NEW_DATABASE_URL
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: MEDIA_UPLOAD_SECRET
