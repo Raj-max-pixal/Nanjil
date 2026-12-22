@@ -14,7 +14,13 @@ const _muted = Color(0xFF5B5468);
 /// Bumped after an approval or upload so open pages reload.
 final _changed = ValueNotifier<int>(0);
 
+/// Names of salons opened in this visit, for photo labels.
+final salonNames = <String, String>{};
+
 String _spotName(String id) {
+  if (id.startsWith('salon:')) {
+    return salonNames[id.substring(6)] ?? tr('Photo of a salon', 'கடையின் படம்');
+  }
   for (final s in tourSpots) {
     if (s.id == id) return tr(s.name, spotInfo[id]?.ta ?? '');
   }
@@ -190,20 +196,25 @@ class _SharePhotoScreenState extends State<SharePhotoScreen> {
                         onPressed: _busy ? null : _pick,
                         child: Text(tr('Choose a different photo', 'வேறு படத்தைத் தேர்வு செய்க'))),
                   const SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
-                    value: _spot,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                        labelText: tr('Which place is this?', 'இது எந்த இடம்?')),
-                    items: [
-                      for (final s in tourSpots)
-                        DropdownMenuItem(
-                            value: s.id,
-                            child: Text(_spotName(s.id),
-                                overflow: TextOverflow.ellipsis)),
-                    ],
-                    onChanged: (v) => setState(() => _spot = v),
-                  ),
+                  if (_spot?.startsWith('salon:') ?? false)
+                    Text(_spotName(_spot!),
+                        style: const TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.w800))
+                  else
+                    DropdownButtonFormField<String>(
+                      value: _spot,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                          labelText: tr('Which place is this?', 'இது எந்த இடம்?')),
+                      items: [
+                        for (final s in tourSpots)
+                          DropdownMenuItem(
+                              value: s.id,
+                              child: Text(_spotName(s.id),
+                                  overflow: TextOverflow.ellipsis)),
+                      ],
+                      onChanged: (v) => setState(() => _spot = v),
+                    ),
                   const SizedBox(height: 12),
                   TextField(
                       controller: _caption,

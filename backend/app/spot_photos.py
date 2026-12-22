@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .models import ComplaintRecord, PostRecord, SpotPhotoRecord
+from .models import ComplaintRecord, PostRecord, SalonRecord, SpotPhotoRecord
 from .trust import add_audit
 
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
@@ -108,7 +108,7 @@ def schema(r: SpotPhotoRecord) -> SpotPhoto:
                      status=r.status, review_note=r.review_note, created_at=r.created_at)
 
 
-# Photos can also belong to a post or a problem report: "post:<id>", "report:<id>".
+# A salon can have many photos: "salon:<id>". One photo can belong to a post or a problem report: "post:<id>", "report:<id>".
 TARGETS = {"post": (PostRecord, "author_id", "image_url"), "report": (ComplaintRecord, "reporter_id", "photo_url")}
 
 
@@ -142,9 +142,13 @@ class SpotPhotoRepository:
             setattr(owner_record, field, None)
 
     def approved(self, spot_id: str | None, limit: int) -> list[SpotPhoto]:
-        where = [SpotPhotoRecord.status == "approved", ~SpotPhotoRecord.spot_id.contains(":")]
-        if spot_id:
+        where = [SpotPhotoRecord.status == "approved"]
+        if spot_id and spot_id.startswith("salon:"):
             where.append(SpotPhotoRecord.spot_id == spot_id)
+        else:
+            where.append(~SpotPhotoRecord.spot_id.contains(":"))
+            if spot_id:
+                where.append(SpotPhotoRecord.spot_id == spot_id)
         return self._list(*where, limit=limit)
 
     def mine(self, user_id: str) -> list[SpotPhoto]:
@@ -169,7 +173,11 @@ class SpotPhotoRepository:
             raise ValueError("storage_full")
 
     def add(self, user: dict, spot_id: str, caption: str, data: bytes) -> SpotPhoto:
-        if spot_id not in SPOT_IDS:
+        if spot_id.startswith("salon:"):
+            salon = self.session.get(SalonRecord, spot_id[6:])
+            if salon is None or not (salon.status == "approved" or salon.owner_id == user["id"]):
+                raise ValueError("invalid_spot")
+        elif spot_id not in SPOT_IDS:
             target = self._target(spot_id)
             if target is None or getattr(target[0], target[1]) != user["id"]:
                 raise ValueError("invalid_spot")

@@ -6,6 +6,8 @@ import 'documents.dart';
 import 'community_photos.dart';
 import 'core/api_client.dart';
 import 'main.dart';
+import 'salon_booking.dart';
+import 'salon_owner.dart';
 import 'saved_places.dart';
 import 'ui/auth_prompt.dart';
 
@@ -262,6 +264,10 @@ class _MineState extends State<_Mine> {
               OutlinedButton(
                   onPressed: () => _go(const ReviewPhotosScreen()),
                   child: Text(tr('Review photos', 'படங்களை ஆய்வு செய்க'))),
+            if (ApiClient.instance.canModerate)
+              OutlinedButton(
+                  onPressed: () => _go(const ReviewSalonsScreen()),
+                  child: Text(tr('Review salons', 'கடைகளை ஆய்வு செய்க'))),
           ]),
           const SizedBox(height: 18),
           Material(
@@ -277,6 +283,10 @@ class _MineState extends State<_Mine> {
                   () => _go(const ReportsScreen(mine: true))),
               _row(Icons.bookmark_border_rounded, tr('Saved places', 'சேமித்த இடங்கள்'),
                   () => _go(const SavedPlacesScreen(find: savedPlaceItem))),
+              _row(Icons.content_cut_rounded, tr('Salon bookings', 'சலூன் முன்பதிவுகள்'),
+                  () => _go(const MySalonBookingsScreen())),
+              _row(Icons.storefront_outlined, tr('My salon desk', 'என் கடைப் பக்கம்'),
+                  () => _go(const SalonDeskScreen())),
               _row(Icons.handyman_outlined, tr('My bookings', 'என் முன்பதிவுகள்'),
                   () => _go(const MyBookingsScreen())),
               _row(Icons.forum_outlined, tr('Threads', 'உரையாடல்கள்'),

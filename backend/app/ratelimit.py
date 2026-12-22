@@ -86,4 +86,6 @@ place_submission_limiter = RateLimiter("place_submission", limit=10, window_seco
 city_person_limiter = RateLimiter("city_person", limit=10, window_seconds=3600)
 spot_photo_limiter = RateLimiter("spot_photo", limit=20, window_seconds=3600)
 vault_limiter = RateLimiter("vault", limit=30, window_seconds=3600)
-ALL_LIMITERS = [vault_limiter, spot_photo_limiter, city_person_limiter, place_submission_limiter, login_limiter, register_limiter, refresh_limiter, report_limiter, verification_limiter]
+salon_booking_limiter = RateLimiter("salon_booking", limit=15, window_seconds=3600)
+salon_edit_limiter = RateLimiter("salon_edit", limit=40, window_seconds=3600)
+ALL_LIMITERS = [salon_booking_limiter, salon_edit_limiter, vault_limiter, spot_photo_limiter, city_person_limiter, place_submission_limiter, login_limiter, register_limiter, refresh_limiter, report_limiter, verification_limiter]

@@ -20,6 +20,9 @@ import 'package:namma_kumari/helplines_screen.dart';
 import 'package:namma_kumari/join_city_screen.dart';
 import 'package:namma_kumari/main.dart';
 import 'package:namma_kumari/profile_screen.dart';
+import 'package:namma_kumari/salon_booking.dart';
+import 'package:namma_kumari/salon_owner.dart';
+import 'package:namma_kumari/salons.dart';
 import 'package:namma_kumari/search.dart';
 import 'package:namma_kumari/transit_matrix.dart';
 import 'package:namma_kumari/ui/auth_prompt.dart';
@@ -363,6 +366,105 @@ void main() {
         () => client);
     expect(renewals, 1);
     expect(await ApiClient.instance.hasSession(), isTrue);
+  });
+
+  Map<String, dynamic> salonJson(String id, String name,
+          {bool joined = false, List<dynamic>? hours}) =>
+      {
+        'id': id,
+        'name': name,
+        'area': 'Nagercoil',
+        'address': '12, a long building name, Kottar Parvathipuram Road, Nagercoil 629001',
+        'latitude': joined ? 8.18 : null,
+        'longitude': joined ? 77.41 : null,
+        'phone': '9445519644',
+        'serves': 'all',
+        'hours': hours ?? List.filled(7, ['00:00', '23:59']),
+        'hours_note': '',
+        'rating': joined ? 4.5 : 0,
+        'review_count': joined ? 2 : 0,
+        'from_price': joined ? 200 : null,
+        'photo_id': null,
+        'bookable': joined,
+        'joined': joined,
+        'is_owner': false,
+        'services': [
+          if (joined) {'id': 's1', 'name': 'Haircut', 'price': 200, 'minutes': 30},
+          if (joined) {'id': 's2', 'name': 'Bridal make-up and hair styling', 'price': 9500, 'minutes': 180},
+        ],
+        'reviews': [
+          if (joined)
+            {'name': 'Maria', 'rating': 5, 'body': 'Neat work', 'booked_here': true, 'mine': false, 'created_at': '2026-12-20T10:00:00Z'}
+        ],
+        'photo_ids': <dynamic>[],
+      };
+
+  testWidgets('salons list, prices and an honest way to ask for a time',
+      (tester) async {
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    addTearDown(() => tamilOn.value = false);
+    final joined = Salon.fromJson(salonJson('a', 'Style Zone', joined: true));
+    final other = Salon.fromJson(salonJson('b', 'Old Town Barbers'));
+    for (final tamil in [true, false]) {
+      tamilOn.value = tamil;
+      for (final width in [340.0, 1000.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 2600));
+        for (final page in [
+          SalonsScreen(salons: [joined, other]),
+          SalonDetailScreen('a', loaded: joined),
+          SalonDetailScreen('b', loaded: other),
+          AskSalonScreen(other),
+          EditSalonScreen(joined),
+          const EditSalonScreen(null),
+        ]) {
+          await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+      }
+    }
+    await tester.binding.setSurfaceSize(const Size(400, 2600));
+    await tester.pumpWidget(MaterialApp(
+        key: UniqueKey(), home: SalonsScreen(salons: [joined, other])));
+    await tester.pump();
+    expect(find.text('From ₹200'), findsOneWidget);
+    expect(find.text('4.5 (2)'), findsOneWidget);
+    expect(find.text('No reviews yet'), findsOneWidget);
+    await tester.tap(find.text('Book in app'));
+    await tester.pump();
+    expect(find.text('Old Town Barbers'), findsNothing);
+    await tester.tap(find.text('All'));
+    await tester.pump();
+    await tester.tap(find.text('Ask for a time'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('has not joined Namma Kumari yet'), findsOneWidget);
+    expect(find.text('Try WhatsApp'), findsOneWidget);
+  });
+
+  testWidgets('booking needs a free time and a mobile number', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(400, 2000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final client = MockClient((request) async => http.Response(
+        '{"day":"2026-12-24","closed":false,"slots":[{"time":"14:30","free":true},{"time":"15:00","free":false}]}',
+        200));
+    await http.runWithClient(() async {
+      await tester.pumpWidget(MaterialApp(
+          home: BookSalonScreen(
+              Salon.fromJson(salonJson('a', 'Style Zone', joined: true)))));
+      await tester.pumpAndSettle();
+      expect(find.text('2:30 pm'), findsOneWidget);
+      expect(find.text('3:00 pm'), findsNothing);
+      await tester.tap(find.text('Choose a time to book'));
+      await tester.pump();
+      expect(find.text('Choose a time.'), findsOneWidget);
+      await tester.tap(find.text('2:30 pm'));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField).at(0), 'Raj');
+      await tester.enterText(find.byType(TextField).at(1), '12345');
+      await tester.tap(find.text('Book 2:30 pm, ₹200'));
+      await tester.pump();
+      expect(find.text('Enter a 10-digit mobile number.'), findsOneWidget);
+    }, () => client);
   });
 
   testWidgets('documents ask guests to sign in', (tester) async {
