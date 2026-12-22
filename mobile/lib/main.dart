@@ -10,6 +10,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'add_place_screen.dart';
 import 'core/api_client.dart';
+import 'city_guide.dart';
+import 'city_prefs.dart';
 import 'day_planner.dart';
 import 'helplines_screen.dart';
 import 'join_city_screen.dart';
@@ -177,7 +179,7 @@ class NammaKumariApp extends StatelessWidget {
             data: media.copyWith(
                 textScaler: TextScaler.linear(
                     media.textScaler.scale(1) * 1.12)),
-            child: AuroraAppBackdrop(child: child!),
+            child: ReadingPrefs(child: AuroraAppBackdrop(child: child!)),
           );
         },
         home: const AuthGate(),
@@ -970,13 +972,21 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 12),
                               const _HubRibbon(),
                               const SizedBox(height: 12),
+                              const LiveKumariCard(),
+                              const SizedBox(height: 12),
                               HomeTourismSection(services: [
-                                ('Hotels & stay', Icons.hotel_rounded, const Color(0xFF7C3AED), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ServicesScreen()))),
-                                ('Hospitals', Icons.local_hospital_rounded, const Color(0xFFDC2626), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelplinesScreen()))),
-                                ('Transit', Icons.directions_bus_rounded, const Color(0xFF2563EB), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MapScreen()))),
+                                ('Hotels & stay', Icons.hotel_rounded, const Color(0xFF7C3AED), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('hotel')))),
+                                ('Hospitals', Icons.local_hospital_rounded, const Color(0xFFDC2626), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('hospital')))),
+                                ('Transit', Icons.directions_bus_rounded, const Color(0xFF2563EB), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransitScreen()))),
                                 ('Emergency', Icons.emergency_rounded, const Color(0xFFEA580C), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelplinesScreen()))),
                                 ('Local news', Icons.newspaper_rounded, const Color(0xFF059669), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalNewsScreen()))),
                                 ('Business', Icons.storefront_rounded, const Color(0xFFDB2777), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ServicesScreen()))),
+                                ('Restaurants', Icons.restaurant_rounded, const Color(0xFFB45309), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('food')))),
+                                ('Festivals', Icons.celebration_rounded, const Color(0xFF9333EA), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FestivalsScreen()))),
+                                ('Taste of Kumari', Icons.eco_rounded, const Color(0xFF15803D), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TasteScreen()))),
+                                ('Police', Icons.local_police_rounded, const Color(0xFF1D4ED8), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('police')))),
+                                ('City map', Icons.map_rounded, const Color(0xFF0891B2), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MapScreen()))),
+                                ('Text & contrast', Icons.accessibility_new_rounded, const Color(0xFF475569), () => showReadingSettings(context)),
                               ]),
                               const SizedBox(height: 12),
                               if (desktop)

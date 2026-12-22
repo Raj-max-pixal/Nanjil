@@ -431,7 +431,7 @@ const activeCat = () => { const q = QUESTS.find((x) => x.cat && (qp[x.id] || 0) 
 let spots = [];
 const ARROWS = ['⬆️', '↗️', '➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️'];
 async function loadSpots() {
-  try { const r = await fetch('spots.json?v=1'); spots = (await r.json()).map((q) => ({ ...q, x: toX(q.lng), n: toN(q.lat) })); } catch (e) { return; }
+  try { const r = await fetch('spots.json?v=2'); spots = (await r.json()).map((q) => ({ ...q, x: toX(q.lng), n: toN(q.lat) })); } catch (e) { return; }
   spots.forEach((q) => {
     const hid = q.type === 'hidden', col = hid ? 0x19c3a6 : 0xf5b301;
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 120, 14, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .3, depthWrite: false, fog: false, side: THREE.DoubleSide }));
