@@ -111,8 +111,8 @@ def move_data(old_url: str, new_url: str) -> dict[str, int]:
                 for table in Base.metadata.sorted_tables:
                     total = source.scalar(select(func.count()).select_from(table))
                     keys = list(table.primary_key.columns)
-                    # Pictures are large, so read those in small groups.
-                    size = 10 if table.name == "spot_photos" else 500
+                    # Pictures and documents are large, so read those in small groups.
+                    size = 10 if table.name in ("spot_photos", "vault_documents") else 500
                     if any(fk.column.table is table for fk in table.foreign_keys):
                         size = max(total, 1)
                     for start in range(0, total, size):
