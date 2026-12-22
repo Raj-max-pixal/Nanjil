@@ -748,7 +748,7 @@ class _DamDetailScreenState extends State<DamDetailScreen> {
         (Icons.date_range_rounded, tr('On ${_day(week.date)}', '${_day(week.date)} அன்று'),
             '${_ft(week.level)} (${_n(week.percent, 1)}%)'),
       if (old != null)
-        (Icons.history_rounded, tr('Same day last year', 'கடந்த ஆண்டு இதே நாள்'),
+        (Icons.history_rounded, tr('Last year, ${_day(old.date, year: true)}', 'கடந்த ஆண்டு, ${_day(old.date, year: true)}'),
             '${_ft(old.level)} (${_n(old.percent, 1)}%)'),
     ];
     return Container(
