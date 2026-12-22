@@ -10,6 +10,7 @@ import 'gov_services.dart' show dial;
 import 'near_me.dart';
 import 'salon_booking.dart';
 import 'salon_owner.dart';
+import 'shops.dart';
 import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
 import 'ui/auth_prompt.dart';
@@ -46,7 +47,7 @@ class SalonReview {
 }
 
 class Salon {
-  final String id, name, area, address, phone, serves, hoursNote;
+  final String id, kind, name, area, address, phone, serves, hoursNote;
   final String about, website, sourceUrl, status, reviewNote;
   final double? lat, lng;
   final double rating;
@@ -61,6 +62,7 @@ class Salon {
 
   Salon.fromJson(Map<String, dynamic> j)
       : id = j['id'] as String,
+        kind = j['kind'] as String? ?? 'salon',
         name = j['name'] as String,
         area = j['area'] as String,
         address = j['address'] as String,
@@ -99,6 +101,20 @@ class Salon {
         photoIds = [
           for (final p in j['photo_ids'] as List<dynamic>? ?? const []) '$p'
         ];
+
+  /// Anything that sells things to take away, rather than appointments.
+  bool get isShop => kind != 'salon';
+
+  /// A mall or market has many sellers, so there is nobody to ask.
+  bool get visitOnly => kind == 'mall' || kind == 'market';
+  bool get canAsk => bookable || (phone.isNotEmpty && !visitOnly);
+  String get askLabel => isShop
+      ? bookable
+          ? tr('Order to collect', 'ஆர்டர் செய்து வாங்க')
+          : tr('Ask the shop', 'கடையில் கேட்க')
+      : bookable
+          ? tr('Book a time', 'நேரம் பதிவு')
+          : tr('Ask for a time', 'நேரம் கேட்க');
 
   bool get hasPoint => lat != null && lng != null;
 
@@ -250,21 +266,24 @@ Widget salonChip(String label, bool on, VoidCallback? tap) => ChoiceChip(
 /// The salon's own photo, or a plain cover when nobody has shared one.
 class SalonCover extends StatelessWidget {
   final String? photoId;
-  final String name;
+  final String name, kind;
   final bool thumb;
-  const SalonCover(this.photoId, this.name, {super.key, this.thumb = true});
+  const SalonCover(this.photoId, this.name,
+      {super.key, this.thumb = true, this.kind = 'salon'});
 
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        const DecoratedBox(
+        DecoratedBox(
             decoration: BoxDecoration(
                 gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xFF3B1D6E), Color(0xFF9D2F6B)]))),
-        const Center(
-            child: Icon(Icons.content_cut_rounded,
-                size: 34, color: Color(0xCCFFFFFF))),
+                    colors: kind == 'salon'
+                        ? const [Color(0xFF3B1D6E), Color(0xFF9D2F6B)]
+                        : const [Color(0xFF0F3D3E), Color(0xFF1E7A6B)]))),
+        Center(
+            child: Icon(kindIcon(kind),
+                size: 34, color: const Color(0xCCFFFFFF))),
         if (photoId != null)
           Image.network(
               '${ApiClient.instance.baseUrl}/spot-photos/$photoId/image${thumb ? '?size=thumb' : ''}',
@@ -322,9 +341,23 @@ void openSalonBooking(BuildContext context, Salon s, [String? serviceId]) =>
     Navigator.push(
         context,
         MaterialPageRoute(
-            builder: (_) => s.bookable
-                ? BookSalonScreen(s, serviceId: serviceId)
-                : AskSalonScreen(s)));
+            builder: (_) => s.isShop
+                ? (s.bookable ? OrderScreen(s) : AskShopScreen(s))
+                : s.bookable
+                    ? BookSalonScreen(s, serviceId: serviceId)
+                    : AskSalonScreen(s)));
+
+/// Distance, and whether it is to the place itself or only to its town.
+(double, bool) salonDistance(Salon s, LatLng from) {
+  const d = Distance();
+  if (s.hasPoint) {
+    return (d.as(LengthUnit.Meter, from, LatLng(s.lat!, s.lng!)) / 1000, true);
+  }
+  final town = transitTowns.where((t) => t.name == s.area).firstOrNull;
+  return town == null
+      ? (999, false)
+      : (d.as(LengthUnit.Meter, from, LatLng(town.lat, town.lng)) / 1000, false);
+}
 
 class SalonsScreen extends StatefulWidget {
   final List<Salon>? salons;
@@ -359,15 +392,7 @@ class _SalonsScreenState extends State<SalonsScreen> {
   /// Distance, and whether it is to the salon itself or only to its town.
   (double, bool) _distance(Salon s) {
     final t = transitTowns[_near];
-    final from = _here ?? LatLng(t.lat, t.lng);
-    const d = Distance();
-    if (s.hasPoint) {
-      return (d.as(LengthUnit.Meter, from, LatLng(s.lat!, s.lng!)) / 1000, true);
-    }
-    final town = transitTowns.where((t) => t.name == s.area).firstOrNull;
-    return town == null
-        ? (999, false)
-        : (d.as(LengthUnit.Meter, from, LatLng(town.lat, town.lng)) / 1000, false);
+    return salonDistance(s, _here ?? LatLng(t.lat, t.lng));
   }
 
   List<Salon> get _shown {
@@ -566,7 +591,7 @@ class SalonCard extends StatelessWidget {
                         child: SizedBox(
                             width: 92,
                             height: 104,
-                            child: SalonCover(s.photoId, s.name))),
+                            child: SalonCover(s.photoId, s.name, kind: s.kind))),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -578,7 +603,10 @@ class SalonCard extends StatelessWidget {
                                     height: 1.25,
                                     fontWeight: FontWeight.w900)),
                             const SizedBox(height: 3),
-                            Text('${s.area}$km',
+                            Text(
+                                s.isShop
+                                    ? '${kindName(s.kind)} · ${s.address.isEmpty || s.address.length > 48 ? s.area : s.address}$km'
+                                    : '${s.area}$km',
                                 style: const TextStyle(
                                     fontSize: 13.5, color: salonMuted)),
                             const SizedBox(height: 5),
@@ -614,13 +642,15 @@ class SalonCard extends StatelessWidget {
                   ]),
                   const SizedBox(height: 10),
                   Wrap(spacing: 8, runSpacing: 8, children: [
-                    if (s.bookable || s.phone.isNotEmpty)
+                    if (s.canAsk)
                       FilledButton.icon(
                           onPressed: () => openSalonBooking(context, s),
-                          icon: const Icon(Icons.event_rounded, size: 18),
-                          label: Text(s.bookable
-                              ? tr('Book a time', 'நேரம் பதிவு')
-                              : tr('Ask for a time', 'நேரம் கேட்க'))),
+                          icon: Icon(
+                              s.isShop
+                                  ? Icons.shopping_bag_rounded
+                                  : Icons.event_rounded,
+                              size: 18),
+                          label: Text(s.askLabel)),
                     OutlinedButton.icon(
                         onPressed: () => salonRoute(s),
                         icon: const Icon(Icons.directions_rounded, size: 18),
@@ -645,7 +675,7 @@ class SalonDetailScreen extends StatefulWidget {
 
 class _SalonDetailScreenState extends State<SalonDetailScreen> {
   late Salon? _s = widget.loaded;
-  bool _failed = false;
+  bool _failed = false, _allPrices = false;
 
   @override
   void initState() {
@@ -691,9 +721,9 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
         builder: (context, _, __) {
           final s = _s;
           return SalonPage(
-            title: s?.name ?? widget.preview?.name ?? tr('Salon', 'கடை'),
+            title: s?.name ?? widget.preview?.name ?? tr('Details', 'விவரம்'),
             onRefresh: _load,
-            bottom: s == null || !(s.bookable || s.phone.isNotEmpty)
+            bottom: s == null || !s.canAsk
                 ? null
                 : SafeArea(
                     child: Center(
@@ -706,10 +736,12 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
                             width: double.infinity,
                             child: FilledButton.icon(
                                 onPressed: () => openSalonBooking(context, s),
-                                icon: const Icon(Icons.event_rounded, size: 20),
-                                label: Text(s.bookable
-                                    ? tr('Book a time', 'நேரம் பதிவு செய்க')
-                                    : tr('Ask for a time', 'நேரம் கேட்க'))),
+                                icon: Icon(
+                                    s.isShop
+                                        ? Icons.shopping_bag_rounded
+                                        : Icons.event_rounded,
+                                    size: 20),
+                                label: Text(s.askLabel)),
                           ),
                         ),
                       ),
@@ -720,7 +752,7 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
                     if (_failed)
                       EmptyNote(
                           icon: Icons.wifi_off_rounded,
-                          title: tr('This salon did not load', 'பக்கம் கிடைக்கவில்லை'),
+                          title: tr('This page did not load', 'பக்கம் கிடைக்கவில்லை'),
                           body: tr('Check your connection and try again.',
                               'இணைப்பைப் பார்த்து மீண்டும் முயலவும்.'),
                           actions: [(tr('Try again', 'மீண்டும் முயல்க'), _load)])
@@ -749,6 +781,8 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
               if (s.reviewCount > 0) SalonStars(s.rating),
               Text(_ratingText(s), style: const TextStyle(fontSize: 14)),
               _OpenTag(s),
+              if (s.isShop)
+                Text(kindName(s.kind), style: const TextStyle(fontSize: 14)),
               if (s.serves.isNotEmpty)
                 Text(servesText(s.serves), style: const TextStyle(fontSize: 14)),
             ]),
@@ -787,7 +821,7 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
           SalonBox(
             color: const Color(0xFFE6DFF6),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SalonHead(tr('This is your salon', 'இது உங்கள் கடை')),
+              SalonHead(tr(s.isShop ? 'This is your shop' : 'This is your salon', 'இது உங்கள் கடை')),
               FilledButton(
                   onPressed: () async {
                     await Navigator.push(
@@ -796,16 +830,16 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
                             builder: (_) => const SalonDeskScreen()));
                     if (mounted) _load();
                   },
-                  child: Text(tr('Open my salon desk', 'என் கடைப் பக்கம்'))),
+                  child: Text(tr('Open my shop desk', 'என் கடைப் பக்கம்'))),
             ]),
           )
-        else if (!s.joined)
+        else if (!s.joined && s.kind != 'market')
           SalonBox(
             color: const Color(0xFFE6DFF6),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SalonHead(tr('Is this your salon?', 'இது உங்கள் கடையா?')),
+              SalonHead(tr(s.isShop ? 'Is this your shop?' : 'Is this your salon?', 'இது உங்கள் கடையா?')),
               Text(
-                  tr('Join free to add your prices and photos and take bookings here.',
+                  tr('Join free to add your prices and photos and take ${s.isShop ? 'orders' : 'bookings'} here.',
                       'இலவசமாக இணைந்து விலை, படங்கள் சேர்த்து முன்பதிவுகளைப் பெறுங்கள்.'),
                   style: const TextStyle(fontSize: 14, height: 1.45)),
               const SizedBox(height: 10),
@@ -817,7 +851,7 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
                         MaterialPageRoute(
                             builder: (_) => ClaimSalonScreen(s)));
                   },
-                  child: Text(tr('This is my salon', 'இது என் கடை'))),
+                  child: Text(tr(s.isShop ? 'This is my shop' : 'This is my salon', 'இது என் கடை'))),
             ]),
           ),
         if (s.sourceUrl.isNotEmpty)
@@ -841,7 +875,7 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
         child: SizedBox(
           height: 190,
           child: Stack(fit: StackFit.expand, children: [
-            SalonCover(null, s.name),
+            SalonCover(null, s.name, kind: s.kind),
             Align(
                 alignment: Alignment.bottomLeft,
                 child: Padding(
@@ -872,14 +906,19 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
 
   Widget _prices(Salon s) => SalonBox(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SalonHead(tr('Services and prices', 'சேவைகளும் விலைகளும்')),
+          SalonHead(s.isShop
+              ? tr('Products and prices', 'பொருட்களும் விலைகளும்')
+              : tr('Services and prices', 'சேவைகளும் விலைகளும்')),
           if (s.services.isEmpty)
             Text(
-                tr('This salon has not shared its prices here yet. Ask when you call.',
+                s.isShop
+                    ? tr('No prices here yet. The owner can add them after joining.',
+                        'விலைகள் இன்னும் இல்லை. உரிமையாளர் இணைந்த பின் சேர்க்கலாம்.')
+                    : tr('This salon has not shared its prices here yet. Ask when you call.',
                     'விலைகள் இன்னும் சேர்க்கப்படவில்லை. அழைக்கும்போது கேட்கவும்.'),
                 style: const TextStyle(
                     fontSize: 14, height: 1.45, color: salonMuted)),
-          for (final v in s.services)
+          for (final v in _allPrices ? s.services : s.services.take(12))
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(children: [
@@ -891,17 +930,24 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
                             style: const TextStyle(
                                 fontSize: 15, fontWeight: FontWeight.w800)),
                         Text(
-                            '₹${v.price} · ${tr('${v.minutes} min', '${v.minutes} நிமிடம்')}',
+                            v.minutes == 0
+                                ? '₹${v.price}'
+                                : '₹${v.price} · ${tr('${v.minutes} min', '${v.minutes} நிமிடம்')}',
                             style: const TextStyle(
                                 fontSize: 13.5, color: salonMuted)),
                       ]),
                 ),
-                if (s.bookable)
+                if (s.bookable && !s.isShop)
                   OutlinedButton(
                       onPressed: () => openSalonBooking(context, s, v.id),
                       child: Text(tr('Book', 'பதிவு'))),
               ]),
             ),
+          if (!_allPrices && s.services.length > 12)
+            TextButton(
+                onPressed: () => setState(() => _allPrices = true),
+                child: Text(tr('Show all ${s.services.length}',
+                    'அனைத்தும் காட்டு (${s.services.length})'))),
         ]),
       );
 
@@ -1016,7 +1062,7 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
                             fontSize: 14.5, fontWeight: FontWeight.w800)),
                     SalonStars(r.rating.toDouble(), size: 15),
                     if (r.bookedHere)
-                      Text(tr('Booked here', 'இங்கு முன்பதிவு செய்தவர்'),
+                      Text(tr('Used the app here', 'ஆப் மூலம் வந்தவர்'),
                           style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,

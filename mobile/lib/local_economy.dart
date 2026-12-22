@@ -3,16 +3,18 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
-import 'add_place_screen.dart';
 import 'city_guide.dart' show DirectoryScreen;
 import 'city_prefs.dart';
 import 'gov_services.dart' show dial;
 import 'listings_data.dart';
 import 'near_me.dart';
+import 'salon_owner.dart' show SalonDeskScreen;
+import 'shops.dart' show ShopsScreen;
 import 'shops_data.dart';
 import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
 import 'transit_matrix.dart';
+import 'ui/auth_prompt.dart' show ensureSignedIn;
 import 'ui/photo_ui.dart' show NightPanel, nightCard;
 
 const _ink = Color(0xFF17121F);
@@ -288,6 +290,13 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
           tr('All five have a geographical indication (GI) tag. Ask the seller for proof of origin.',
               'ஐந்தும் புவிசார் குறியீடு (GI) பெற்றவை. வாங்கும்போது அசல் சான்றைக் கேட்கவும்.'),
           style: const TextStyle(fontSize: 13, color: _muted)),
+      _cta(
+          tr('Prices, reviews and orders', 'விலை, விமர்சனம், ஆர்டர்'),
+          tr('Every shop and restaurant has its own page with route and photos.',
+              'ஒவ்வொரு கடைக்கும் உணவகத்துக்கும் தனிப் பக்கம், வழி, படங்கள்.'),
+          tr('Open all shops', 'அனைத்து கடைகளும்'),
+          () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const ShopsScreen()))),
       _head(tr('Shops and markets', 'கடைகள், சந்தைகள்')),
       TextField(
         onChanged: (v) => setState(() => _q = v.trim()),
@@ -310,14 +319,22 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
       for (final r in rows)
         _row(_kinds[r.$1.kind]!.$3, r.$1.name,
             '${r.$1.area} · ${r.$2.toStringAsFixed(1)} km',
-            [_mapButton(r.$1.lat, r.$1.lng)]),
+            [_mapButton(r.$1.lat, r.$1.lng)],
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) =>
+                        ShopsScreen(query: r.$1.name.split(' (').first)))),
       _cta(
           tr('Own a shop here?', 'இங்கு கடை வைத்துள்ளீர்களா?'),
           tr('Add it for free. It goes on the map after a quick review.',
               'இலவசமாகச் சேர்க்கவும். சரிபார்த்த பின் வரைபடத்தில் வரும்.'),
           tr('Add my shop', 'என் கடையைச் சேர்'),
-          () => Navigator.push(context,
-              MaterialPageRoute(builder: (_) => const AddPlaceScreen()))),
+          () async {
+            if (!await ensureSignedIn(context) || !mounted) return;
+            await Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const SalonDeskScreen()));
+          }),
       _source(),
     ];
   }

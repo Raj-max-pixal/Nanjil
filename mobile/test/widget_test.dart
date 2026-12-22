@@ -24,6 +24,7 @@ import 'package:namma_kumari/salon_booking.dart';
 import 'package:namma_kumari/salon_owner.dart';
 import 'package:namma_kumari/salons.dart';
 import 'package:namma_kumari/search.dart';
+import 'package:namma_kumari/shops.dart';
 import 'package:namma_kumari/transit_matrix.dart';
 import 'package:namma_kumari/ui/auth_prompt.dart';
 import 'package:namma_kumari/vault_crypto.dart';
@@ -465,6 +466,69 @@ void main() {
       await tester.pump();
       expect(find.text('Enter a 10-digit mobile number.'), findsOneWidget);
     }, () => client);
+  });
+
+  testWidgets('shops list by kind and a basket adds up', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    addTearDown(() => tamilOn.value = false);
+    Salon place(String id, String name, String kind, {bool joined = false}) =>
+        Salon.fromJson({
+          ...salonJson(id, name, joined: joined),
+          'kind': kind,
+          'serves': '',
+          'services': [
+            if (joined) {'id': 'p1', 'name': 'Rice 5 kg', 'price': 320, 'minutes': 0},
+            if (joined) {'id': 'p2', 'name': 'Milk 500 ml', 'price': 28, 'minutes': 0},
+          ],
+        });
+    final store = place('a', 'Kumari Stores', 'grocery', joined: true);
+    final mall = place('b', 'Big Mall', 'mall');
+    final cafe = place('c', 'Beach Cafe', 'food');
+    for (final tamil in [true, false]) {
+      tamilOn.value = tamil;
+      for (final width in [340.0, 1000.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 3000));
+        for (final page in [
+          ShopsScreen(shops: [store, mall, cafe]),
+          SalonDetailScreen('a', loaded: store),
+          SalonDetailScreen('b', loaded: mall),
+          AskShopScreen(cafe),
+          OrderScreen(store),
+          EditSalonScreen(store),
+          const Scaffold(body: ShopsSection()),
+        ]) {
+          await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+      }
+    }
+    await tester.binding.setSurfaceSize(const Size(400, 3000));
+    await tester.pumpWidget(MaterialApp(
+        key: UniqueKey(), home: ShopsScreen(shops: [store, mall, cafe])));
+    await tester.pump();
+    // A mall has nobody to take an order.
+    expect(find.text('Order to collect'), findsOneWidget);
+    expect(find.text('Ask the shop'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Malls'));
+    await tester.pump();
+    expect(find.text('Big Mall'), findsOneWidget);
+    expect(find.text('Kumari Stores'), findsNothing);
+
+    await tester.pumpWidget(
+        MaterialApp(key: UniqueKey(), home: OrderScreen(store)));
+    await tester.pump();
+    await tester.tap(find.text('Add items to order'));
+    await tester.pump();
+    expect(find.text('Add something to your order.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Add Rice 5 kg'));
+    await tester.tap(find.byTooltip('Add Milk 500 ml'));
+    await tester.tap(find.byTooltip('Add Milk 500 ml'));
+    await tester.pump();
+    expect(find.text('Order 3 for ₹376'), findsOneWidget);
+    await tester.tap(find.text('Order 3 for ₹376'));
+    await tester.pump();
+    expect(find.text('Choose when you will collect it.'), findsOneWidget);
   });
 
   testWidgets('documents ask guests to sign in', (tester) async {

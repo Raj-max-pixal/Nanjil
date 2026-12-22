@@ -19,7 +19,7 @@ final salonNames = <String, String>{};
 
 String _spotName(String id) {
   if (id.startsWith('salon:')) {
-    return salonNames[id.substring(6)] ?? tr('Photo of a salon', 'கடையின் படம்');
+    return salonNames[id.substring(6)] ?? tr('Photo of a shop', 'கடையின் படம்');
   }
   for (final s in tourSpots) {
     if (s.id == id) return tr(s.name, spotInfo[id]?.ta ?? '');
