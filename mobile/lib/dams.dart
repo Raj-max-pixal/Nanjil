@@ -136,7 +136,7 @@ const damFacts = [
       about:
           'An earthen dam. The river starts in the Kalamalai reserve forest and joins the Kodayar about 4.8 km below Pechiparai.',
       aboutTa:
-          'மண் அணை. களமலை காப்புக் காட்டில் தொடங்கும் இந்த ஆறு, பேச்சிப்பாறைக்குக் கீழே சுமார் 4.8 கி.மீ. தொலைவில் கோதையாற்றில் சேர்கிறது.',
+          'மண் அணை. மேற்குத் தொடர்ச்சி மலைக் காட்டில் தொடங்கும் இந்த ஆறு, பேச்சிப்பாறைக்குக் கீழே சுமார் 4.8 கி.மீ. தொலைவில் கோதையாற்றில் சேர்கிறது.',
       source: 'https://wrd.tn.gov.in/?p=2293'),
   DamFacts('chittar-2', 'Chittar 2 Dam', 'சிற்றாறு 2 அணை',
       river: 'Chittar 2',
