@@ -13,6 +13,7 @@ import 'core/api_client.dart';
 import 'day_planner.dart';
 import 'helplines_screen.dart';
 import 'join_city_screen.dart';
+import 'tourism_screen.dart';
 import 'ui/auth_prompt.dart';
 import 'ui/gen_z.dart';
 
@@ -1567,8 +1568,12 @@ class _HubRibbon extends StatelessWidget {
               final item = items[i];
               return InkWell(
                 borderRadius: BorderRadius.circular(15),
-                onTap: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const KumariHubScreen())),
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => item.$1 == 'Tourism'
+                            ? const TourismScreen()
+                            : const KumariHubScreen())),
                 child: Container(
                   width: 92,
                   padding: const EdgeInsets.all(10),
@@ -2589,7 +2594,7 @@ class KumariHubScreen extends StatelessWidget {
       'Kumari Voice' => const KumariVoiceScreen(),
       'Kumari Jobs' => const WorkScreen(),
       'Kumari Help Network' => const ServicesScreen(),
-      'Tourism Guide' => const MapScreen(),
+      'Tourism Guide' => const TourismScreen(),
       'Citizen Polls' => const CitizenPollsScreen(),
       'Emergency helplines' => const HelplinesScreen(),
       'Put me on the map' => const JoinCityScreen(),

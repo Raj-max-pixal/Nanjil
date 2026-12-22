@@ -408,6 +408,8 @@ const QUESTS = [
   { id: 'care', t: 'Care', d: 'Find a hospital or pharmacy', n: 1, cat: '#dc2626' },
   { id: 'social', t: 'Social', d: 'Meet 3 residents', n: 3 },
   { id: 'rider', t: 'Rider', d: 'Unlock the car', n: 1 },
+  { id: 'tourist', t: 'Tourist', d: 'Visit 2 popular spots', n: 2 },
+  { id: 'gem', t: 'Gem hunter', d: 'Find 1 hidden spot', n: 1 },
 ];
 let qp = {}, met = new Set();
 try { qp = JSON.parse(localStorage.getItem('kumari_quests') || '{}') || {}; met = new Set(JSON.parse(localStorage.getItem('kumari_met') || '[]')); } catch (e) {}
@@ -425,11 +427,55 @@ function bump(id) {
 }
 const activeCat = () => { const q = QUESTS.find((x) => x.cat && (qp[x.id] || 0) < x.n); return q ? q.cat : null; };
 
+// ---------- tourism spots (popular + hidden) ----------
+let spots = [];
+const ARROWS = ['⬆️', '↗️', '➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️'];
+async function loadSpots() {
+  try { const r = await fetch('spots.json?v=1'); spots = (await r.json()).map((q) => ({ ...q, x: toX(q.lng), n: toN(q.lat) })); } catch (e) { return; }
+  spots.forEach((q) => {
+    const hid = q.type === 'hidden', col = hid ? 0x19c3a6 : 0xf5b301;
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 120, 14, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .3, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+    beam.position.set(q.x, 60, -q.n);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.4, .28, 8, 28), new THREE.MeshBasicMaterial({ color: col, fog: false })); ring.rotation.x = Math.PI / 2; ring.position.set(q.x, .35, -q.n);
+    const tag = label((hid ? '💎 ' : '⭐ ') + q.name, hid ? 'rgba(13,148,136,.95)' : 'rgba(176,118,0,.95)', 34); tag.position.set(q.x, 16, -q.n);
+    scene.add(beam, ring, tag); q.obj = { beam, ring, tag };
+  });
+  renderSpotList('popular');
+  const want = P.get('spot'), t = want && spots.find((q) => q.id === want); if (t) toast((t.type === 'hidden' ? '💎 ' : '⭐ ') + 'Welcome to ' + t.name);
+}
+function spotCard(q) {
+  const hid = q.type === 'hidden';
+  $('cardbody').innerHTML = `<h2>${hid ? '💎' : '⭐'} ${esc(q.name)}</h2><p class="sub">${esc(q.blurb)}</p><p><span class="tag">${hid ? 'Hidden spot' : 'Popular spot'}</span><span class="tag">${esc(q.kind)}</span><span class="tag">📍 ${esc(q.area)}</span></p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination=${q.lat},${q.lng}">Directions</a>`;
+  $('card').hidden = false;
+}
+function distKm(lat, lng) { const cl = START.lat + state.n / M_LAT, cg = START.lng + state.x / M_LNG, dy = (lat - cl) * 111.32, dx = (lng - cg) * 111.32 * Math.cos(cl * Math.PI / 180); return Math.hypot(dx, dy); }
+function renderSpotList(tab) {
+  const rows = spots.filter((q) => tab === 'all' || q.type === tab).map((q) => ({ q, d: distKm(q.lat, q.lng) })).sort((a, b) => a.d - b.d);
+  $('spotrows').innerHTML = rows.map(({ q, d }) => `<div class="row"><div><b>${q.type === 'hidden' ? '💎' : '⭐'} ${esc(q.name)}</b><small>${esc(q.kind)} · ${esc(q.area)} · ${d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km'}</small></div><a href="index.html?lat=${q.lat}&lng=${q.lng}&spot=${q.id}">GO</a></div>`).join('');
+  document.querySelectorAll('#spottabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
+}
+$('spotbtn').addEventListener('click', () => { const p = $('spotlist'); p.hidden = !p.hidden; if (!p.hidden) renderSpotList(document.querySelector('#spottabs button.on')?.dataset.t || 'popular'); });
+$('spottabs').addEventListener('click', (e) => { const t = e.target.dataset && e.target.dataset.t; if (t) renderSpotList(t); });
+$('spotx').addEventListener('click', () => { $('spotlist').hidden = true; });
+function updateSpotNav() {
+  if (!spots.length) return; let b = null, bd = 1e9; spots.forEach((q) => { const d = Math.hypot(q.x - state.x, q.n - state.n); if (d < bd) { bd = d; b = q; } });
+  const el = $('spotnav'); if (!b || bd > 6000) { el.textContent = ''; return; }
+  const phi = Math.atan2(-state.n - camera.position.z, state.x - camera.position.x), a = Math.atan2(-(b.n - state.n), b.x - state.x) - phi, i = Math.round((((a % 6.2832) + 6.2832) % 6.2832) / .7854) % 8;
+  el.textContent = `${b.type === 'hidden' ? '💎' : '⭐'} ${b.name} · ${bd < 1000 ? Math.round(bd) + ' m' : (bd / 1000).toFixed(1) + ' km'} ${ARROWS[i]}`;
+}
+
 // ---------- discovery XP ----------
 let found = new Set(), xp = 0;
-try { found = new Set(JSON.parse(localStorage.getItem('kumari_found') || '[]')); xp = found.size * 10; } catch (e) {}
-function renderXp() { $('xp').textContent = 'LVL ' + (Math.floor(xp / 100) + 1) + ' · ' + found.size + ' places discovered'; }
+try { found = new Set(JSON.parse(localStorage.getItem('kumari_found') || '[]')); xp = [...found].reduce((t, k) => t + (k.startsWith('spot:') ? 30 : 10), 0); } catch (e) {}
+function renderXp() { $('xp').textContent = 'LVL ' + (Math.floor(xp / 100) + 1) + ' · ' + [...found].filter((k) => !k.startsWith('spot:')).length + ' places · ' + [...found].filter((k) => k.startsWith('spot:')).length + ' spots'; }
+function discoverSpots() {
+  spots.forEach((q) => { const k = 'spot:' + q.id; if (found.has(k) || Math.hypot(q.x - state.x, q.n - state.n) > 38) return;
+    found.add(k); const hid = q.type === 'hidden'; xp += hid ? 60 : 30; renderXp(); bump(hid ? 'gem' : 'tourist'); spotCard(q);
+    toast((hid ? '💎 HIDDEN SPOT FOUND' : '⭐ POPULAR SPOT') + '\n' + q.name + '  +' + (hid ? 60 : 30) + ' XP');
+    try { localStorage.setItem('kumari_found', JSON.stringify([...found])); } catch (e) {} });
+}
 function discover() {
+  discoverSpots();
   pois.forEach((q) => { if (found.has(q.name + q.id) || Math.hypot(q.x - state.x, q.n - state.n) > 28) return;
     found.add(q.name + q.id); bump('explore'); QUESTS.forEach((qq) => { if (qq.cat === q.cat) bump(qq.id); }); const lvl = Math.floor(xp / 100); xp += 10; renderXp(); toast('📍 Discovered ' + q.name + '  +10 XP' + (Math.floor(xp / 100) > lvl ? '\n⭐ LEVEL UP' : ''));
     try { localStorage.setItem('kumari_found', JSON.stringify([...found])); } catch (e) {} });
@@ -460,6 +506,9 @@ function drawMini() {
     tg.forEach((q) => { let px = X(q.x), py = Y(q.n); const m = Math.hypot(px, py), edge = h - 16; if (m > edge) { px *= edge / m; py *= edge / m; }
       const pulse = 1 + Math.sin(state.t * 5) * .18; mctx.save(); mctx.translate(px, py); mctx.rotate(.785); mctx.scale(pulse, pulse); mctx.fillStyle = '#ffd23f'; mctx.fillRect(-7, -7, 14, 14); mctx.lineWidth = 2.4; mctx.strokeStyle = '#0e0b16'; mctx.strokeRect(-7, -7, 14, 14); mctx.restore(); }); }
   pois.forEach((q) => { if (Math.abs(q.x - state.x) < lim && Math.abs(q.n - state.n) < lim) dot(q.x, q.n, q.cat, 5, true); });
+  spots.forEach((q) => { const dd = Math.hypot(q.x - state.x, q.n - state.n); if (dd > 2200) return; let px = X(q.x), py = Y(q.n); const m = Math.hypot(px, py), edge = h - 14; if (m > edge) { px *= edge / m; py *= edge / m; }
+    mctx.save(); mctx.translate(px, py); mctx.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 5 : 11, an = -1.5708 + i * .6283; mctx.lineTo(Math.cos(an) * r, Math.sin(an) * r); } mctx.closePath();
+    mctx.fillStyle = q.type === 'hidden' ? '#19c3a6' : '#f5b301'; mctx.fill(); mctx.lineWidth = 2; mctx.strokeStyle = '#0e0b16'; mctx.stroke(); mctx.restore(); });
   agents.forEach((a) => { if (a.kind === 'veh' && a.road && a.obj.visible) dot(a.obj.position.x, -a.obj.position.z, '#ffd23f', 3.4, false); });
   people.forEach((q) => dot(q.x, q.n, q.p.demo ? '#c084fc' : '#ff4d8d', 5.5, true));
   mctx.restore();
@@ -662,7 +711,7 @@ function frame() {
     near = null; let bd = 9; people.forEach((q) => { const d = Math.hypot(q.x - state.x, q.n - state.n); if (d < bd) { bd = d; near = q; } });
     let txt = '';
     if (near) txt = `👋 ${near.p.name} · ${near.p.headline} — press E to meet`; else { let b2 = 60, bp = null; pois.forEach((q) => { const d = Math.hypot(q.x - state.x, q.n - state.n); if (d < b2) { b2 = d; bp = q; } }); if (bp) txt = `📍 ${bp.name} · ${bp.kind} · ${Math.round(b2)} m`; }
-    discover(); $('prompt').textContent = txt; $('meet').hidden = !near; }
+    updateSpotNav(); discover(); $('prompt').textContent = txt; $('meet').hidden = !near; }
   if (treeDirty) { treeDirty = false; trunk.instanceMatrix.needsUpdate = true; canopy.instanceMatrix.needsUpdate = true; if (canopy.instanceColor) canopy.instanceColor.needsUpdate = true; }
   renderer.render(scene, camera);
 }
@@ -675,7 +724,7 @@ function frame() {
   let tries = 0; while (tilesLoaded.get(c.x + ':' + c.y) !== 'ok' && tries++ < 40) { await new Promise((r) => setTimeout(r, 500)); }
   // spawn on the nearest road, so you start in a street not inside a building
   let hub = null, hc = -1; pois.forEach((q) => { let c = 0; pois.forEach((o) => { if (Math.hypot(o.x - q.x, o.n - q.n) < 120) c++; }); if (c > hc) { hc = c; hub = q; } });
-  const ox = hub ? hub.x : 0, on = hub ? hub.n : 0;
+  const ox = (hub && !P.get('spot')) ? hub.x : 0, on = (hub && !P.get('spot')) ? hub.n : 0;
   let best = null, bd = 1e9; pendingR.forEach((r) => r.pts.forEach((p) => { const d = Math.hypot(p[0] - ox, p[1] - on); if (d < bd && !blocked(p[0], p[1])) { bd = d; best = p; } }));
   if (best) { state.x = best[0]; state.n = best[1]; }
   pct(25, 'PAINTING THE CITY…'); frame();
@@ -685,6 +734,6 @@ function frame() {
     buildBatch(state.x, state.n, 300, 160); streamTrees(state.x, state.n, 300);
     const v = 25 + 70 * Math.min(1, totalBuilt / total); pct(v);
     if (totalBuilt >= total * .98 || performance.now() - t0 > 25000) resolve(); else setTimeout(step, 30); })(); });
-  pct(100); applyTime(); ensureTiles(); renderVehBar(); renderXp(); renderQuests(); spawnDemo(); spawnShopkeepers(); loadPeople(); $('hud').hidden = false; $('loader').classList.add('done');
+  pct(100); applyTime(); ensureTiles(); renderVehBar(); renderXp(); renderQuests(); spawnDemo(); spawnShopkeepers(); loadPeople(); loadSpots(); $('hud').hidden = false; $('loader').classList.add('done');
   window.__walk = { state, pois, shopObjs, scene, camera, agents, lamps: () => nLamps, counts: () => ({ built: totalBuilt, pendingB: pendingB.length, trees: nTrees, pois: pois.length, tiles: tilesLoaded.size }) };
 })();

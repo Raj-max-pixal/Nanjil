@@ -1,0 +1,302 @@
+[
+{
+"id": "vivekananda-rock",
+"name": "Vivekananda Rock Memorial",
+"type": "popular",
+"kind": "Memorial",
+"area": "Kanyakumari",
+"lat": 8.0783,
+"lng": 77.555,
+"blurb": "Rock memorial for Swami Vivekananda on an island just off the shore. Reached by ferry."
+},
+{
+"id": "thiruvalluvar-statue",
+"name": "Thiruvalluvar Statue",
+"type": "popular",
+"kind": "Landmark",
+"area": "Kanyakumari",
+"lat": 8.0777,
+"lng": 77.554,
+"blurb": "Tall stone statue of the Tamil poet Thiruvalluvar on the island next to the rock memorial."
+},
+{
+"id": "gandhi-mandapam",
+"name": "Gandhi Mandapam",
+"type": "popular",
+"kind": "Memorial",
+"area": "Kanyakumari",
+"lat": 8.0788,
+"lng": 77.55,
+"blurb": "Memorial where the ashes of Mahatma Gandhi were kept before they were immersed."
+},
+{
+"id": "sunrise-point",
+"name": "Sunrise Point",
+"type": "popular",
+"kind": "Viewpoint",
+"area": "Kanyakumari",
+"lat": 8.0794,
+"lng": 77.5513,
+"blurb": "The scenic spot on Kanyakumari Beach where people gather for the sunrise."
+},
+{
+"id": "tsunami-memorial",
+"name": "Tsunami Memorial",
+"type": "popular",
+"kind": "Memorial",
+"area": "Kanyakumari",
+"lat": 8.0787,
+"lng": 77.551,
+"blurb": "Memorial on the beach road remembering the 2004 tsunami."
+},
+{
+"id": "kanyakumari-lighthouse",
+"name": "Kanyakumari Lighthouse",
+"type": "popular",
+"kind": "Landmark",
+"area": "Kanyakumari",
+"lat": 8.0814,
+"lng": 77.547,
+"blurb": "Lighthouse close to the shore on Light House Main Road."
+},
+{
+"id": "our-lady-of-ransom",
+"name": "Shrine of Our Lady of Ransom",
+"type": "popular",
+"kind": "Church",
+"area": "Kanyakumari",
+"lat": 8.0855,
+"lng": 77.5525,
+"blurb": "Seaside church in Kanyakumari, easy to spot with its tall spire."
+},
+{
+"id": "wax-museum",
+"name": "Mayapuri Wax Museum",
+"type": "popular",
+"kind": "Museum",
+"area": "Kanyakumari",
+"lat": 8.0876,
+"lng": 77.5489,
+"blurb": "Wax museum on the main road in Kanyakumari."
+},
+{
+"id": "kanyakumari-beach",
+"name": "Kanyakumari Beach",
+"type": "popular",
+"kind": "Beach",
+"area": "Kanyakumari",
+"lat": 8.0792,
+"lng": 77.5425,
+"blurb": "Beach at the southern tip, where three seas meet."
+},
+{
+"id": "padmanabhapuram-palace",
+"name": "Padmanabhapuram Palace",
+"type": "popular",
+"kind": "Heritage",
+"area": "Thuckalay",
+"lat": 8.2507,
+"lng": 77.3271,
+"blurb": "Historic wooden palace complex near Thuckalay, one of the best heritage sites in the district."
+},
+{
+"id": "suchindram-temple",
+"name": "Thanumalayan Temple, Suchindram",
+"type": "popular",
+"kind": "Temple",
+"area": "Suchindram",
+"lat": 8.1548,
+"lng": 77.4653,
+"blurb": "Temple that enshrines Shiva, Vishnu and Brahma together."
+},
+{
+"id": "nagaraja-temple",
+"name": "Nagaraja Temple",
+"type": "popular",
+"kind": "Temple",
+"area": "Nagercoil",
+"lat": 8.1869,
+"lng": 77.4331,
+"blurb": "Temple for the serpent deity Nagaraja, the one that gives Nagercoil its name."
+},
+{
+"id": "vattakottai-fort",
+"name": "Vattakottai Fort",
+"type": "popular",
+"kind": "Fort",
+"area": "Vattakottai",
+"lat": 8.1258,
+"lng": 77.565,
+"blurb": "Circular seaside fort with sea views."
+},
+{
+"id": "udayagiri-fort",
+"name": "Udayagiri Fort",
+"type": "popular",
+"kind": "Fort",
+"area": "Puligramam",
+"lat": 8.2414,
+"lng": 77.3382,
+"blurb": "Historic fort near Puligramam, close to Padmanabhapuram."
+},
+{
+"id": "thirparappu-falls",
+"name": "Thirparappu Waterfalls",
+"type": "popular",
+"kind": "Waterfall",
+"area": "Thirparappu",
+"lat": 8.3913,
+"lng": 77.2594,
+"blurb": "Waterfalls with a pool and an old Shiva temple close by. Best after the rains."
+},
+{
+"id": "pechiparai-dam",
+"name": "Pechiparai Dam",
+"type": "popular",
+"kind": "Dam",
+"area": "Pechiparai",
+"lat": 8.4515,
+"lng": 77.3081,
+"blurb": "Dam built between 1897 and 1906, set among forested hills."
+},
+{
+"id": "muttom-point",
+"name": "Muttom Point and Lighthouse",
+"type": "popular",
+"kind": "Beach",
+"area": "Muttom",
+"lat": 8.1244,
+"lng": 77.3167,
+"blurb": "Rocky west-coast beach with a lighthouse, about 16 km from Nagercoil."
+},
+{
+"id": "kumarakoil",
+"name": "Kumarakoil Murugan Temple",
+"type": "popular",
+"kind": "Temple",
+"area": "Kumarakoil",
+"lat": 8.2434,
+"lng": 77.3501,
+"blurb": "Murugan temple at Kumarakoil, near Thuckalay."
+},
+{
+"id": "rasthakaadu-beach",
+"name": "Rasthakaadu Beach",
+"type": "hidden",
+"kind": "Beach",
+"area": "Anjugramam",
+"lat": 8.1367,
+"lng": 77.5773,
+"blurb": "Quiet beach near Anjugramam that most visitors skip."
+},
+{
+"id": "sanguthurai-beach",
+"name": "Sanguthurai Beach",
+"type": "hidden",
+"kind": "Beach",
+"area": "Rajakkamangalam",
+"lat": 8.1007,
+"lng": 77.4223,
+"blurb": "Peaceful beach near Rajakkamangalam, good for a calm evening."
+},
+{
+"id": "maruthwamalai",
+"name": "Maruthwamalai",
+"type": "hidden",
+"kind": "Hill",
+"area": "Mantharamputhur",
+"lat": 8.1343,
+"lng": 77.51,
+"blurb": "Hill linked in legend to the Ramayana and known for medicinal plants. A short climb with wide views."
+},
+{
+"id": "manakudy-estuary",
+"name": "Manakudy Estuary",
+"type": "hidden",
+"kind": "Nature",
+"area": "Manakudy",
+"lat": 8.089,
+"lng": 77.4903,
+"blurb": "Village where the river meets the sea, quiet and good for birdwatching."
+},
+{
+"id": "colachel",
+"name": "Colachel Beach and Port",
+"type": "hidden",
+"kind": "Beach",
+"area": "Colachel",
+"lat": 8.1753,
+"lng": 77.2519,
+"blurb": "Old port town with a calm beach on the west coast."
+},
+{
+"id": "thengapattinam",
+"name": "Thengapattinam Beach",
+"type": "hidden",
+"kind": "Beach",
+"area": "Thengapattinam",
+"lat": 8.2387,
+"lng": 77.1731,
+"blurb": "Less-explored sandy beach fringed by coconut groves."
+},
+{
+"id": "eraniel-palace",
+"name": "Eraniel Palace",
+"type": "hidden",
+"kind": "Heritage",
+"area": "Thuckalay",
+"lat": 8.2078,
+"lng": 77.3178,
+"blurb": "Old palace near Thuckalay, far fewer visitors than Padmanabhapuram."
+},
+{
+"id": "perunchani-dam",
+"name": "Perunchani Dam",
+"type": "hidden",
+"kind": "Dam",
+"area": "Thiruvattar",
+"lat": 8.3644,
+"lng": 77.3577,
+"blurb": "Dam with a picnic area, surrounded by rubber and forest."
+},
+{
+"id": "kalikesam",
+"name": "Kalikesam",
+"type": "hidden",
+"kind": "Nature",
+"area": "Thiruvattar",
+"lat": 8.4091,
+"lng": 77.3911,
+"blurb": "Forest area where land and water ecosystems meet."
+},
+{
+"id": "keeriparai",
+"name": "Keeriparai",
+"type": "hidden",
+"kind": "Hill",
+"area": "Thovalai",
+"lat": 8.3973,
+"lng": 77.412,
+"blurb": "Hill hamlet in the Western Ghats foothills, cool and green."
+},
+{
+"id": "chittar-dam",
+"name": "Chittar Dam",
+"type": "hidden",
+"kind": "Dam",
+"area": "Vilavancode",
+"lat": 8.4354,
+"lng": 77.2859,
+"blurb": "Earthen dam in the hills, a quiet drive away from the crowds."
+},
+{
+"id": "kodayar-dam",
+"name": "Upper Kodayar Dam",
+"type": "hidden",
+"kind": "Dam",
+"area": "Thiruvattar",
+"lat": 8.5219,
+"lng": 77.3595,
+"blurb": "Remote dam deep in the Western Ghats forest. Plan a full day."
+}
+]
