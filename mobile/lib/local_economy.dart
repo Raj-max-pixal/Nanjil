@@ -124,7 +124,14 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
       );
 
-  Widget _nearPicker() => Row(children: [
+  Widget _nearPicker() => Wrap(
+          spacing: 10,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            SizedBox(
+              width: 230,
+              child: Row(children: [
         Text(tr('Nearest to', 'அருகில்'),
             style: const TextStyle(fontWeight: FontWeight.w800)),
         const SizedBox(width: 10),
@@ -144,7 +151,8 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
             ],
           ),
         ),
-        const SizedBox(width: 10),
+              ]),
+            ),
         NearMeChip(here: _here, onChanged: (v) => setState(() => _here = v)),
       ]);
 
