@@ -456,6 +456,7 @@ function renderSpotList(tab) {
 }
 $('spotbtn').addEventListener('click', () => { const p = $('spotlist'); p.hidden = !p.hidden; if (!p.hidden) renderSpotList(document.querySelector('#spottabs button.on')?.dataset.t || 'popular'); });
 $('spottabs').addEventListener('click', (e) => { const t = e.target.dataset && e.target.dataset.t; if (t) renderSpotList(t); });
+$('quests').addEventListener('click', () => $('quests').classList.toggle('open'));
 $('spotx').addEventListener('click', () => { $('spotlist').hidden = true; });
 function updateSpotNav() {
   if (!spots.length) return; let b = null, bd = 1e9; spots.forEach((q) => { const d = Math.hypot(q.x - state.x, q.n - state.n); if (d < bd) { bd = d; b = q; } });
