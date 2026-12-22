@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
@@ -20,8 +21,10 @@ import 'helplines_screen.dart';
 import 'join_city_screen.dart';
 import 'listings_data.dart';
 import 'local_economy.dart';
+import 'notices.dart';
 import 'photo_data.dart';
 import 'profile_screen.dart';
+import 'search.dart';
 import 'shops_data.dart';
 import 'spot_detail_screen.dart';
 import 'tourism_data.dart';
@@ -30,6 +33,7 @@ import 'transit_matrix.dart';
 import 'ui/auth_prompt.dart';
 import 'ui/gen_z.dart';
 import 'ui/photo_ui.dart';
+import 'voice_screen.dart';
 
 void main() => runApp(const NammaKumariApp());
 
@@ -119,7 +123,7 @@ class NammaKumariApp extends StatelessWidget {
               minimumSize: const Size(48, 48),
               padding: const EdgeInsets.symmetric(horizontal: 22),
               elevation: 0,
-              textStyle: const TextStyle(
+              textStyle: GoogleFonts.plusJakartaSans(
                   fontWeight: FontWeight.w800, fontSize: 14),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(24)),
@@ -128,7 +132,7 @@ class NammaKumariApp extends StatelessWidget {
           textButtonTheme: TextButtonThemeData(
             style: TextButton.styleFrom(
               foregroundColor: green,
-              textStyle: const TextStyle(
+              textStyle: GoogleFonts.plusJakartaSans(
                   fontWeight: FontWeight.w800, fontSize: 13),
             ),
           ),
@@ -137,25 +141,25 @@ class NammaKumariApp extends StatelessWidget {
               foregroundColor: ink,
               backgroundColor: Colors.white,
               minimumSize: const Size(48, 48),
-              textStyle: const TextStyle(
+              textStyle: GoogleFonts.plusJakartaSans(
                   fontWeight: FontWeight.w800, fontSize: 14),
               side: const BorderSide(color: ink, width: 1.4),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(24)),
             ),
           ),
-          chipTheme: const ChipThemeData(
-            backgroundColor: Color(0xFFF1ECFA),
+          chipTheme: ChipThemeData(
+            backgroundColor: const Color(0xFFF1ECFA),
             selectedColor: ink,
             side: BorderSide.none,
-            labelStyle: TextStyle(
+            labelStyle: GoogleFonts.plusJakartaSans(
                 fontWeight: FontWeight.w800,
                 fontSize: 12,
-                color: Color(0xFF4B4458)),
-            secondaryLabelStyle: TextStyle(
+                color: const Color(0xFF4B4458)),
+            secondaryLabelStyle: GoogleFonts.plusJakartaSans(
                 color: lime, fontWeight: FontWeight.w800, fontSize: 12),
-            padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            shape: StadiumBorder(),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            shape: const StadiumBorder(),
           ),
           bottomNavigationBarTheme: const BottomNavigationBarThemeData(
             backgroundColor: Color(0xCCFFFFFF),
@@ -931,8 +935,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
               context,
               MaterialPageRoute(builder: (_) => const MessagesScreen()),
             ),
-            icon: const Badge(
-                smallSize: 7, child: Icon(Icons.send_outlined, size: 26)),
+            icon: const Icon(Icons.send_outlined, size: 26),
           ),
           const SizedBox(width: 4),
         ],
@@ -1109,6 +1112,8 @@ class _GenZTopBar extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: TextField(
+                        readOnly: true,
+                        onTap: () => openSearch(context),
                         style: const TextStyle(
                             fontSize: 14, fontWeight: FontWeight.w600),
                         decoration: InputDecoration(
@@ -1127,6 +1132,11 @@ class _GenZTopBar extends StatelessWidget {
                         ),
                       ),
                     ),
+                    IconButton(
+                        tooltip: 'Search by voice',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => openVoice(context),
+                        icon: const Icon(Icons.mic_rounded, size: 21, color: green)),
                   ]),
                 ),
               ),
@@ -1149,10 +1159,7 @@ class _GenZTopBar extends StatelessWidget {
                   Icon(Icons.keyboard_arrow_down, size: 17),
                 ]),
               ),
-            IconButton(
-                onPressed: () {},
-                icon: const Badge(
-                    smallSize: 8, child: Icon(Iconsax.notification, size: 23))),
+            const NoticeBell(),
             const UserDot(size: 38),
           ]),
         ),
@@ -2263,7 +2270,7 @@ class KumariHubScreen extends StatelessWidget {
       return;
     }
     final screen = switch (feature.title) {
-      'Kumari Voice' => const KumariVoiceScreen(),
+      'Kumari Voice' => KumariVoiceScreen(items: searchIndex),
       'Kumari Jobs' => const WorkScreen(),
       'Kumari Help Network' => const ServicesScreen(),
       'Tourism Guide' => const TourismScreen(),
@@ -2300,10 +2307,7 @@ class KumariHubScreen extends StatelessWidget {
             ],
           ),
           actions: [
-            IconButton(
-                onPressed: () {},
-                icon: const Badge(
-                    smallSize: 7, child: Icon(Icons.notifications_none))),
+            const NoticeBell(),
           ],
         ),
         body: LayoutBuilder(
@@ -2368,19 +2372,12 @@ class KumariHubScreen extends StatelessWidget {
                         const SizedBox(height: 16),
                         TextField(
                           readOnly: true,
-                          onTap: () => showSearch(
-                              context: context,
-                              delegate: _HubSearchDelegate(
-                                  [...signature, ...explore], _open)),
+                          onTap: () => openSearch(context),
                           decoration: InputDecoration(
                             hintText: 'Search anything in Kanyakumari…',
                             prefixIcon: const Icon(Icons.search),
                             suffixIcon: IconButton(
-                              onPressed: () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                      builder: (_) =>
-                                          const KumariVoiceScreen())),
+                              onPressed: () => openVoice(context),
                               icon: const Icon(Icons.mic_rounded,
                                   color: Color(0xFF7C3AED)),
                             ),
@@ -2581,179 +2578,105 @@ class _PulsePreview extends StatelessWidget {
 }
 
 
-class _HubSearchDelegate extends SearchDelegate<void> {
-  final List<_HubFeature> features;
-  final void Function(BuildContext, _HubFeature) open;
-  _HubSearchDelegate(this.features, this.open);
-  @override
-  String get searchFieldLabel => 'Services, updates, places…';
-  @override
-  List<Widget> buildActions(BuildContext context) => [
-        if (query.isNotEmpty)
-          IconButton(
-              onPressed: () => query = '', icon: const Icon(Icons.close)),
-      ];
-  @override
-  Widget buildLeading(BuildContext context) => IconButton(
-      onPressed: () => close(context, null),
-      icon: const Icon(Icons.arrow_back));
-  @override
-  Widget buildResults(BuildContext context) => _results(context);
-  @override
-  Widget buildSuggestions(BuildContext context) => _results(context);
-  Widget _results(BuildContext context) {
-    final normalized = query.toLowerCase();
-    final matches = features
-        .where((item) =>
-            item.title.toLowerCase().contains(normalized) ||
-            item.subtitle.toLowerCase().contains(normalized))
-        .toList();
-    return ListView.separated(
-      padding: const EdgeInsets.all(14),
-      itemCount: matches.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
-      itemBuilder: (_, index) {
-        final item = matches[index];
-        return ListTile(
-          leading: CircleAvatar(
-              backgroundColor: item.color.withValues(alpha: .1),
-              child: Icon(item.icon, color: item.color)),
-          title: Text(item.title,
-              style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text(item.subtitle),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () {
-            close(context, null);
-            open(context, item);
-          },
-        );
-      },
-    );
-  }
-}
 
-class KumariVoiceScreen extends StatefulWidget {
-  const KumariVoiceScreen({super.key});
-  @override
-  State<KumariVoiceScreen> createState() => _KumariVoiceScreenState();
-}
 
-class _KumariVoiceScreenState extends State<KumariVoiceScreen> {
-  int language = 0;
-  bool listening = false;
-  final languages = const ['தமிழ்', 'മലയാളം', 'English'];
-  final prompts = const [
-    'எங்கள் பகுதியில் குடிநீர் வரவில்லை.',
-    'എനിക്ക് അടുത്തുള്ള ആശുപത്രി കണ്ടെത്തൂ.',
-    'Find an electrician available now.',
-  ];
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xE617121F),
-        appBar: AppBar(
-            backgroundColor: const Color(0xB817121F),
-            foregroundColor: Colors.white,
-            title: const Text('Kumari Voice')),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(children: [
-                  const Spacer(),
-                  const Text('Speak naturally',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 8),
-                  const Text(
-                      'Find services, report a problem or ask about your district.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white60, fontSize: 12)),
-                  const SizedBox(height: 24),
-                  Wrap(
-                    spacing: 7,
-                    children: List.generate(
-                        languages.length,
-                        (i) => ChoiceChip(
-                              label: Text(languages[i]),
-                              selected: language == i,
-                              onSelected: (_) => setState(() => language = i),
-                              selectedColor: const Color(0xFFDDD6FE),
-                              backgroundColor: Colors.white10,
-                              labelStyle: TextStyle(
-                                  color: language == i
-                                      ? const Color(0xFF4C1D95)
-                                      : Colors.white),
-                              side: BorderSide.none,
-                            )),
-                  ),
-                  const SizedBox(height: 34),
-                  GestureDetector(
-                    onTap: () => setState(() => listening = !listening),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      width: listening ? 124 : 108,
-                      height: listening ? 124 : 108,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const LinearGradient(
-                            colors: [Color(0xFF7C3AED), Color(0xFFFF4D8D)]),
-                        boxShadow: [
-                          BoxShadow(
-                              color: const Color(0xFFFF4D8D)
-                                  .withValues(alpha: listening ? .45 : .2),
-                              blurRadius: listening ? 42 : 20,
-                              spreadRadius: listening ? 8 : 1),
-                        ],
-                      ),
-                      child: Icon(listening ? Icons.stop_rounded : Icons.mic,
-                          color: Colors.white, size: 48),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(listening ? 'Listening… tap to stop' : 'Tap to speak',
-                      style: const TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 20),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(15),
-                    decoration: BoxDecoration(
-                        color: Colors.white10,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: Colors.white12)),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('TRY SAYING',
-                              style: TextStyle(
-                                  color: Color(0xFFC4B5FD),
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 1)),
-                          const SizedBox(height: 7),
-                          Text('“${prompts[language]}”',
-                              style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13,
-                                  height: 1.4)),
-                        ]),
-                  ),
-                  const Spacer(),
-                  const Text(
-                      'Voice recognition UI preview · microphone processing will require explicit permission.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white38, fontSize: 10)),
-                ]),
-              ),
-            ),
-          ),
-        ),
-      );
-}
+List<SearchItem>? _index;
+
+/// Everything the Home search box and Kumari Voice can find.
+List<SearchItem> get searchIndex => _index ??= [
+      ..._appPages,
+      for (final g in govServices)
+        SearchItem(g.title, g.titleTa, g.icon,
+            (c) => _go(c, GovServicesScreen(group: g.group)),
+            weight: 8),
+      for (final p in kumariPlaces)
+        SearchItem(p.name, '${p.category} · ${p.area}', p.icon, (c) {
+          final spot = tourSpots.where((s) => s.id == p.id).firstOrNull;
+          _go(c, spot != null ? SpotDetailScreen(spot) : PlaceDetailScreen(place: p));
+        },
+            words: '${spotInfo[p.id]?.ta ?? ''} ${_placeWords[p.category] ?? ''}',
+            weight: spotInfo[p.id] != null ? 4 : 1),
+    ];
+
+void _go(BuildContext c, Widget page) =>
+    Navigator.push(c, MaterialPageRoute(builder: (_) => page));
+
+void openVoice(BuildContext c) =>
+    _go(c, KumariVoiceScreen(items: searchIndex));
+
+void openSearch(BuildContext c) =>
+    _go(c, SearchScreen(items: searchIndex, onVoice: () => openVoice(c)));
+
+const _placeWords = {
+  'Hospitals': 'hospital clinic doctor மருத்துவமனை ആശുപത്രി',
+  'Hotels': 'hotel lodge room stay விடுதி ஹோட்டல் ഹോട്ടൽ',
+  'Restaurants': 'restaurant food eat உணவகம் சாப்பாடு ഭക്ഷണം റെസ്റ്റോറന്റ്',
+  'Shops': 'shop store buy கடை കട',
+  'Markets': 'market சந்தை மார்க்கெட் ചന്ത മാർക്കറ്റ്',
+  'Schools': 'school பள்ளி സ്കൂൾ',
+  'Colleges': 'college கல்லூரி കോളേജ്',
+  'Offices': 'police station காவல் നിലയം പോലീസ്',
+  'Places': 'place tourist இடம் സ്ഥലം',
+};
+
+final _appPages = <SearchItem>[
+  SearchItem('Emergency help', 'Police 100, fire 101, ambulance 108', Icons.sos_rounded,
+      (c) => _go(c, const HelplinesScreen()),
+      words: 'accident helpline அவசரம் உதவி ஆம்புலன்ஸ் காவல் போலீஸ் തീ അടിയന്തരം ആംബുലൻസ് പോലീസ്', weight: 20),
+  SearchItem('Hospitals', 'Directory with directions', Icons.local_hospital_rounded,
+      (c) => _go(c, const DirectoryScreen('hospital')),
+      words: 'hospital doctor clinic medical மருத்துவமனை மருத்துவர் டாக்டர் ആശുപത്രി ഡോക്ടർ', weight: 19),
+  SearchItem('Report a problem', 'Road, water, garbage, streetlight', Icons.campaign_rounded,
+      (c) => _go(c, const ReportScreen()),
+      words: 'complaint pothole drainage electricity broken புகார் குடிநீர் தண்ணீர் சாலை குப்பை தெருவிளக்கு மின்சாரம் பிரச்சனை പരാതി വെള്ളം റോഡ് മാലിന്യം', weight: 15),
+  SearchItem('Hotels and places to stay', 'Nearest first', Icons.hotel_rounded,
+      (c) => _go(c, const LocalEconomyScreen(tab: 1)),
+      words: 'hotel lodge room homestay விடுதி தங்க அறை ஹோட்டல் ഹോട്ടൽ മുറി താമസം', weight: 14),
+  SearchItem('Shops and markets', 'Search and get directions', Icons.storefront_rounded,
+      (c) => _go(c, const LocalEconomyScreen()),
+      words: 'shop shopping store buy jewellery electrician கடை சந்தை வாங்க நகை കട ചന്ത', weight: 14),
+  SearchItem('Business help and loans', 'Udyam, subsidies, official sites', Icons.trending_up_rounded,
+      (c) => _go(c, const LocalEconomyScreen(tab: 2)),
+      words: 'business loan msme startup தொழில் கடன் மானியம் വായ്പ ബിസിനസ്', weight: 12),
+  SearchItem('Restaurants', 'Places to eat', Icons.restaurant_rounded,
+      (c) => _go(c, const DirectoryScreen('food')),
+      words: 'food eat hotel biryani உணவகம் உணவு சாப்பாடு ഭക്ഷണം', weight: 13),
+  SearchItem('Police stations', 'Directory with directions', Icons.local_police_rounded,
+      (c) => _go(c, const DirectoryScreen('police')),
+      words: 'காவல் நிலையம் போலீஸ் പോലീസ് സ്റ്റേഷൻ', weight: 13),
+  SearchItem('Buses, trains and tickets', 'Official booking and live status', Icons.directions_bus_rounded,
+      (c) => _go(c, const TransitScreen()),
+      words: 'bus train ticket railway station பேருந்து ரயில் டிக்கெட் பஸ் ബസ് ട്രെയിൻ ടിക്കറ്റ്', weight: 14),
+  SearchItem('Transit matrix', 'Distance, time and bus numbers', Icons.grid_on_rounded,
+      (c) => _go(c, const TransitMatrixScreen()),
+      words: 'distance route bus number தூரம் பேருந்து எண் ദൂരം ബസ്', weight: 12),
+  SearchItem('Tourist places', 'Popular and hidden spots', Icons.explore_rounded,
+      (c) => _go(c, const TourismScreen()),
+      words: 'tourism beach temple waterfall sunrise visit சுற்றுலா கடற்கரை கோயில் அருவி ടൂറിസം ബീച്ച് ക്ഷേത്രം', weight: 13),
+  SearchItem('Government services', 'Certificates, tax, land and complaints', Icons.account_balance_rounded,
+      (c) => _go(c, const GovServicesScreen()),
+      words: 'அரசு சேவை சான்றிதழ் வரி பட்டா സർക്കാർ സേവനം സർട്ടിഫിക്കറ്റ് നികുതി', weight: 13),
+  SearchItem('Festivals', 'Yearly events', Icons.celebration_rounded,
+      (c) => _go(c, const FestivalsScreen()), words: 'event திருவிழா ഉത്സവം', weight: 10),
+  SearchItem('Local food and specialities', 'Taste of Kumari', Icons.eco_rounded,
+      (c) => _go(c, const TasteScreen()), words: 'food banana honey சுவை உணவு രുചി', weight: 8),
+  SearchItem('Local news', 'Newspapers and district office', Icons.newspaper_rounded,
+      (c) => _go(c, const LocalNewsScreen()), words: 'news செய்தி വാർത്ത', weight: 10),
+  SearchItem('Jobs', 'Local work and official job sites', Icons.work_rounded,
+      (c) => _go(c, const WorkScreen()), words: 'job work employment வேலை ജോലി', weight: 12),
+  SearchItem('Plan my day', 'A route through real places', Icons.route_rounded,
+      (c) => _go(c, planMyDay()), words: 'trip itinerary பயணம் திட்டம் യാത്ര', weight: 8),
+];
+
+DayPlannerScreen planMyDay() => DayPlannerScreen(fallback: [
+      for (final p in kumariPlaces)
+        PlannerStop(
+            name: p.name,
+            area: p.area,
+            category: p.category,
+            lat: p.mapPoint.latitude,
+            lng: p.mapPoint.longitude),
+    ]);
 
 class _HubFeatureDetailScreen extends StatelessWidget {
   final _HubFeature feature;
@@ -5130,9 +5053,6 @@ class _MapScreenState extends State<MapScreen> {
                   style: TextStyle(fontSize: 11.5, color: Colors.black54)),
             ],
           ),
-          actions: [
-            IconButton(onPressed: () {}, icon: const Icon(Iconsax.gps))
-          ],
         ),
         body: ListView(
           children: [
@@ -5444,31 +5364,7 @@ class _LiveMapCanvasState extends State<_LiveMapCanvas> {
                 userAgentPackageName: 'in.nammakumari.app',
               ),
             ),
-            MarkerLayer(
-              markers: widget.places
-                  .map((place) => Marker(
-                        point: place.mapPoint,
-                        width: 48,
-                        height: 48,
-                        child: GestureDetector(
-                          onTap: () => widget.onTap(place),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              gradient:
-                                  const LinearGradient(colors: [pulse, green]),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 3),
-                              boxShadow: const [
-                                BoxShadow(color: Colors.black54, blurRadius: 10)
-                              ],
-                            ),
-                            child:
-                                Icon(place.icon, color: Colors.white, size: 19),
-                          ),
-                        ),
-                      ))
-                  .toList(),
-            ),
+            _PlacePins(places: widget.places, onTap: widget.onTap),
             RichAttributionWidget(
               attributions: [
                 TextSourceAttribution(
@@ -5515,6 +5411,119 @@ class _LiveMapCanvasState extends State<_LiveMapCanvas> {
           ),
         ),
       ]);
+}
+
+/// Groups places that would overlap on screen at [zoom].
+List<List<KumariPlace>> groupPlaces(List<KumariPlace> places, double zoom,
+    {double gap = 52}) {
+  final world = 256 * math.pow(2, zoom);
+  final cells = <(int, int), List<(double, double, List<KumariPlace>)>>{};
+  final groups = <List<KumariPlace>>[];
+  for (final place in places) {
+    final p = place.mapPoint;
+    final sin = math.sin(p.latitude * math.pi / 180);
+    final x = (p.longitude + 180) / 360 * world;
+    final y =
+        (.5 - math.log((1 + sin) / (1 - sin)) / (4 * math.pi)) * world;
+    final cx = (x / gap).floor(), cy = (y / gap).floor();
+    List<KumariPlace>? home;
+    var nearest = gap * gap;
+    for (var dx = -1; dx <= 1; dx++) {
+      for (var dy = -1; dy <= 1; dy++) {
+        for (final g in cells[(cx + dx, cy + dy)] ?? const []) {
+          final d = (g.$1 - x) * (g.$1 - x) + (g.$2 - y) * (g.$2 - y);
+          if (d < nearest) {
+            nearest = d;
+            home = g.$3;
+          }
+        }
+      }
+    }
+    if (home != null) {
+      home.add(place);
+    } else {
+      final group = [place];
+      groups.add(group);
+      cells.putIfAbsent((cx, cy), () => []).add((x, y, group));
+    }
+  }
+  return groups;
+}
+
+class _PlacePins extends StatelessWidget {
+  final List<KumariPlace> places;
+  final ValueChanged<KumariPlace> onTap;
+  const _PlacePins({required this.places, required this.onTap});
+
+  void _openGroup(BuildContext context, MapController map, double zoom,
+      List<KumariPlace> group) {
+    final points = [for (final p in group) p.mapPoint];
+    final spread = LatLngBounds.fromPoints(points);
+    final tiny = (spread.north - spread.south).abs() < .0004 &&
+        (spread.east - spread.west).abs() < .0004;
+    if (zoom < 17 && !tiny) {
+      map.move(spread.center, math.min(zoom + 2, 18));
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (sheet) => ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+          children: [
+            for (final p in group)
+              ListTile(
+                  leading: Icon(p.icon, color: green),
+                  title: Text(p.name,
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: Text('${p.category} · ${p.area}'),
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    onTap(p);
+                  }),
+          ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final zoom = MapCamera.of(context).zoom;
+    final map = MapController.of(context);
+    return MarkerLayer(markers: [
+      // Half steps keep groups steady during a pinch.
+      for (final group in groupPlaces(places, (zoom * 2).floor() / 2))
+        Marker(
+          point: group.first.mapPoint,
+          width: group.length == 1 ? 44 : 50,
+          height: group.length == 1 ? 44 : 50,
+          child: Semantics(
+            button: true,
+            label: group.length == 1
+                ? group.first.name
+                : '${group.length} places',
+            child: GestureDetector(
+              onTap: () => group.length == 1
+                  ? onTap(group.first)
+                  : _openGroup(context, map, zoom, group),
+              child: Container(
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                    color: group.length == 1 ? green : lime,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 3)),
+                child: group.length == 1
+                    ? Icon(group.first.icon, color: Colors.white, size: 19)
+                    : Text('${group.length}',
+                        style: const TextStyle(
+                            color: ink,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ),
+        ),
+    ]);
+  }
 }
 
 class _DesktopMapCanvas extends StatelessWidget {

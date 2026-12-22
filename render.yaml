@@ -25,7 +25,7 @@ services:
         value: strict-origin-when-cross-origin
       - path: /*
         name: Permissions-Policy
-        value: camera=(), microphone=(), geolocation=(self)
+        value: camera=(), microphone=(self), geolocation=(self)
 
   - type: web
     runtime: python
