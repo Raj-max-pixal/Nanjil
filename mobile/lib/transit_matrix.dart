@@ -13,13 +13,15 @@ String _town(int i) => tr(transitTowns[i].name, transitTowns[i].ta);
 
 /// Distance and time between towns, and bus numbers to tourist spots.
 class TransitMatrixScreen extends StatefulWidget {
-  const TransitMatrixScreen({super.key});
+  final int from, to;
+  const TransitMatrixScreen({super.key, this.from = 0, this.to = 1});
   @override
   State<TransitMatrixScreen> createState() => _TransitMatrixScreenState();
 }
 
 class _TransitMatrixScreenState extends State<TransitMatrixScreen> {
-  int _from = 0, _to = 1, _view = 0;
+  late int _from = widget.from, _to = widget.to;
+  int _view = 0;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
@@ -46,6 +48,7 @@ class _TransitMatrixScreenState extends State<TransitMatrixScreen> {
                       (0, tr('Distance', 'தூரம்')),
                       (1, tr('Travel time', 'பயண நேரம்')),
                       (2, tr('Bus numbers', 'பேருந்து எண்கள்')),
+                      (3, tr('Nearest towns', 'அருகிலுள்ள ஊர்கள்')),
                     ])
                       ChoiceChip(
                         label: Text(v.$2),
@@ -61,14 +64,17 @@ class _TransitMatrixScreenState extends State<TransitMatrixScreen> {
                   ]),
                   const SizedBox(height: 10),
                   Text(
-                      _view == 2
+                      _view == 3
+                          ? tr('Every town from ${_town(_from)}, nearest first. Tap one to see the trip.',
+                              '${_town(_from)}: அருகிலிருந்து வரிசையாக. விவரம் காண ஒன்றைத் தட்டவும்.')
+                          : _view == 2
                           ? tr('Buses from each stand to tourist spots. Swipe sideways for more stands.',
                               'ஒவ்வொரு நிலையத்தில் இருந்தும் சுற்றுலா இடங்களுக்கான பேருந்துகள். பக்கவாட்டில் நகர்த்தவும்.')
                           : tr('Read from the town on the left to the town on top. Tap a box to see that trip.',
                               'இடதுபுற ஊரில் இருந்து மேலே உள்ள ஊருக்கு. விவரம் காணக் கட்டத்தைத் தட்டவும்.'),
                       style: const TextStyle(fontSize: 13, color: _muted)),
                   const SizedBox(height: 10),
-                  if (_view == 2) _buses() else _towns(),
+                  if (_view == 3) _nearest() else if (_view == 2) _buses() else _towns(),
                   const SizedBox(height: 14),
                   Text(
                       tr('Distances follow OpenStreetMap roads. Times are for a car without traffic, so a bus takes longer. Bus numbers come from the district website and can change: ask the conductor before you board. "–" means the site lists no bus.',
@@ -94,6 +100,58 @@ class _TransitMatrixScreenState extends State<TransitMatrixScreen> {
         ],
         onChanged: (v) => setState(() => change(v ?? value)),
       );
+
+  /// One readable column, easier than the grid on a phone.
+  Widget _nearest() {
+    final order = [
+      for (var i = 0; i < transitTowns.length; i++)
+        if (i != _from) i
+    ]..sort((a, b) => roadKm[_from][a].compareTo(roadKm[_from][b]));
+    final far = roadKm[_from][order.last];
+    return Column(children: [
+      for (final i in order)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Material(
+            color: i == _to ? _ink : Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => setState(() => _to = i),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(children: [
+                  Row(children: [
+                    Expanded(
+                        child: Text(_town(i),
+                            style: TextStyle(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w800,
+                                color: i == _to ? Colors.white : _ink))),
+                    Text('${roadKm[_from][i]} km · ${roadMin[_from][i]} min',
+                        style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: i == _to ? _lime : _muted)),
+                  ]),
+                  const SizedBox(height: 9),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                        value: roadKm[_from][i] / far,
+                        minHeight: 5,
+                        backgroundColor: i == _to
+                            ? const Color(0xFF3A3150)
+                            : const Color(0xFFEDE7F8),
+                        color: i == _to ? _lime : const Color(0xFF7C3AED)),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+    ]);
+  }
 
   Widget _planner() {
     final same = _from == _to;
