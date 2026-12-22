@@ -36,6 +36,16 @@ class SessionUser {
       );
 }
 
+class ProfileCounts {
+  final int posts, followers, following, photos;
+  const ProfileCounts(this.posts, this.followers, this.following, this.photos);
+  factory ProfileCounts.fromJson(Map<String, dynamic> j) => ProfileCounts(
+      j['posts'] as int,
+      j['followers'] as int,
+      j['following'] as int,
+      j['photos'] as int);
+}
+
 /// A visitor's photo of a tourist spot.
 class CommunityPhoto {
   final String id, spotId, name, caption, status, reviewNote;
@@ -475,7 +485,11 @@ class ApiClient {
   static const _storage = FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
   );
-  SessionUser? currentUser;
+
+  /// The signed-in person, or null for a guest. Screens can listen to this.
+  final userChanges = ValueNotifier<SessionUser?>(null);
+  SessionUser? get currentUser => userChanges.value;
+  set currentUser(SessionUser? user) => userChanges.value = user;
 
   String get baseUrl {
     if (_configuredBase.isNotEmpty) return _configuredBase;
@@ -492,8 +506,9 @@ class ApiClient {
     try {
       currentUser = await me();
       return true;
-    } on ApiException {
-      await logout();
+    } on ApiException catch (error) {
+      // A sleeping server is not a reason to sign someone out.
+      if (error.statusCode == 401) await logout();
       return false;
     }
   }
@@ -530,6 +545,19 @@ class ApiClient {
     final data = await _authorized('GET', '/users/me');
     currentUser = SessionUser.fromJson(data);
     return currentUser!;
+  }
+
+  Future<ProfileCounts> getProfile() async =>
+      ProfileCounts.fromJson(await _authorized('GET', '/users/me/profile'));
+
+  Future<List<PostSummary>> getMyPosts({bool saved = false}) async =>
+      (await _authorizedList('/users/me/posts?saved=$saved'))
+          .map(PostSummary.fromJson)
+          .toList();
+
+  Future<void> updateProfile(String fullName, String locality) async {
+    currentUser = SessionUser.fromJson(await _authorized('PATCH', '/users/me',
+        body: {'full_name': fullName.trim(), 'locality': locality.trim()}));
   }
 
   Future<ComplaintReceipt> createComplaint({

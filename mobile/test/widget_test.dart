@@ -6,6 +6,7 @@ import 'package:namma_kumari/gov_services.dart';
 import 'package:namma_kumari/helplines_screen.dart';
 import 'package:namma_kumari/join_city_screen.dart';
 import 'package:namma_kumari/main.dart';
+import 'package:namma_kumari/profile_screen.dart';
 import 'package:namma_kumari/transit_matrix.dart';
 
 void main() {
@@ -25,7 +26,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
     expect(find.text('Welcome back'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
-    expect(find.text('Enter with demo citizen'), findsOneWidget);
+    expect(find.text('Explore as a guest'), findsOneWidget);
   });
 
   testWidgets('shows district-wide verified service discovery', (tester) async {
@@ -106,5 +107,13 @@ void main() {
     await tester.tap(find.text('Bus numbers'));
     await tester.pump();
     expect(find.text('1, 2, 3, 303'), findsWidgets);
+  });
+
+  testWidgets('guest profile shows no invented numbers', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ProfileScreen()));
+    await tester.pump();
+    expect(find.text('You are exploring as a guest'), findsOneWidget);
+    expect(find.text('286'), findsNothing);
+    expect(find.textContaining('Maria'), findsNothing);
   });
 }

@@ -1,6 +1,6 @@
 from datetime import datetime
 from enum import StrEnum
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class Badge(StrEnum):
@@ -310,6 +310,13 @@ class RegisterRequest(BaseModel):
     locality: str = Field(min_length=2, max_length=100)
 
 
+class ProfileUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    full_name: str = Field(min_length=2, max_length=100)
+    locality: str = Field(min_length=2, max_length=100)
+
+
 class LoginRequest(BaseModel):
     username: str
     password: str
@@ -326,6 +333,14 @@ class UserPublic(BaseModel):
     roles: list[str]
     badge: Badge
     locality: str
+
+
+class ProfileSummary(BaseModel):
+    user: UserPublic
+    posts: int
+    followers: int
+    following: int
+    photos: int
 
 
 class TokenPair(BaseModel):

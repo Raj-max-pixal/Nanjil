@@ -17,6 +17,7 @@ import 'day_planner.dart';
 import 'gov_services.dart';
 import 'helplines_screen.dart';
 import 'join_city_screen.dart';
+import 'profile_screen.dart';
 import 'tourism_screen.dart';
 import 'transit_matrix.dart';
 import 'ui/auth_prompt.dart';
@@ -376,12 +377,10 @@ class _LoginScreenState extends State<LoginScreen> {
   final fullName = TextEditingController();
   final locality = TextEditingController(text: 'Nagercoil');
 
-  Future<void> submit({bool demo = false}) async {
+  Future<void> submit() async {
     setState(() => loading = true);
     try {
-      if (demo) {
-        await ApiClient.instance.login('maria', 'Citizen@123');
-      } else if (registerMode) {
+      if (registerMode) {
         await ApiClient.instance.register(
           username: username.text,
           fullName: fullName.text,
@@ -535,11 +534,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                           fontSize: 11, color: Colors.black45))),
                               Expanded(child: Divider()),
                             ]),
-                            TextButton.icon(
-                                onPressed:
-                                    loading ? null : () => submit(demo: true),
-                                icon: const Icon(Icons.explore_outlined),
-                                label: const Text('Enter with demo citizen')),
                             TextButton(
                                 onPressed: loading
                                     ? null
@@ -548,7 +542,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                         MaterialPageRoute(
                                             builder: (_) => const AppShell())),
                                 child:
-                                    const Text('Preview without connecting')),
+                                    const Text('Explore as a guest')),
                           ],
                         ])),
                   ]),
@@ -1148,19 +1142,7 @@ class _GenZTopBar extends StatelessWidget {
                 onPressed: () {},
                 icon: const Badge(
                     smallSize: 8, child: Icon(Iconsax.notification, size: 23))),
-            Container(
-              width: 38,
-              height: 38,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(colors: [green, pulse])),
-              child: const Text('MS',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900)),
-            ),
+            const UserDot(size: 38),
           ]),
         ),
       );
@@ -1258,7 +1240,7 @@ class _GenZStories extends StatelessWidget {
           child: ListView(scrollDirection: Axis.horizontal, children: const [
             Story(
                 name: 'Your story',
-                initials: 'MS',
+                initials: 'You',
                 isMine: true,
                 assetPath: 'assets/images/kanyakumari-sunrise.png'),
             Story(
@@ -2243,15 +2225,12 @@ class HomeSideRail extends StatelessWidget {
                     ),
                   )),
               const Spacer(),
-              const Row(children: [
-                CircleAvatar(
-                    radius: 15,
-                    backgroundColor: green,
-                    child: Text('MS',
-                        style: TextStyle(color: Colors.white, fontSize: 10))),
-                SizedBox(width: 10),
-                Text('Maria Selvi',
-                    style: TextStyle(color: Colors.white70, fontSize: 11.5)),
+              Row(children: [
+                const UserDot(size: 30),
+                const SizedBox(width: 10),
+                Text(ApiClient.instance.currentUser?.fullName ?? 'Guest',
+                    style:
+                        const TextStyle(color: Colors.white70, fontSize: 11.5)),
               ]),
             ]),
           ),
@@ -3468,11 +3447,7 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
                 child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const CircleAvatar(
-                          backgroundColor: green,
-                          child: Text('MS',
-                              style: TextStyle(
-                                  color: Colors.white, fontSize: 11.5))),
+                      const UserDot(size: 40),
                       const SizedBox(width: 10),
                       Expanded(
                           child: TextField(
@@ -7491,301 +7466,6 @@ class MessageTile extends StatelessWidget {
             ],
           ),
         ),
-      );
-}
-
-class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final user = ApiClient.instance.currentUser;
-    final username = user?.username ?? 'maria_nagercoil';
-    final fullName = user?.fullName ?? 'Maria Selvi';
-    final locality = user?.locality ?? 'Nagercoil';
-    final initials = fullName
-        .split(' ')
-        .where((part) => part.isNotEmpty)
-        .take(2)
-        .map((part) => part[0].toUpperCase())
-        .join();
-    return Scaffold(
-      appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          title: Row(children: [
-            const Icon(Icons.lock_outline, size: 14),
-            const SizedBox(width: 5),
-            Text(username,
-                style:
-                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            const Icon(Icons.keyboard_arrow_down, size: 18)
-          ]),
-          actions: [
-            IconButton(
-                onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const CreatePostScreen())),
-                icon: Icon(Icons.add_box_outlined,
-                    color: Colors.black, size: 27)),
-            IconButton(
-                onPressed: () => showModalBottomSheet(
-                    context: context,
-                    showDragHandle: true,
-                    builder: (sheetContext) => SafeArea(
-                            child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                              if (ApiClient.instance.canModerate)
-                                ListTile(
-                                    leading:
-                                        const Icon(Icons.fact_check_outlined),
-                                    title: const Text('Review photos'),
-                                    trailing: const Icon(Icons.chevron_right),
-                                    onTap: () => Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                            builder: (_) =>
-                                                const ReviewPhotosScreen()))),
-                              ListTile(
-                                  leading:
-                                      const Icon(Icons.photo_library_outlined),
-                                  title: const Text('My photos'),
-                                  trailing: const Icon(Icons.chevron_right),
-                                  onTap: () => openSharePhoto(context)),
-                              const ListTile(
-                                  leading: Icon(Icons.settings_outlined),
-                                  title: Text('Settings and privacy'),
-                                  trailing: Icon(Icons.chevron_right)),
-                              const ListTile(
-                                  leading: Icon(Icons.verified_outlined),
-                                  title: Text('Verification status'),
-                                  trailing: Icon(Icons.chevron_right)),
-                              const ListTile(
-                                  leading: Icon(Icons.help_outline),
-                                  title: Text('Help and safety'),
-                                  trailing: Icon(Icons.chevron_right)),
-                              ListTile(
-                                  leading: const Icon(Icons.logout,
-                                      color: Color(0xFFB42318)),
-                                  title: const Text('Log out',
-                                      style: TextStyle(
-                                          color: Color(0xFFB42318),
-                                          fontWeight: FontWeight.w700)),
-                                  onTap: () async {
-                                    await ApiClient.instance.logout();
-                                    if (!context.mounted) return;
-                                    Navigator.pushAndRemoveUntil(
-                                        context,
-                                        MaterialPageRoute(
-                                            builder: (_) =>
-                                                const LoginScreen()),
-                                        (_) => false);
-                                  }),
-                            ]))),
-                icon: Icon(Icons.menu, color: Colors.black, size: 28))
-          ]),
-      body: CustomScrollView(slivers: [
-        SliverToBoxAdapter(
-            child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        CircleAvatar(
-                            radius: 36,
-                            backgroundColor: const Color(0xFFE2F0EA),
-                            child: Text(initials,
-                                style: const TextStyle(
-                                    color: green,
-                                    fontSize: 21,
-                                    fontWeight: FontWeight.w800))),
-                        const Spacer(),
-                        const _Count('12', 'Posts'),
-                        const Spacer(),
-                        const _Count('286', 'Followers'),
-                        const Spacer(),
-                        const _Count('149', 'Following'),
-                        const SizedBox(width: 8)
-                      ]),
-                      const SizedBox(height: 12),
-                      Text(fullName,
-                          style: const TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 3),
-                      Text(
-                          'Community · $locality 📍\nSharing the people, places and progress of Kumari.',
-                          style: const TextStyle(fontSize: 12, height: 1.35)),
-                      const SizedBox(height: 12),
-                      Row(children: [
-                        Expanded(child: _ProfileButton('Edit profile', () {})),
-                        const SizedBox(width: 6),
-                        Expanded(child: _ProfileButton('Share profile', () {})),
-                        const SizedBox(width: 6),
-                        SizedBox(
-                            width: 38,
-                            child: _ProfileButton('', () {},
-                                icon: Icons.person_add_outlined))
-                      ]),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                          height: 70,
-                          child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const ProfileHighlight(
-                                    Icons.campaign_outlined, 'Reports'),
-                                const ProfileHighlight(
-                                    Icons.handyman_outlined, 'Bookings'),
-                                const ProfileHighlight(
-                                    Icons.bookmark_border, 'Saved'),
-                                ProfileHighlight(
-                                    Icons.forum_outlined, 'Threads',
-                                    onTap: () => Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                            builder: (_) =>
-                                                const ThreadsScreen()))),
-                                const ProfileHighlight(
-                                    Icons.settings_outlined, 'Settings')
-                              ])),
-                      const SizedBox(height: 8),
-                    ]))),
-        SliverPersistentHeader(pinned: true, delegate: _ProfileTabsDelegate()),
-        SliverGrid(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3, mainAxisSpacing: 2, crossAxisSpacing: 2),
-            delegate: SliverChildListDelegate(const [
-              ProfileGridTile(
-                  Icons.waves_outlined, [Color(0xFF006D77), Color(0xFF83C5BE)]),
-              ProfileGridTile(Icons.wb_sunny_outlined,
-                  [Color(0xFFE76F51), Color(0xFFF4A261)]),
-              ProfileGridTile(Icons.temple_hindu_outlined,
-                  [Color(0xFF264653), Color(0xFF2A9D8F)]),
-              ProfileGridTile(Icons.celebration_outlined,
-                  [Color(0xFF9D4EDD), Color(0xFFFF6D00)]),
-              ProfileGridTile(
-                  Icons.park_outlined, [Color(0xFF386641), Color(0xFFA7C957)]),
-              ProfileGridTile(Icons.restaurant_outlined,
-                  [Color(0xFF7F5539), Color(0xFFDDB892)]),
-              ProfileGridTile(Icons.directions_bus_outlined,
-                  [Color(0xFF1D3557), Color(0xFF457B9D)]),
-              ProfileGridTile(Icons.volunteer_activism_outlined,
-                  [Color(0xFF9B2226), Color(0xFFEE9B00)]),
-              ProfileGridTile(Icons.landscape_outlined,
-                  [Color(0xFF3A5A40), Color(0xFFA3B18A)]),
-            ])),
-      ]),
-    );
-  }
-}
-
-class _ProfileButton extends StatelessWidget {
-  final String text;
-  final VoidCallback onTap;
-  final IconData? icon;
-  const _ProfileButton(this.text, this.onTap, {this.icon});
-  @override
-  Widget build(BuildContext context) => SizedBox(
-      height: 34,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: AuroraGlassSurface(
-            radius: 12,
-            blur: 16,
-            padding: EdgeInsets.zero,
-            tint: const Color(0x91FFFFFF),
-            child: Center(
-                child: icon == null
-                    ? Text(text,
-                        style: const TextStyle(
-                            fontSize: 11.5, fontWeight: FontWeight.w700))
-                    : Icon(icon, size: 17)),
-          ),
-        ),
-      ));
-}
-
-class ProfileHighlight extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-  const ProfileHighlight(this.icon, this.label, {super.key, this.onTap});
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-          width: 55,
-          child: Column(children: [
-            SizedBox(
-              width: 48,
-              height: 48,
-              child: AuroraGlassSurface(
-                  padding: const EdgeInsets.all(12),
-                  radius: 24,
-                  blur: 16,
-                  tint: const Color(0x91FFFFFF),
-                  child: Icon(icon, color: green, size: 21)),
-            ),
-            const SizedBox(height: 4),
-            Text(label, style: const TextStyle(fontSize: 11))
-          ])));
-}
-
-class ProfileGridTile extends StatelessWidget {
-  final IconData icon;
-  final List<Color> colors;
-  const ProfileGridTile(this.icon, this.colors, {super.key});
-  @override
-  Widget build(BuildContext context) => Container(
-      decoration: BoxDecoration(
-          gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: colors)),
-      child: Icon(icon, size: 48, color: Colors.white.withValues(alpha: .65)));
-}
-
-class _ProfileTabsDelegate extends SliverPersistentHeaderDelegate {
-  @override
-  double get minExtent => 46;
-  @override
-  double get maxExtent => 46;
-  @override
-  Widget build(
-          BuildContext context, double shrinkOffset, bool overlapsContent) =>
-      AuroraGlassSurface(
-          radius: 0,
-          padding: EdgeInsets.zero,
-          tint: const Color(0xB8FFFFFF),
-          child: const Row(children: [
-            Expanded(child: Center(child: Icon(Icons.grid_on, size: 22))),
-            Expanded(
-                child: Center(
-                    child: Icon(Icons.smart_display_outlined, size: 24))),
-            Expanded(
-                child: Center(child: Icon(Icons.person_pin_outlined, size: 24)))
-          ]));
-  @override
-  bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) =>
-      false;
-}
-
-class _Count extends StatelessWidget {
-  final String value, label;
-  const _Count(this.value, this.label);
-  @override
-  Widget build(BuildContext context) => Column(
-        children: [
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w800)),
-          Text(label,
-              style: const TextStyle(fontSize: 11, color: Colors.black54)),
-        ],
       );
 }
 

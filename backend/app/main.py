@@ -9,7 +9,7 @@ from .security import secure_accounts, authenticate, get_current_user, get_optio
 from .db import get_session, initialize_database, session_factory
 from .repositories import CommunityRepository, ComplaintRepository, ContentRepository, PlaceRepository, ServiceRepository
 from .media_service import create_intent, finalize_upload, media_path
-from .models import MediaRecord
+from .models import MediaRecord, UserRecord
 from .ratelimit import spot_photo_limiter, city_person_limiter, place_submission_limiter, login_limiter, refresh_limiter, register_limiter, report_limiter, verification_limiter
 from .schemas import Announcement, AnnouncementCreate, AuditEntry, ContentReport, ContentReportCreate, ReportDecision, VerificationDecision, VerificationRequest, VerificationRequestCreate
 from .trust import TrustRepository, add_audit
@@ -17,7 +17,7 @@ from .import_osm import import_places
 from .city import CityPerson, CityPersonSubmit, CityRepository
 from .places_catalog import CATEGORIES
 from .spot_photos import MAX_UPLOAD_BYTES, PhotoDecision, SpotPhoto, SpotPhotoRepository
-from .schemas import CategoryCount, PlaceDecision, PlaceSubmission
+from .schemas import ProfileSummary, ProfileUpdate, CategoryCount, PlaceDecision, PlaceSubmission
 
 
 @asynccontextmanager
@@ -79,6 +79,24 @@ def refresh(payload: RefreshRequest, session: Annotated[Session, Depends(get_ses
 @app.get("/api/v1/users/me", response_model=UserPublic)
 def me(user: Annotated[dict, Depends(get_current_user)]) -> UserPublic:
     return public_user(user)
+
+
+@app.patch("/api/v1/users/me", response_model=UserPublic)
+def update_me(payload: ProfileUpdate, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> UserPublic:
+    record = session.get(UserRecord, user["id"])
+    record.full_name, record.locality = payload.full_name, payload.locality
+    session.commit()
+    return public_user({**user, "full_name": record.full_name, "locality": record.locality})
+
+
+@app.get("/api/v1/users/me/profile", response_model=ProfileSummary)
+def my_profile(user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> ProfileSummary:
+    return ProfileSummary(user=public_user(user), **CommunityRepository(session).profile_counts(user["id"]))
+
+
+@app.get("/api/v1/users/me/posts", response_model=list[Post])
+def my_posts(user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)], saved: bool = False) -> list[Post]:
+    return CommunityRepository(session).own_posts(user["id"], saved)
 
 
 @app.get("/api/v1/feed", response_model=list[Post])
