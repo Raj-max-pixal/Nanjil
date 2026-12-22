@@ -36,6 +36,25 @@ class SessionUser {
       );
 }
 
+/// A visitor's photo of a tourist spot.
+class CommunityPhoto {
+  final String id, spotId, name, caption, status, reviewNote;
+  const CommunityPhoto(this.id, this.spotId, this.name, this.caption,
+      this.status, this.reviewNote);
+
+  factory CommunityPhoto.fromJson(Map<String, dynamic> j) => CommunityPhoto(
+        j['id'] as String,
+        j['spot_id'] as String,
+        j['name'] as String,
+        j['caption'] as String? ?? '',
+        j['status'] as String,
+        j['review_note'] as String? ?? '',
+      );
+
+  String url({bool thumb = false}) =>
+      '${ApiClient.instance.baseUrl}/spot-photos/$id/image${thumb ? '?size=thumb' : ''}';
+}
+
 class ComplaintReceipt {
   final String id;
   final String reference;
@@ -565,6 +584,86 @@ class ApiClient {
         if (website != null) 'website': website,
         if (videoUrl != null) 'video_url': videoUrl,
       });
+
+  /// Whether this account can approve photos.
+  bool get canModerate =>
+      currentUser?.roles.contains('platform_admin') ?? false;
+
+  Future<List<CommunityPhoto>> getSpotPhotos({String? spotId}) async =>
+      (await _getList(
+              '/spot-photos${spotId == null ? '' : '?spot_id=$spotId'}'))
+          .map(CommunityPhoto.fromJson)
+          .toList();
+
+  Future<List<CommunityPhoto>> getMySpotPhotos() async =>
+      (await _authorizedList('/spot-photos/mine'))
+          .map(CommunityPhoto.fromJson)
+          .toList();
+
+  Future<List<CommunityPhoto>> getPendingSpotPhotos() async =>
+      (await _authorizedList('/admin/spot-photos/pending'))
+          .map(CommunityPhoto.fromJson)
+          .toList();
+
+  Future<void> deleteSpotPhoto(String id) async {
+    await _authorized('DELETE', '/spot-photos/$id');
+  }
+
+  Future<void> decideSpotPhoto(String id, bool approve, [String? note]) async {
+    await _authorized('POST', '/admin/spot-photos/$id/decision',
+        body: {'approve': approve, 'review_note': note});
+  }
+
+  /// Unapproved photos are only readable with a moderator's token.
+  Future<Uint8List> getReviewImage(String id) async {
+    // Any signed-in call refreshes an expired token first.
+    await me();
+    final token = await _storage.read(key: 'access_token');
+    final r = await http.get(Uri.parse('$baseUrl/admin/spot-photos/$id/image'),
+        headers: {'Authorization': 'Bearer $token'});
+    if (r.statusCode != 200) {
+      throw ApiException('Could not load this photo.',
+          statusCode: r.statusCode);
+    }
+    return r.bodyBytes;
+  }
+
+  Future<CommunityPhoto> uploadSpotPhoto({
+    required String spotId,
+    required String caption,
+    required Uint8List bytes,
+  }) async {
+    await me();
+    final token = await _storage.read(key: 'access_token');
+    final request =
+        http.MultipartRequest('POST', Uri.parse('$baseUrl/spot-photos'))
+          ..headers['Authorization'] = 'Bearer $token'
+          ..fields.addAll(
+              {'spot_id': spotId, 'caption': caption, 'own_photo': 'true'})
+          ..files.add(http.MultipartFile.fromBytes('photo', bytes,
+              filename: 'photo.jpg'));
+    http.Response r;
+    try {
+      r = await http.Response.fromStream(
+          await request.send().timeout(const Duration(seconds: 90)));
+    } catch (_) {
+      throw const ApiException(
+          'The photo did not upload. Check your connection and try again.');
+    }
+    Object? data;
+    try {
+      data = jsonDecode(r.body);
+    } catch (_) {}
+    if (r.statusCode != 201 || data is! Map<String, dynamic>) {
+      final detail = data is Map ? data['detail'] : null;
+      throw ApiException(
+          detail is Map
+              ? '${detail['message']}'
+              : 'The photo did not upload. Try again.',
+          statusCode: r.statusCode);
+    }
+    return CommunityPhoto.fromJson(data);
+  }
 
   Future<CityPin?> getMyCityPin() async {
     final data = await _authorized('GET', '/city/people/mine');

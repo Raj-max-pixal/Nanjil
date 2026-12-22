@@ -12,6 +12,7 @@ import 'add_place_screen.dart';
 import 'core/api_client.dart';
 import 'city_guide.dart';
 import 'city_prefs.dart';
+import 'community_photos.dart';
 import 'day_planner.dart';
 import 'gov_services.dart';
 import 'helplines_screen.dart';
@@ -995,12 +996,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ('Text & contrast', Icons.accessibility_new_rounded, const Color(0xFF475569), () => showReadingSettings(context)),
                               ]),
                               const SizedBox(height: 12),
-                              PhotoWall(
-                                  onShare: () => Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                          builder: (_) =>
-                                              const CreatePostScreen()))),
+                              PhotoWall(onShare: () => openSharePhoto(context)),
                               const SizedBox(height: 12),
                               if (desktop)
                                 Row(
@@ -7730,6 +7726,23 @@ class ProfileScreen extends StatelessWidget {
                             child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
+                              if (ApiClient.instance.canModerate)
+                                ListTile(
+                                    leading:
+                                        const Icon(Icons.fact_check_outlined),
+                                    title: const Text('Review photos'),
+                                    trailing: const Icon(Icons.chevron_right),
+                                    onTap: () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                            builder: (_) =>
+                                                const ReviewPhotosScreen()))),
+                              ListTile(
+                                  leading:
+                                      const Icon(Icons.photo_library_outlined),
+                                  title: const Text('My photos'),
+                                  trailing: const Icon(Icons.chevron_right),
+                                  onTap: () => openSharePhoto(context)),
                               const ListTile(
                                   leading: Icon(Icons.settings_outlined),
                                   title: Text('Settings and privacy'),

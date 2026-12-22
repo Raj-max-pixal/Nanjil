@@ -38,7 +38,12 @@ class _GuestGateState extends State<GuestGate> {
   }
 
   Future<void> _prompt() async {
-    if (!mounted || _open || _signedIn) return;
+    if (!mounted ||
+        _open ||
+        _signedIn ||
+        ApiClient.instance.currentUser != null) {
+      return;
+    }
     _open = true;
     final ok = await showModalBottomSheet<bool>(
       context: context,
