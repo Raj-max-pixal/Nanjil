@@ -203,6 +203,11 @@ def submit_complaint(payload: ComplaintCreate, user: Annotated[dict, Depends(req
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "media_not_attachable", "message": "One or more report attachments are unavailable."}) from None
 
 
+@app.get("/api/v1/complaints/mine", response_model=list[Complaint])
+def my_complaints(user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> list[Complaint]:
+    return ComplaintRepository(session).mine(user["id"])
+
+
 @app.get("/api/v1/complaints/{complaint_id}", response_model=Complaint)
 def get_complaint(complaint_id: str, session: Annotated[Session, Depends(get_session)]) -> Complaint:
     complaint = ComplaintRepository(session).get(complaint_id)
@@ -360,6 +365,7 @@ def decide_city_person(person_id: str, payload: PlaceDecision, user: Annotated[d
 
 PHOTO_ERRORS = {
     "invalid_spot": "Choose one of the listed places.",
+    "already_has_photo": "This already has a photo.",
     "invalid_image": "Use a JPG, PNG or WebP photo.",
     "image_too_large": "This photo has too many pixels. Choose a smaller one.",
     "image_too_small": "This photo is too small. Choose one at least 400 pixels wide and tall.",

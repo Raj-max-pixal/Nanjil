@@ -375,6 +375,11 @@ class ComplaintRecord(Base):
         String(32), default="community_submitted"
     )
     department: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    reporter_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    # Where the problem is, not where the person lives. Shown publicly.
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    photo_url: Mapped[str | None] = mapped_column(String(200), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now
     )

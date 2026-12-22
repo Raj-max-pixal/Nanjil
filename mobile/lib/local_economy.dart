@@ -1,12 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 
 import 'add_place_screen.dart';
 import 'city_guide.dart' show DirectoryScreen;
 import 'city_prefs.dart';
 import 'gov_services.dart' show dial;
 import 'listings_data.dart';
+import 'near_me.dart';
 import 'shops_data.dart';
 import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
@@ -62,6 +64,7 @@ class LocalEconomyScreen extends StatefulWidget {
 class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
   late int _tab = widget.tab;
   int _near = 0;
+  LatLng? _here;
   String _kind = '', _q = '';
 
   @override
@@ -121,7 +124,14 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
       );
 
-  Widget _nearPicker() => Row(children: [
+  Widget _nearPicker() => Wrap(
+          spacing: 10,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            SizedBox(
+              width: 230,
+              child: Row(children: [
         Text(tr('Nearest to', 'அருகில்'),
             style: const TextStyle(fontWeight: FontWeight.w800)),
         const SizedBox(width: 10),
@@ -129,7 +139,10 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
           child: DropdownButton<int>(
             isExpanded: true,
             value: _near,
-            onChanged: (v) => setState(() => _near = v ?? 0),
+            onChanged: (v) => setState(() {
+              _near = v ?? 0;
+              _here = null;
+            }),
             items: [
               for (var i = 0; i < transitTowns.length; i++)
                 DropdownMenuItem(
@@ -138,11 +151,15 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
             ],
           ),
         ),
+              ]),
+            ),
+        NearMeChip(here: _here, onChanged: (v) => setState(() => _here = v)),
       ]);
 
   double _dist(double lat, double lng) {
     final t = transitTowns[_near];
-    return _km(lat, lng, t.lat, t.lng);
+    return _km(
+        lat, lng, _here?.latitude ?? t.lat, _here?.longitude ?? t.lng);
   }
 
   Widget _row(IconData icon, String title, String sub, List<Widget> actions,

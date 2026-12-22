@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'city_prefs.dart';
+import 'compose.dart';
 import 'community_photos.dart';
 import 'core/api_client.dart';
 import 'main.dart';
+import 'saved_places.dart';
 import 'ui/auth_prompt.dart';
 
 const _violet = Color(0xFF7C3AED);
@@ -268,6 +270,10 @@ class _MineState extends State<_Mine> {
             child: Column(children: [
               _row(Icons.campaign_outlined, tr('Report a problem', 'புகார் அளிக்க'),
                   () => _go(const ReportScreen())),
+              _row(Icons.fact_check_outlined, tr('My reports', 'என் புகார்கள்'),
+                  () => _go(const ReportsScreen(mine: true))),
+              _row(Icons.bookmark_border_rounded, tr('Saved places', 'சேமித்த இடங்கள்'),
+                  () => _go(const SavedPlacesScreen(find: savedPlaceItem))),
               _row(Icons.handyman_outlined, tr('My bookings', 'என் முன்பதிவுகள்'),
                   () => _go(const MyBookingsScreen())),
               _row(Icons.forum_outlined, tr('Threads', 'உரையாடல்கள்'),
