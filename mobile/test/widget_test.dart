@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:namma_kumari/local_economy.dart';
 import 'package:namma_kumari/community_photos.dart';
 import 'package:namma_kumari/day_planner.dart';
 import 'package:namma_kumari/gov_services.dart';
@@ -115,5 +116,38 @@ void main() {
     expect(find.text('You are exploring as a guest'), findsOneWidget);
     expect(find.text('286'), findsNothing);
     expect(find.textContaining('Maria'), findsNothing);
+  });
+
+  testWidgets('local economy finds a shop and official business help',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 6000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: LocalEconomyScreen()));
+    await tester.enterText(find.byType(TextField), 'vadasery');
+    await tester.pump();
+    expect(find.text('Vadasery Market'), findsOneWidget);
+    expect(find.text('Pothys'), findsNothing);
+    await tester.tap(find.text('Stay'));
+    await tester.pump();
+    expect(find.text('Host visitors at home'), findsOneWidget);
+    await tester.tap(find.text('Grow'));
+    await tester.pump();
+    expect(find.text('District Industries Centre'), findsOneWidget);
+  });
+
+  testWidgets('home transit finder works on a phone', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+            body: SingleChildScrollView(
+                child: Column(
+                    children: [TransitSection(), LocalEconomySection()])))));
+    expect(find.text('19.1 km, about 19 min by car'), findsOneWidget);
+    await tester.tap(find.text('Open the matrix'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TransitMatrixScreen), findsOneWidget);
   });
 }

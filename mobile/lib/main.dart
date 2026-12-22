@@ -17,6 +17,7 @@ import 'day_planner.dart';
 import 'gov_services.dart';
 import 'helplines_screen.dart';
 import 'join_city_screen.dart';
+import 'local_economy.dart';
 import 'profile_screen.dart';
 import 'tourism_screen.dart';
 import 'transit_matrix.dart';
@@ -972,6 +973,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 12),
                               const GovSection(),
                               const SizedBox(height: 12),
+                              const TransitSection(),
+                              const SizedBox(height: 12),
+                              const LocalEconomySection(),
+                              const SizedBox(height: 12),
                               const TicketsSection(),
                               const SizedBox(height: 12),
                               const LiveKumariCard(),
@@ -982,7 +987,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ('Transit', Icons.directions_bus_rounded, const Color(0xFF2563EB), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransitScreen()))),
                                 ('Emergency', Icons.emergency_rounded, const Color(0xFFEA580C), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelplinesScreen()))),
                                 ('Local news', Icons.newspaper_rounded, const Color(0xFF059669), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalNewsScreen()))),
-                                ('Business', Icons.storefront_rounded, const Color(0xFFDB2777), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ServicesScreen()))),
+                                ('Business', Icons.storefront_rounded, const Color(0xFFDB2777), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalEconomyScreen()))),
                                 ('Transit matrix', Icons.grid_on_rounded, const Color(0xFF0EA5E9), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransitMatrixScreen()))),
                                 ('Restaurants', Icons.restaurant_rounded, const Color(0xFFB45309), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('food')))),
                                 ('Festivals', Icons.celebration_rounded, const Color(0xFF9333EA), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FestivalsScreen()))),
@@ -2310,6 +2315,10 @@ class KumariHubScreen extends StatelessWidget {
         Icons.search_rounded, Color(0xFF475569), false),
     _HubFeature('Plan my day', 'A route through real places near you',
         Icons.route_rounded, Color(0xFF7C3AED), false),
+    _HubFeature('Local economy', 'Shop, stay and grow in Kumari',
+        Icons.storefront_rounded, Color(0xFFDB2777), false),
+    _HubFeature('Transit matrix', 'Distance, time and bus numbers',
+        Icons.grid_on_rounded, Color(0xFF0EA5E9), false),
     _HubFeature('Government services', 'Certificates, tax, land and complaints',
         Icons.account_balance_rounded, Color(0xFF14235E), false),
     _HubFeature('Emergency helplines', 'One-tap police, fire, ambulance',
@@ -2333,6 +2342,8 @@ class KumariHubScreen extends StatelessWidget {
       'Citizen Polls' => const CitizenPollsScreen(),
       'Emergency helplines' => const HelplinesScreen(),
       'Government services' => const GovServicesScreen(),
+      'Local economy' => const LocalEconomyScreen(),
+      'Transit matrix' => const TransitMatrixScreen(),
       'Put me on the map' => const JoinCityScreen(),
       'Plan my day' => DayPlannerScreen(fallback: [
           for (final p in kumariPlaces)
@@ -3743,6 +3754,7 @@ class RentalsScreen extends StatelessWidget {
                     .toList()
                 : rentals;
             return ListView(children: [
+              const SampleNotice(),
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: TextField(
@@ -3795,7 +3807,7 @@ class RentalsScreen extends StatelessWidget {
                                     fontWeight: FontWeight.w800)),
                             const SizedBox(height: 14),
                             const Text(
-                                'Verified listing · Available now · No brokerage shown by owner'),
+                                'Example listing, not a real offer'),
                             const SizedBox(height: 16),
                             FilledButton.icon(
                                 onPressed: () {},
@@ -4802,7 +4814,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Kumari Help Network'),
-                Text('Verified local professionals',
+                Text('Local professionals',
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500)),
               ]),
           actions: [
@@ -4850,6 +4862,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                     ),
                   ]),
                 ),
+                const SampleNotice(),
                 const SizedBox(height: 14),
                 Row(children: [
                   const Expanded(
@@ -5316,6 +5329,7 @@ class _WorkScreenState extends State<WorkScreen> {
         ],
       ),
       body: ListView(children: [
+        const SampleNotice(),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
           child: TextField(
