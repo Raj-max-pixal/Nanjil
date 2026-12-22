@@ -578,6 +578,12 @@ class ApiClient {
   // Salons -----------------------------------------------------------------
   Future<List<Map<String, dynamic>>> getSalons() => _getList('/salons');
 
+  Future<List<Map<String, dynamic>>> getShops() => _getList('/shops');
+
+  Future<Map<String, dynamic>> orderFromShop(
+          String id, Map<String, dynamic> body) =>
+      _authorized('POST', '/salons/$id/orders', body: body);
+
   Future<Map<String, dynamic>> getSalon(String id) async =>
       await hasSessionSafe()
           ? _authorized('GET', '/salons/$id')

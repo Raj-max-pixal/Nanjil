@@ -5,10 +5,15 @@ import 'core/api_client.dart';
 import 'empty_state.dart';
 import 'gov_services.dart' show dial;
 import 'salons.dart';
+import 'shops.dart';
 import 'spot_detail_screen.dart' show openLink;
 import 'ui/auth_prompt.dart';
 
 class SalonBooking {
+  final String kind;
+
+  /// Name, price and quantity of each thing ordered from a shop.
+  final List<(String, int, int)> items;
   final String id, salonId, salonName, salonPhone, address;
   final String service, time, customer, customerPhone, note, status, reason;
   final double? lat, lng;
@@ -17,7 +22,12 @@ class SalonBooking {
   final bool past;
 
   SalonBooking.fromJson(Map<String, dynamic> j)
-      : id = j['id'] as String,
+      : kind = j['kind'] as String? ?? 'salon',
+        items = [
+          for (final i in j['items'] as List<dynamic>? ?? const [])
+            ('${(i as Map)['name']}', i['price'] as int, i['quantity'] as int)
+        ],
+        id = j['id'] as String,
         salonId = j['salon_id'] as String,
         salonName = j['salon_name'] as String,
         salonPhone = j['salon_phone'] as String,
@@ -36,7 +46,14 @@ class SalonBooking {
         reason = j['reason'] as String,
         past = j['past'] as bool;
 
-  bool get active => status == 'requested' || status == 'confirmed';
+  bool get isOrder => items.isNotEmpty;
+  bool get active =>
+      status == 'requested' || status == 'confirmed' || status == 'ready';
+
+  /// What was booked, or each thing that was ordered.
+  String get what => isOrder
+      ? '${[for (final i in items) '${i.$3} × ${i.$1}, ₹${i.$2 * i.$3}'].join('\n')}\n${tr('Total ₹$price', 'மொத்தம் ₹$price')}'
+      : '$service, ₹$price';
   bool get started => !day
       .add(Duration(minutes: minuteOf(time)))
       .isAfter(DateTime.parse(istNow().toIso8601String().replaceFirst('Z', '')));
@@ -47,11 +64,12 @@ bool isMobile(String phone) => RegExp(r'^[6-9]\d{9}$').hasMatch(phone);
 
 (String, Color, Color) bookingState(SalonBooking b) => switch (b.status) {
       'requested' when b.past => (tr('Not answered', 'பதில் இல்லை'), const Color(0xFFECE8F4), const Color(0xFF4B4458)),
-      'requested' => (tr('Waiting for the salon', 'கடையின் பதிலுக்காக'), const Color(0xFFFFF0C7), const Color(0xFF6B4700)),
+      'ready' => (tr('Ready to collect', 'வாங்கத் தயார்'), const Color(0xFFC8FF4D), const Color(0xFF17121F)),
+      'requested' => (tr(b.isOrder ? 'Waiting for the shop' : 'Waiting for the salon', 'கடையின் பதிலுக்காக'), const Color(0xFFFFF0C7), const Color(0xFF6B4700)),
       'confirmed' => (tr('Confirmed', 'உறுதியானது'), const Color(0xFFD5F5E3), const Color(0xFF0B5A35)),
       'declined' => (tr('Declined', 'ஏற்கப்படவில்லை'), const Color(0xFFFDE4D3), const Color(0xFF8A3208)),
       'cancelled' => (tr('Cancelled', 'ரத்தானது'), const Color(0xFFFDE4D3), const Color(0xFF8A3208)),
-      'no_show' => (tr('Did not come', 'வரவில்லை'), const Color(0xFFECE8F4), const Color(0xFF4B4458)),
+      'no_show' => (b.isOrder ? tr('Not collected', 'வாங்கவில்லை') : tr('Did not come', 'வரவில்லை'), const Color(0xFFECE8F4), const Color(0xFF4B4458)),
       _ => (tr('Done', 'முடிந்தது'), const Color(0xFFDDEEFF), const Color(0xFF0B4A80)),
     };
 
@@ -76,8 +94,10 @@ class DayStrip extends StatelessWidget {
   final DateTime selected;
   final List<(String, String)?>? hours;
   final ValueChanged<DateTime> onChanged;
+  final int days;
   const DayStrip(
       {super.key,
+      this.days = 14,
       required this.selected,
       required this.onChanged,
       this.hours});
@@ -90,7 +110,7 @@ class DayStrip extends StatelessWidget {
       height: 20 + 34 * MediaQuery.textScalerOf(context).scale(1),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        itemCount: 14,
+        itemCount: days,
         separatorBuilder: (_, __) => const SizedBox(width: 7),
         itemBuilder: (_, i) {
           final d = DateTime(first.year, first.month, first.day + i);
@@ -109,7 +129,7 @@ class DayStrip extends StatelessWidget {
   }
 }
 
-DateTime _firstOpenDay(List<(String, String)?>? hours) {
+DateTime firstOpenDay(List<(String, String)?>? hours) {
   final now = istNow();
   final today = DateTime(now.year, now.month, now.day);
   if (hours == null) return today;
@@ -136,7 +156,7 @@ class BookSalonScreen extends StatefulWidget {
 class _BookSalonScreenState extends State<BookSalonScreen> {
   late Salon _salon = widget.salon;
   late String? _service = widget.serviceId;
-  late DateTime _day = _firstOpenDay(widget.salon.hours);
+  late DateTime _day = firstOpenDay(widget.salon.hours);
   String? _time;
   List<(String, bool)>? _slots;
   bool _closed = false, _slotsFailed = false, _busy = false, _failed = false;
@@ -417,7 +437,10 @@ class BookingDoneScreen extends StatelessWidget {
         valueListenable: tamilOn,
         builder: (context, _, __) {
           final sure = b.status == 'confirmed';
-          return SalonPage(title: tr('Your booking', 'உங்கள் முன்பதிவு'), children: [
+          return SalonPage(
+              title: b.isOrder
+                  ? tr('Your order', 'உங்கள் ஆர்டர்')
+                  : tr('Your booking', 'உங்கள் முன்பதிவு'), children: [
             SalonBox(
               color: salonInk,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -426,15 +449,17 @@ class BookingDoneScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                     sure
-                        ? tr('Booked. See you there!', 'பதிவானது. சந்திப்போம்!')
-                        : tr('Request sent', 'கோரிக்கை அனுப்பப்பட்டது'),
+                        ? b.isOrder
+                            ? tr('Order confirmed', 'ஆர்டர் உறுதியானது')
+                            : tr('Booked. See you there!', 'பதிவானது. சந்திப்போம்!')
+                        : tr(b.isOrder ? 'Order sent' : 'Request sent', 'கோரிக்கை அனுப்பப்பட்டது'),
                     style: const TextStyle(
                         color: Colors.white,
                         fontSize: 25,
                         fontWeight: FontWeight.w900)),
                 const SizedBox(height: 8),
                 Text(
-                    '${b.salonName}\n${b.service}, ₹${b.price}\n${b.when}',
+                    '${b.salonName}\n${b.what}\n${b.isOrder ? tr('Collect ${b.when}', 'வாங்கும் நேரம்: ${b.when}') : b.when}',
                     style: const TextStyle(
                         color: Color(0xFFE6E1F2), fontSize: 15.5, height: 1.5)),
               ]),
@@ -442,7 +467,10 @@ class BookingDoneScreen extends StatelessWidget {
             if (!sure)
               SalonBox(
                 child: Text(
-                    tr('The time is held for you. The salon still has to confirm it, and the app does not send alerts yet, so check My bookings before you go.',
+                    b.isOrder
+                        ? tr('The shop still has to confirm it. The app does not send alerts yet, so check My orders before you go. You pay when you collect.',
+                            'கடை இன்னும் உறுதி செய்ய வேண்டும். ஆப் இன்னும் அறிவிப்பு அனுப்பாது; செல்லும் முன் ஆர்டர் நிலையைப் பார்க்கவும். வாங்கும்போது பணம் செலுத்தலாம்.')
+                        : tr('The time is held for you. The salon still has to confirm it, and the app does not send alerts yet, so check My bookings before you go.',
                         'நேரம் உங்களுக்காக வைக்கப்பட்டுள்ளது. கடை இன்னும் உறுதி செய்ய வேண்டும். ஆப் இன்னும் அறிவிப்பு அனுப்பாது; செல்லும் முன் "என் முன்பதிவுகள்" பார்க்கவும்.'),
                     style: const TextStyle(fontSize: 14.5, height: 1.5)),
               ),
@@ -451,26 +479,32 @@ class BookingDoneScreen extends StatelessWidget {
                 FilledButton.icon(
                     onPressed: () => whatsApp(b.salonPhone, bookingMessage(b)),
                     icon: const Icon(Icons.chat_rounded, size: 18),
-                    label: Text(tr('Tell the salon on WhatsApp', 'வாட்ஸ்அப்பில் தெரிவி'))),
+                    label: Text(tr('Tell them on WhatsApp', 'வாட்ஸ்அப்பில் தெரிவி'))),
               if (b.salonPhone.isNotEmpty)
                 OutlinedButton.icon(
                     onPressed: () => dial(b.salonPhone),
                     icon: const Icon(Icons.call_rounded, size: 18),
-                    label: Text(tr('Call the salon', 'கடையை அழை'))),
+                    label: Text(tr('Call them', 'கடையை அழை'))),
               OutlinedButton.icon(
                   onPressed: () => Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(
                           builder: (_) => const MySalonBookingsScreen())),
                   icon: const Icon(Icons.event_available_rounded, size: 18),
-                  label: Text(tr('My bookings', 'என் முன்பதிவுகள்'))),
+                  label: Text(b.isOrder
+                      ? tr('My orders', 'என் ஆர்டர்கள்')
+                      : tr('My bookings', 'என் முன்பதிவுகள்'))),
             ]),
           ]);
         },
       );
 }
 
-String bookingMessage(SalonBooking b) => tr(
+String bookingMessage(SalonBooking b) => b.isOrder
+    ? tr(
+        'Hello ${b.salonName}, I ordered in the Namma Kumari app, to collect ${b.when}:\n${b.what}\n${b.customer}, ${b.customerPhone}',
+        'வணக்கம் ${b.salonName}, நம்ம குமரி ஆப்பில் ஆர்டர் செய்துள்ளேன். வாங்கும் நேரம் ${b.when}:\n${b.what}\n${b.customer}, ${b.customerPhone}')
+    : tr(
     'Hello, I booked ${b.service} at ${b.salonName} for ${b.when} in the Namma Kumari app. ${b.customer}, ${b.customerPhone}',
     'வணக்கம், நம்ம குமரி ஆப்பில் ${b.salonName}-இல் ${b.service} பதிவு செய்துள்ளேன்: ${b.when}. ${b.customer}, ${b.customerPhone}');
 
@@ -493,7 +527,7 @@ class _AskSalonScreenState extends State<AskSalonScreen> {
     ('Bridal make-up', 'மணப்பெண் அலங்காரம்'),
   ];
   int _service = 0;
-  late DateTime _day = _firstOpenDay(widget.salon.hours);
+  late DateTime _day = firstOpenDay(widget.salon.hours);
   String? _time;
 
   List<String> get _times {
@@ -616,7 +650,9 @@ class _MySalonBookingsScreenState extends State<MySalonBookingsScreen> {
     final yes = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-              title: Text(tr('Cancel this booking?', 'முன்பதிவை ரத்து செய்யவா?')),
+              title: Text(b.isOrder
+                  ? tr('Cancel this order?', 'ஆர்டரை ரத்து செய்யவா?')
+                  : tr('Cancel this booking?', 'முன்பதிவை ரத்து செய்யவா?')),
               content: Text('${b.salonName}\n${b.when}'),
               actions: [
                 TextButton(
@@ -624,7 +660,8 @@ class _MySalonBookingsScreenState extends State<MySalonBookingsScreen> {
                     child: Text(tr('Keep it', 'வைத்திரு'))),
                 FilledButton(
                     onPressed: () => Navigator.pop(c, true),
-                    child: Text(tr('Cancel booking', 'ரத்து செய்'))),
+                    child: Text(tr(
+                        b.isOrder ? 'Cancel order' : 'Cancel booking', 'ரத்து செய்'))),
               ],
             ));
     if (yes != true) return;
@@ -642,7 +679,7 @@ class _MySalonBookingsScreenState extends State<MySalonBookingsScreen> {
         builder: (context, _, __) {
           final all = _all;
           return SalonPage(
-              title: tr('My salon bookings', 'என் முன்பதிவுகள்'),
+              title: tr('My bookings and orders', 'முன்பதிவுகள், ஆர்டர்கள்'),
               onRefresh: _load,
               children: [
                 if (_error.isNotEmpty)
@@ -658,11 +695,16 @@ class _MySalonBookingsScreenState extends State<MySalonBookingsScreen> {
                 else if (all.isEmpty)
                   EmptyNote(
                       icon: Icons.event_available_rounded,
-                      title: tr('No salon bookings yet', 'முன்பதிவு எதுவும் இல்லை'),
-                      body: tr('Times you book in the app will show here with their status.',
-                          'ஆப்பில் பதிவு செய்யும் நேரங்கள் இங்கே தோன்றும்.'),
+                      title: tr('Nothing booked or ordered yet', 'முன்பதிவு, ஆர்டர் எதுவும் இல்லை'),
+                      body: tr('Salon times and shop orders you make in the app will show here with their status.',
+                          'ஆப்பில் செய்யும் சலூன் முன்பதிவுகளும் கடை ஆர்டர்களும் இங்கே தோன்றும்.'),
                       actions: [
-                        (tr('Find a salon', 'கடையைத் தேடு'),
+                        (tr('Find a shop', 'கடைகளைப் பார்'),
+                            () => Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => const ShopsScreen()))),
+                        (tr('Find a salon', 'சலூனைத் தேடு'),
                             () => Navigator.pushReplacement(
                                 context,
                                 MaterialPageRoute(
@@ -680,7 +722,7 @@ class _MySalonBookingsScreenState extends State<MySalonBookingsScreen> {
           const SizedBox(height: 10),
           Text(b.when,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-          Text('${b.salonName}\n${b.service}, ₹${b.price}',
+          Text('${b.salonName}\n${b.what}',
               style: const TextStyle(fontSize: 14.5, height: 1.5)),
           if (b.reason.isNotEmpty)
             Text(tr('Reason: ${b.reason}', 'காரணம்: ${b.reason}'),
@@ -699,10 +741,11 @@ class _MySalonBookingsScreenState extends State<MySalonBookingsScreen> {
                     onPressed: () => dial(b.salonPhone),
                     icon: const Icon(Icons.call_rounded, size: 18),
                     label: Text(tr('Call', 'அழை'))),
-              if (!b.started)
+              if (b.isOrder ? b.status != 'ready' : !b.started)
                 TextButton(
                     onPressed: () => _cancel(b),
-                    child: Text(tr('Cancel booking', 'ரத்து செய்'))),
+                    child: Text(tr(
+                        b.isOrder ? 'Cancel order' : 'Cancel booking', 'ரத்து செய்'))),
             ] else
               OutlinedButton(
                   onPressed: () => Navigator.push(
@@ -710,8 +753,8 @@ class _MySalonBookingsScreenState extends State<MySalonBookingsScreen> {
                       MaterialPageRoute(
                           builder: (_) => SalonDetailScreen(b.salonId))),
                   child: Text(b.status == 'completed'
-                      ? tr('Review or book again', 'விமர்சனம் / மீண்டும் பதிவு')
-                      : tr('Open the salon', 'கடையைத் திற'))),
+                      ? tr('Review or visit again', 'விமர்சனம் / மீண்டும் செல்')
+                      : tr('Open the page', 'பக்கத்தைத் திற'))),
           ]),
         ]),
       );

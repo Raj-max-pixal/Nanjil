@@ -32,6 +32,7 @@ import 'profile_screen.dart';
 import 'saved_places.dart';
 import 'salons.dart';
 import 'search.dart';
+import 'shops.dart';
 import 'shops_data.dart';
 import 'spot_detail_screen.dart';
 import 'tourism_data.dart';
@@ -986,6 +987,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 12),
                               const GovSection(),
                               const SizedBox(height: 12),
+                              const ShopsSection(),
+                              const SizedBox(height: 12),
                               const SalonsBanner(),
                               const SizedBox(height: 12),
                               const DamsSection(),
@@ -1006,6 +1009,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ('Local news', Icons.newspaper_rounded, const Color(0xFF059669), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalNewsScreen()))),
                                 ('Business', Icons.storefront_rounded, const Color(0xFFDB2777), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalEconomyScreen()))),
                                 ('Transit matrix', Icons.grid_on_rounded, const Color(0xFF0EA5E9), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransitMatrixScreen()))),
+                                ('Shops', Icons.shopping_bag_rounded, const Color(0xFF0F766E), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopsScreen()))),
                                 ('Salons', Icons.content_cut_rounded, const Color(0xFF9D2F6B), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalonsScreen()))),
                                 ('Dam levels', Icons.water_rounded, const Color(0xFF0369A1), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DamsScreen()))),
                                 ('Restaurants', Icons.restaurant_rounded, const Color(0xFFB45309), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('food')))),
@@ -2257,6 +2261,8 @@ class KumariHubScreen extends StatelessWidget {
         Icons.storefront_rounded, Color(0xFFDB2777), false),
     _HubFeature('Transit matrix', 'Distance, time and bus numbers',
         Icons.grid_on_rounded, Color(0xFF0EA5E9), false),
+    _HubFeature('Shops and restaurants', 'Supermarkets, malls, food and more',
+        Icons.shopping_bag_rounded, Color(0xFF0F766E), false),
     _HubFeature('Salons and stylists', 'Prices, reviews and booking',
         Icons.content_cut_rounded, Color(0xFF9D2F6B), false),
     _HubFeature('Dam water levels', 'Every dam in the district, every day',
@@ -2287,6 +2293,7 @@ class KumariHubScreen extends StatelessWidget {
       'Local economy' => const LocalEconomyScreen(),
       'Transit matrix' => const TransitMatrixScreen(),
       'Dam water levels' => const DamsScreen(),
+      'Shops and restaurants' => const ShopsScreen(),
       'Salons and stylists' => const SalonsScreen(),
       'Put me on the map' => const JoinCityScreen(),
       'Plan my day' => DayPlannerScreen(fallback: [
@@ -2641,14 +2648,20 @@ final _appPages = <SearchItem>[
   SearchItem('Hotels and places to stay', 'Nearest first', Icons.hotel_rounded,
       (c) => _go(c, const LocalEconomyScreen(tab: 1)),
       words: 'hotel lodge room homestay விடுதி தங்க அறை ஹோட்டல் ഹോട്ടൽ മുറി താമസം', weight: 14),
-  SearchItem('Shops and markets', 'Search and get directions', Icons.storefront_rounded,
-      (c) => _go(c, const LocalEconomyScreen()),
+  SearchItem('Supermarkets', 'Groceries near you', Icons.shopping_basket_rounded,
+      (c) => _go(c, const ShopsScreen(kind: 'grocery')),
+      words: 'supermarket grocery groceries vegetables provision சூப்பர் மார்க்கெட் மளிகை காய்கறி സൂപ്പർമാർക്കറ്റ് പലചരക്ക്', weight: 14),
+  SearchItem('Malls', 'Shopping and cinema', Icons.local_mall_rounded,
+      (c) => _go(c, const ShopsScreen(kind: 'mall')),
+      words: 'mall shopping rajas மால் മാൾ', weight: 13),
+  SearchItem('Shops and markets', 'Prices, reviews, routes and orders', Icons.storefront_rounded,
+      (c) => _go(c, const ShopsScreen()),
       words: 'shop shopping store buy jewellery electrician கடை சந்தை வாங்க நகை കട ചന്ത', weight: 14),
   SearchItem('Business help and loans', 'Udyam, subsidies, official sites', Icons.trending_up_rounded,
       (c) => _go(c, const LocalEconomyScreen(tab: 2)),
       words: 'business loan msme startup தொழில் கடன் மானியம் വായ്പ ബിസിനസ്', weight: 12),
   SearchItem('Restaurants', 'Places to eat', Icons.restaurant_rounded,
-      (c) => _go(c, const DirectoryScreen('food')),
+      (c) => _go(c, const ShopsScreen(kind: 'food')),
       words: 'food eat hotel biryani உணவகம் உணவு சாப்பாடு ഭക്ഷണം', weight: 13),
   SearchItem('Police stations', 'Directory with directions', Icons.local_police_rounded,
       (c) => _go(c, const DirectoryScreen('police')),
