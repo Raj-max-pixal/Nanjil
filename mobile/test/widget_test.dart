@@ -282,7 +282,7 @@ void main() {
     final sealed = await locker.sealFile(id, file);
     final details = await locker.sealDetails(
         id, const DocumentDetails('birth', 'அம்மா', 'application/pdf'));
-    expect(id, matches(RegExp(r'^[a-f0-9]{32}\$')));
+    expect(id, matches(RegExp(r'^[a-f0-9]{32}$')));
     expect(latin1.decode(sealed), isNot(contains('birth')));
     expect(utf8.decode(base64Decode(details), allowMalformed: true),
         isNot(contains('birth')));
