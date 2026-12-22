@@ -18,6 +18,7 @@ import 'join_city_screen.dart';
 import 'tourism_screen.dart';
 import 'ui/auth_prompt.dart';
 import 'ui/gen_z.dart';
+import 'ui/photo_ui.dart';
 
 void main() => runApp(const NammaKumariApp());
 
@@ -972,6 +973,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 12),
                               const _HubRibbon(),
                               const SizedBox(height: 12),
+                              const TicketsSection(),
+                              const SizedBox(height: 12),
                               const LiveKumariCard(),
                               const SizedBox(height: 12),
                               HomeTourismSection(services: [
@@ -988,6 +991,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ('City map', Icons.map_rounded, const Color(0xFF0891B2), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MapScreen()))),
                                 ('Text & contrast', Icons.accessibility_new_rounded, const Color(0xFF475569), () => showReadingSettings(context)),
                               ]),
+                              const SizedBox(height: 12),
+                              PhotoWall(
+                                  onShare: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                          builder: (_) =>
+                                              const CreatePostScreen()))),
                               const SizedBox(height: 12),
                               if (desktop)
                                 Row(
@@ -1355,87 +1365,8 @@ class _AnimatedDistrictHeroState extends State<_AnimatedDistrictHero>
   }
 
   @override
-  Widget build(BuildContext context) => Tilt3D(
-        radius: 24,
-        maxTilt: .08,
-        child: AnimatedBuilder(
-        animation: controller,
-        builder: (_, __) => Container(
-          height: widget.compact ? 236 : 250,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: LinearGradient(
-              begin: Alignment(-1 + controller.value * .35, -1),
-              end: Alignment(1, .8 - controller.value * .25),
-              colors: const [
-                Color(0xFF36126C),
-                Color(0xFF7C3AED),
-                Color(0xFFFF4D8D),
-                Color(0xFFFFA85C)
-              ],
-            ),
-            boxShadow: const [
-              BoxShadow(
-                  color: Color(0x327C3AED),
-                  blurRadius: 24,
-                  offset: Offset(0, 10))
-            ],
-          ),
-          child: Stack(children: [
-            Positioned.fill(
-                child: Opacity(
-                    opacity: .45,
-                    child: Image.asset('assets/images/kanyakumari-sunrise.png',
-                        fit: BoxFit.cover))),
-            Positioned(
-                right: -30 + controller.value * 16,
-                top: -55,
-                child: Container(
-                    width: 190,
-                    height: 190,
-                    decoration: const BoxDecoration(
-                        shape: BoxShape.circle, color: Colors.white10))),
-            Container(
-                decoration: const BoxDecoration(
-                    gradient: LinearGradient(colors: [
-              Color(0xDA2B0A57),
-              Color(0x3A2B0A57),
-              Colors.transparent
-            ]))),
-            Padding(
-              padding: EdgeInsets.all(widget.compact ? 18 : 26),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                          color: lime,
-                          borderRadius: BorderRadius.circular(20)),
-                      child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.circle, size: 8, color: ink),
-                        SizedBox(width: 6),
-                        Text('LIVE IN KUMARI',
-                            style: TextStyle(
-                                color: ink,
-                                fontSize: 12,
-                                letterSpacing: .8,
-                                fontWeight: FontWeight.w900)),
-                      ]),
-                    ),
-                    const SizedBox(height: 10),
-                    Text('Your city,\nall in one place.',
-                        style: TextStyle(
-                            color: Colors.white,
-                            height: 1.02,
-                            fontSize: widget.compact ? 27 : 38,
-                            letterSpacing: -1.4,
-                            fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 14),
-                    Wrap(spacing: 8, runSpacing: 8, children: [
+  Widget build(BuildContext context) =>
+      PhotoHero(compact: widget.compact, actions: [
                       _HeroButton('Walk the city', Icons.directions_walk_rounded,
                           filled: true,
                           onTap: () => launchUrl(Uri.parse(walkUrl))),
@@ -1452,13 +1383,7 @@ class _AnimatedDistrictHeroState extends State<_AnimatedDistrictHero>
                                           lat: p.mapPoint.latitude,
                                           lng: p.mapPoint.longitude),
                                   ])))),
-                    ]),
-                  ]),
-            ),
-          ]),
-        ),
-      ),
-      );
+      ]);
 }
 
 class _HeroButton extends StatelessWidget {
