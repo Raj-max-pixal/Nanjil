@@ -82,8 +82,8 @@ const spotPhotos = <String, List<Photo>>{
     Photo('c/c0/Kanyakumari_IMG_20190320_175551.jpg', 4640, 'Mujeebcpy', 'CC BY-SA 4.0'),
   ],
   'thiruvalluvar-statue': [
-    Photo('0/03/Indian_Temple_at_dusk_Thiruvalluvar_Statue.jpg', 6016, 'PKharote', 'CC BY-SA 4.0'),
     Photo('1/13/Thiruvalluvar_Statue%2C_Kanyakumari_2014_%284%29.jpg', 4000, 'Vinayaraj', 'CC BY-SA 4.0'),
+    Photo('0/03/Indian_Temple_at_dusk_Thiruvalluvar_Statue.jpg', 6016, 'PKharote', 'CC BY-SA 4.0'),
     Photo('f/f4/Thiruvalluvar_Statue%2C_Kanyakumari_2014_%289%29.jpg', 4000, 'Vinayaraj', 'CC BY-SA 4.0'),
   ],
   'colachel': [

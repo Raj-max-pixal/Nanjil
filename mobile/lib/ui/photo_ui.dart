@@ -24,7 +24,11 @@ String _name(TourSpot s) => tr(s.name, spotInfo[s.id]?.ta ?? '');
 class PhotoFill extends StatelessWidget {
   final Photo? photo;
   final int size;
-  const PhotoFill(this.photo, {super.key, this.size = 960});
+
+  /// Shows a tiny copy while the large one downloads.
+  final bool preview;
+  const PhotoFill(this.photo,
+      {super.key, this.size = 960, this.preview = false});
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +42,11 @@ class PhotoFill extends StatelessWidget {
     if (p == null) return const SizedBox.expand(child: back);
     return Stack(fit: StackFit.expand, children: [
       back,
+      if (preview)
+        Image.network(p.at(330),
+            fit: BoxFit.cover,
+            excludeFromSemantics: true,
+            errorBuilder: (_, __, ___) => const SizedBox.shrink()),
       Image.network(
         p.at(size),
         fit: BoxFit.cover,
@@ -84,10 +93,33 @@ class _PhotoHeroState extends State<PhotoHero> {
     if (!MediaQuery.disableAnimationsOf(context)) _start();
   }
 
+  Photo _photoOf(int i) {
+    final list = spotPhotos[_heroIds[i]]!;
+    // The dusk shot suits the wide hero; cards use the daylight one.
+    return _heroIds[i] == 'thiruvalluvar-statue' ? list[1] : list.first;
+  }
+
+  int get _size =>
+      MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context) >
+              2100
+          ? 3840
+          : 1920;
+
+  /// Loads the next photo first, so a slide never appears empty.
   void _start() {
     _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 7), (_) {
-      if (mounted) setState(() => _i = (_i + 1) % _heroIds.length);
+    final next = (_i + 1) % _heroIds.length;
+    var failed = false;
+    final ready = precacheImage(
+        NetworkImage(_photoOf(next).at(_size)), context,
+        onError: (_, __) => failed = true);
+    _timer = Timer(const Duration(seconds: 6), () async {
+      final mine = _timer;
+      await ready;
+      if (!mounted || mine != _timer) return;
+      setState(() => _i = next);
+      if (failed) return;
+      _start();
     });
   }
 
@@ -104,13 +136,12 @@ class _PhotoHeroState extends State<PhotoHero> {
           final still = MediaQuery.disableAnimationsOf(context);
           final id = _heroIds[_i];
           final s = spotById(id)!;
-          final p = spotPhotos[id]!.first;
-          final px = MediaQuery.sizeOf(context).width *
-              MediaQuery.devicePixelRatioOf(context);
+          final p = _photoOf(_i);
+          final high = MediaQuery.sizeOf(context).height - 175;
           return ClipRRect(
             borderRadius: BorderRadius.circular(30),
             child: SizedBox(
-              height: widget.compact ? 480 : 580,
+              height: high.clamp(380.0, widget.compact ? 520.0 : 620.0),
               width: double.infinity,
               child: Stack(fit: StackFit.expand, children: [
                 const ColoredBox(color: night),
@@ -123,7 +154,7 @@ class _PhotoHeroState extends State<PhotoHero> {
                     builder: (_, v, child) =>
                         Transform.scale(scale: v, child: child),
                     child: SizedBox.expand(
-                        child: PhotoFill(p, size: px > 2100 ? 3840 : 1920)),
+                        child: PhotoFill(p, size: _size, preview: true)),
                   ),
                 ),
                 const DecoratedBox(
@@ -134,7 +165,7 @@ class _PhotoHeroState extends State<PhotoHero> {
                             stops: [0, .35, 1],
                             colors: [
                       Color(0x330B0A14),
-                      Color(0x000B0A14),
+                      Color(0x1A0B0A14),
                       Color(0xF20B0A14)
                     ]))),
                 Padding(
@@ -312,7 +343,7 @@ class _PhotoGalleryState extends State<PhotoGallery> {
               height: MediaQuery.sizeOf(context).width > 700 ? 430 : 290,
               width: double.infinity,
               child: Stack(fit: StackFit.expand, children: [
-                PhotoFill(p, key: ValueKey(p.path), size: 1920),
+                PhotoFill(p, key: ValueKey(p.path), size: 1920, preview: true),
                 Positioned(
                   right: 12,
                   bottom: 12,
@@ -635,7 +666,9 @@ class NightPanel extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: Wrap(
+            child: SizedBox(
+             width: double.infinity,
+             child: Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               runSpacing: 8,
@@ -649,6 +682,7 @@ class NightPanel extends StatelessWidget {
                         fontWeight: FontWeight.w800)),
                 if (trailing != null) trailing!,
               ],
+             ),
             ),
           ),
           if (sub.isNotEmpty)
