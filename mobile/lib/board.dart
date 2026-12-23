@@ -21,7 +21,7 @@ import 'theme.dart';
 const _site = 'https://namma-kumari-web-2kf8.onrender.com';
 const _blood = Color(0xFF8F1230);
 const _slate = Color(0xFF1F3A4D);
-final _small = TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
+TextStyle get _small => TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
 
 const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 

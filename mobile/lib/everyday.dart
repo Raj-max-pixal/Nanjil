@@ -19,7 +19,7 @@ import 'ui/auth_prompt.dart';
 import 'theme.dart';
 
 const _violet = Color(0xFF5B2BC4);
-final _small = TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
+TextStyle get _small => TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
 const _portal = 'https://www.tnesevai.tn.gov.in/';
 
 /// One everyday need: how to find it, who to call and what to know.

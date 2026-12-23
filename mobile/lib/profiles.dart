@@ -7,7 +7,7 @@ import 'salons.dart' show SalonBox, SalonPage, salonError, salonMuted, saySalon;
 import 'ui/auth_prompt.dart';
 import 'theme.dart';
 
-final _small = TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
+TextStyle get _small => TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
 const _government = {'official', 'government_employee', 'representative'};
 
 /// Blue for government officials, yellow for people who promote Nagercoil.

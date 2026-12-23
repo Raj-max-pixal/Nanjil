@@ -58,7 +58,12 @@ import 'ui/photo_ui.dart';
 import 'voice_screen.dart';
 import 'theme.dart';
 
-void main() => runApp(const NammaKumariApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Read the chosen theme first, but never hold the app back for it.
+  await loadSkin().timeout(const Duration(milliseconds: 600), onTimeout: () {});
+  runApp(const NammaKumariApp());
+}
 
 const green = Color(0xFF7C3AED);
 const deepGreen = Color(0xFF4C1D95);
@@ -76,23 +81,31 @@ const walkUrl = 'https://namma-kumari-web-2kf8.onrender.com/walk/index.html?lat=
 class NammaKumariApp extends StatelessWidget {
   const NammaKumariApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => ValueListenableBuilder<Skin>(
+        valueListenable: skin,
+        builder: (context, s, _) => _app(s),
+      );
+
+  Widget _app(Skin s) => MaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'Namma Kumari',
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
-            seedColor: green,
-            primary: green,
+            seedColor: brand(green),
+            brightness: s.dark ? Brightness.dark : Brightness.light,
+            primary: brand(green),
             secondary: pulse,
             tertiary: aqua,
-            surface: const Color(0xFFFFFBFF),
-            onSurface: ink,
+            surface: s.classic ? const Color(0xFFFFFBFF) : s.card,
+            onSurface: s.ink,
+            onSurfaceVariant: s.classic ? null : s.muted,
           ),
           scaffoldBackgroundColor: Colors.transparent,
           useMaterial3: true,
           visualDensity: VisualDensity.compact,
           textTheme: GoogleFonts.plusJakartaSansTextTheme(
-              ThemeData(brightness: Brightness.light).textTheme),
+              ThemeData(brightness: s.dark ? Brightness.dark : Brightness.light).textTheme)
+              .apply(bodyColor: s.classic ? null : s.ink, displayColor: s.classic ? null : s.ink),
           pageTransitionsTheme: const PageTransitionsTheme(builders: {
             TargetPlatform.android: CupertinoPageTransitionsBuilder(),
             TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
@@ -103,11 +116,11 @@ class NammaKumariApp extends StatelessWidget {
           appBarTheme: AppBarTheme(
             backgroundColor: paint(Color(0xD9FFFFFF)),
             surfaceTintColor: Colors.transparent,
-            foregroundColor: ink,
+            foregroundColor: fore(ink),
             elevation: 0,
             scrolledUnderElevation: 0,
             titleTextStyle: TextStyle(
-                color: ink,
+                color: fore(ink),
                 fontSize: 20,
                 fontWeight: FontWeight.w900,
                 letterSpacing: -.6),
@@ -137,13 +150,13 @@ class NammaKumariApp extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.all(Radius.circular(18)),
-              borderSide: BorderSide(color: ink, width: 1.6),
+              borderSide: BorderSide(color: fore(ink), width: 1.6),
             ),
           ),
           filledButtonTheme: FilledButtonThemeData(
             style: FilledButton.styleFrom(
-              backgroundColor: ink,
-              foregroundColor: lime,
+              backgroundColor: s.classic ? ink : s.primary,
+              foregroundColor: s.classic ? lime : (s.dark ? s.bg : Colors.white),
               minimumSize: const Size(48, 48),
               padding: const EdgeInsets.symmetric(horizontal: 22),
               elevation: 0,
@@ -162,12 +175,12 @@ class NammaKumariApp extends StatelessWidget {
           ),
           outlinedButtonTheme: OutlinedButtonThemeData(
             style: OutlinedButton.styleFrom(
-              foregroundColor: ink,
+              foregroundColor: fore(ink),
               backgroundColor: paint(Colors.white),
               minimumSize: const Size(48, 48),
               textStyle: GoogleFonts.plusJakartaSans(
                   fontWeight: FontWeight.w800, fontSize: 14),
-              side: const BorderSide(color: ink, width: 1.4),
+              side: BorderSide(color: fore(ink), width: 1.4),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(24)),
             ),
@@ -177,10 +190,10 @@ class NammaKumariApp extends StatelessWidget {
             selectedColor: ink,
             side: BorderSide.none,
             // The system font: chips are measured before a web font arrives.
-            labelStyle: const TextStyle(
+            labelStyle: TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 12,
-                color: Color(0xFF4B4458)),
+                color: fore(const Color(0xFF4B4458))),
             secondaryLabelStyle: const TextStyle(
                 color: lime, fontWeight: FontWeight.w800, fontSize: 12),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
@@ -188,7 +201,7 @@ class NammaKumariApp extends StatelessWidget {
           ),
           bottomNavigationBarTheme: BottomNavigationBarThemeData(
             backgroundColor: paint(Color(0xCCFFFFFF)),
-            selectedItemColor: green,
+            selectedItemColor: brand(green),
             unselectedItemColor: Color(0xFF8C8498),
             elevation: 8,
           ),
@@ -1325,7 +1338,10 @@ class _GenZTopBar extends StatelessWidget {
                 ]),
               ),
             const NoticeBell(),
-            const UserDot(size: 38),
+            InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
+                child: const UserDot(size: 38)),
           ]),
         ),
       );
@@ -2015,7 +2031,10 @@ class HomeSideRail extends StatelessWidget {
                   )),
               const Spacer(),
               Row(children: [
-                const UserDot(size: 30),
+                InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
+                child: const UserDot(size: 30)),
                 const SizedBox(width: 10),
                 Text(ApiClient.instance.currentUser?.fullName ?? 'Guest',
                     style:

@@ -13,7 +13,7 @@ import 'theme.dart';
 
 const _green = Color(0xFF0B4F3F);
 const _blue = Color(0xFF1B3F8B);
-final _small = TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
+TextStyle get _small => TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
 
 /// Boards and kinds of college. The key is what the server keeps.
 const streams = <String, Map<String, (String, String)>>{

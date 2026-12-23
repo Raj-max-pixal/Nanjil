@@ -15,7 +15,7 @@ import 'ui/auth_prompt.dart';
 import 'theme.dart';
 
 const _green = Color(0xFF14532D);
-final _small = TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
+TextStyle get _small => TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
 
 /// The key is what the server keeps.
 const charityKinds = <String, (String, String)>{
@@ -527,7 +527,7 @@ class _ReviewCharityScreenState extends State<ReviewCharityScreen> {
         else if (_rows == null)
           const Center(child: CircularProgressIndicator())
         else ...[
-          const Padding(
+          Padding(
               padding: EdgeInsets.only(bottom: 10),
               child: Text('Call or visit before you approve. Approved charities see donors\' addresses once they accept food.', style: _small)),
           for (final c in _rows!)

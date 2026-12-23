@@ -8,7 +8,7 @@ import 'shops.dart';
 import 'spot_detail_screen.dart' show openLink;
 import 'theme.dart';
 
-final _small = TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
+TextStyle get _small => TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
 
 const _suggest = {
   'food': ['Biryani', 'Meals', 'Parotta', 'Dosa', 'Idli', 'Fish', 'Cake'],
