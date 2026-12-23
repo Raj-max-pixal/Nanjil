@@ -5,6 +5,8 @@ what the college itself reported. Nothing is ranked by this app. Where sources
 disagreed, the fact is left out or the disagreement is said.
 """
 
+from .schools_catalog import SCHOOLS, SOURCE as DISTRICT
+
 FB, IG, YT = "https://www.facebook.com/", "https://www.instagram.com/", "https://www.youtube.com/"
 NIRF = ("NIRF 2025 list on Shiksha", "https://www.shiksha.com/humanities-social-sciences/ranking/top-colleges-colleges-in-nagercoil/570-2-0-155-0")
 WIKI = "https://en.wikipedia.org/wiki/"
@@ -136,8 +138,38 @@ EDUCATION = (
     _place("scotths", "school", "state", "Scott Christian Higher Secondary School", "Nagercoil", {
         "status": "Church of South India school. Started in 1819, one of the oldest in the old Travancore state.",
         "after": "Has its own alumni network, where you can ask former students.",
-    }, [("Alumni network", "https://www.scottschoolalumni.com/")], website="https://www.scottschoolalumni.com/"),
-    _place("alphonsa", "school", "state", "Alphonsa Matriculation Higher Secondary School", "Nagercoil", {
-        "status": "Private matriculation school, state board.",
-    }, [("Wikipedia", WIKI + "Alphonsa_Matriculation_Higher_Secondary_School,_Nagercoil")], address="Camp Road, Alphonsa Nagar, Nagercoil 629002", website="http://www.alphonsaschool.org"),
+    }, [("Alumni network", "https://www.scottschoolalumni.com/")], phone="04652278768", website="https://www.scottschoolalumni.com/"),
+    _place("alphonsa", "school", "matric", "Alphonsa Matriculation Higher Secondary School", "Nagercoil", {
+        "status": "Matriculation school from kindergarten to Class 12. Started in 1990 and run by the Syro-Malabar Church.",
+    }, [("Wikipedia", WIKI + "Alphonsa_Matriculation_Higher_Secondary_School,_Nagercoil")], address="A.R.P. Camp Road, Alphonsa Nagar, Nagercoil 629002", phone="04652265863", website="http://www.alphonsaschool.org"),
+    _place("stjosephconvent", "school", "state", "St. Joseph's Convent Higher Secondary School", "Nagercoil", {
+        "status": "Girls' school, state board, up to Class 12. Started in 1910 by the ICM sisters of Belgium.",
+    }, [("Wikipedia", WIKI + "St._Joseph%27s_Convent_Higher_Secondary_School"), DISTRICT], address="Cape Road, Nagercoil 629002", phone="04652223375", latitude=8.17944, longitude=77.43472),
+    _place("amrita", "school", "cbse", "Amrita Vidyalayam", "Agastheeswaram", {
+        "status": "CBSE school. Started in 2011.",
+        "courses": "Up to Class 12, with an integrated course under IIT Madras for Classes 11 and 12, as the school describes it.",
+        "results": "The school says everyone passed Class 10 and Class 12, and more than 75% got distinction in the last three years.",
+        "facilities": "5.25-acre campus, 22 smart classrooms and counselling.",
+    }, [("School website", "https://amritaschool.edu.in/kanyakumari"), ("CBSE record", "https://saras.cbse.gov.in/SARAS/AffiliatedList/AfflicationDetails/1930556"), DISTRICT],
+        address="Amritapuram, Saravananthery, Agastheeswaram Post 629701", phone="04652270700", website="https://amritaschool.edu.in/kanyakumari"),
+    _place("nvks", "school", "cbse", "N.V.K.S. Senior Secondary School", "Attoor", {
+        "status": "CBSE school, up to Class 12. Started in 1974. The school says it was the first CBSE school in the district.",
+        "quality": "CBSE affiliation 1930164, valid up to 31 March 2030.",
+    }, [("School website", "http://nvkssrsec.in/"), DISTRICT], address="Attoor 629177", phone="04651283125", website="http://nvkssrsec.in/"),
+    _place("nvksvidyalaya", "school", "cbse", "N.V.K.S. Vidyalaya", "Marthandam", {
+        "status": "Sister school of N.V.K.S. Attoor. Started in 2012. Listed as CBSE.",
+        "benefits": "The school says it gives no homework up to age 7.",
+    }, [("School website", "https://nvksvidyalaya.in/"), DISTRICT], address="Vettuvenni, Marthandam 629165", phone="04651274125", website="https://nvksvidyalaya.in/"),
+    _place("christuraja", "school", "matric", "Christuraja Matriculation Higher Secondary School", "Marthandam", {
+        "status": "Matriculation school, up to Class 12. Started on 10 August 1971.",
+    }, [("School website", "http://www.christurajamhss.com/frm_Contact_Us.aspx"), DISTRICT],
+        address="North Street, Christurajapuram, Marthandam 629165", phone="04651270556", website="http://www.christurajamhss.com"),
+    _place("shis", "school", "icse", "Sacred Heart International School", "Marthandam", {
+        "status": "ICSE up to Class 10 and ISC for Classes 11 and 12, from Pre-KG. Started in 2010.",
+        "results": "The school says one student came second in the state in ICSE with 99.40%, and its best ISC score is 99.20%. Ask for the full class results too.",
+        "facilities": "Science and computer labs, library, smart classrooms, robotics, NCC, and buses with GPS and CCTV.",
+        "events": "Visit to the Kudankulam atomic power station on 15 December 2026.",
+    }, [("School website", "https://www.shis.in/"), DISTRICT], address="Pammam, Marthandam 629165", phone="04651205370", website="https://www.shis.in/",
+        links={"facebook": FB + "people/Shis-Marthandam/100009556267292/", "instagram": IG + "shismarthandam/"}),
+    *(s for s in SCHOOLS if s["id"] != "edu-kk-107"),
 )
