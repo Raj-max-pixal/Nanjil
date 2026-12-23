@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .models import ComplaintRecord, PostRecord, SalonRecord, SpotPhotoRecord
+from .models import ComplaintRecord, PostRecord, SalonRecord, SalonServiceRecord, SpotPhotoRecord
 from .trust import add_audit
 
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
@@ -176,6 +176,12 @@ class SpotPhotoRepository:
         if spot_id.startswith("salon:"):
             salon = self.session.get(SalonRecord, spot_id[6:])
             if salon is None or not (salon.status == "approved" or salon.owner_id == user["id"]):
+                raise ValueError("invalid_spot")
+        elif spot_id.startswith("item:"):
+            # A room, vehicle, dish or product: only its owner may show it.
+            item = self.session.get(SalonServiceRecord, spot_id[5:])
+            salon = self.session.get(SalonRecord, item.salon_id) if item else None
+            if salon is None or salon.owner_id != user["id"]:
                 raise ValueError("invalid_spot")
         elif spot_id not in SPOT_IDS:
             target = self._target(spot_id)

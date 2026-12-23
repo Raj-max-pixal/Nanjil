@@ -16,6 +16,7 @@ from .trust import TrustRepository, add_audit
 from .import_osm import import_places
 from .oauth import router as oauth_router
 from .salons import router as salons_router, seed_salons
+from .alerts import router as alerts_router
 from .dams import router as dams_router
 from .vault import router as vault_router
 from .city import CityPerson, CityPersonSubmit, CityRepository
@@ -54,6 +55,7 @@ app.include_router(oauth_router)
 app.include_router(vault_router)
 app.include_router(dams_router)
 app.include_router(salons_router)
+app.include_router(alerts_router)
 
 
 def _error(code: int, key: str, message: str) -> HTTPException:
