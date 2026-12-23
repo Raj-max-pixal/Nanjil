@@ -58,6 +58,10 @@ WORDS: dict[str, tuple[str, str, str, str, str]] = {
     "problem_reopened": ("problem-{id}", "Problem is back", "{what}", "பிரச்சனை மீண்டும் உள்ளது", "{what}"),
     "problem_removed": ("problem-mine", "Post removed", "A moderator removed: {what}", "பதிவு நீக்கப்பட்டது", "மதிப்பாய்வாளர் நீக்கினார்: {what}"),
     "problem_flagged": ("problem-review", "Something to check", "People reported: {what}", "சரிபார்க்க வேண்டும்", "மக்கள் புகார் செய்தது: {what}"),
+    "event_waiting": ("event-review", "Something to check", "{what} is waiting in Review events.", "சரிபார்க்க வேண்டும்", "{what} ஆய்வுக்குக் காத்திருக்கிறது."),
+    "event_approved": ("event-{id}", "Your event is live", "{what}. Share it so people come.", "உங்கள் நிகழ்ச்சி வெளியானது", "{what}. அனைவரும் வரப் பகிருங்கள்."),
+    "event_rejected": ("event-mine", "Event not approved", "{what}: {reason}", "நிகழ்ச்சி ஏற்கப்படவில்லை", "{what}: {reason}"),
+    "event_cancelled": ("event-{id}", "Event cancelled", "{what}", "நிகழ்ச்சி ரத்தானது", "{what}"),
     "test": ("alerts", "Alerts are on", "You will hear about your bookings and orders here.", "அறிவிப்புகள் இயங்குகின்றன", "உங்கள் முன்பதிவு, ஆர்டர் செய்திகள் இங்கே வரும்."),
 }
 

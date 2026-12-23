@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'city_prefs.dart';
 import 'core/api_client.dart';
+import 'events.dart';
 import 'notices.dart';
 import 'platform/web_tools.dart';
 import 'problems.dart';
@@ -17,10 +18,17 @@ Future<void> openAlertPage(BuildContext context, String go) async {
         MaterialPageRoute(builder: (_) => ProblemScreen(go.substring(8))));
     return;
   }
+  if (go.startsWith('event-') && go != 'event-mine' && go != 'event-review') {
+    await Navigator.push(context,
+        MaterialPageRoute(builder: (_) => EventScreen(go.substring(6))));
+    return;
+  }
   final screen = switch (go) {
     'bookings' => const MySalonBookingsScreen(),
     'desk' => const SalonDeskScreen(),
     'review' => const ReviewSalonsScreen(),
+    'event-mine' => const EventsScreen(mine: true),
+    'event-review' => const ReviewEventsScreen(),
     'problem-mine' => const ProblemsScreen(mine: true),
     'problem-review' => const ReviewProblemsScreen(),
     _ => const NoticesScreen(),

@@ -28,6 +28,7 @@ String _spotName(String id) {
     if (s.id == id) return tr(s.name, spotInfo[id]?.ta ?? '');
   }
   if (id.startsWith('post:')) return tr('Photo on a post', 'பதிவின் படம்');
+  if (id.startsWith('event:')) return tr('Photo of an event', 'நிகழ்ச்சியின் படம்');
   if (id.startsWith('report:')) {
     return tr('Photo on a problem report', 'புகாரின் படம்');
   }

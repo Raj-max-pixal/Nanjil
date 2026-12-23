@@ -6,6 +6,7 @@ import 'documents.dart';
 import 'community_photos.dart';
 import 'core/api_client.dart';
 import 'main.dart';
+import 'events.dart';
 import 'problems.dart';
 import 'salon_booking.dart';
 import 'salon_owner.dart';
@@ -273,6 +274,10 @@ class _MineState extends State<_Mine> {
               OutlinedButton(
                   onPressed: () => _go(const ReviewProblemsScreen()),
                   child: Text(tr('Review problems', 'பிரச்சனைப் பதிவுகளை ஆய்வு செய்க'))),
+            if (ApiClient.instance.canModerate)
+              OutlinedButton(
+                  onPressed: () => _go(const ReviewEventsScreen()),
+                  child: Text(tr('Review events', 'நிகழ்ச்சிகளை ஆய்வு செய்க'))),
           ]),
           const SizedBox(height: 18),
           Material(

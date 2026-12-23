@@ -760,3 +760,40 @@ class AppKeyRecord(Base):
 
     name: Mapped[str] = mapped_column(String(40), primary_key=True)
     value: Mapped[str] = mapped_column(Text)
+
+
+class CityEventRecord(Base):
+    """A festival, holiday or public event. ``submitted_by`` is empty for the built-in calendar."""
+
+    __tablename__ = "city_events"
+
+    id: Mapped[str] = mapped_column(String(48), primary_key=True)
+    title: Mapped[str] = mapped_column(String(140))
+    title_ta: Mapped[str] = mapped_column(String(160), default="")
+    kind: Mapped[str] = mapped_column(String(12))
+    basis: Mapped[str] = mapped_column(String(10))
+    link: Mapped[str] = mapped_column(String(300), default="")
+    place: Mapped[str] = mapped_column(String(160), default="")
+    town: Mapped[str] = mapped_column(String(80))
+    summary: Mapped[str] = mapped_column(String(1200), default="")
+    summary_ta: Mapped[str] = mapped_column(String(1200), default="")
+    day: Mapped[date] = mapped_column(Date)
+    end_day: Mapped[date] = mapped_column(Date, index=True)
+    time: Mapped[str] = mapped_column(String(5), default="")
+    # "state" or "local" when government offices and schools are closed.
+    holiday: Mapped[str] = mapped_column(String(8), default="")
+    price: Mapped[str] = mapped_column(String(60), default="")
+    phone: Mapped[str] = mapped_column(String(20), default="")
+    photo_url: Mapped[str | None] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(12), default="approved", index=True)
+    review_note: Mapped[str | None] = mapped_column(String(300))
+    cancelled: Mapped[bool] = mapped_column(Boolean, default=False)
+    submitted_by: Mapped[str | None] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class EventGoingRecord(Base):
+    __tablename__ = "event_going"
+
+    event_id: Mapped[str] = mapped_column(ForeignKey("city_events.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True)

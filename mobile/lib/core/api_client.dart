@@ -363,22 +363,6 @@ class RentalSummary {
       json['is_available'] as bool? ?? false);
 }
 
-class EventSummary {
-  final String id, title, venue, locality, summary, category, startsAt;
-  final bool verified;
-  const EventSummary(this.id, this.title, this.venue, this.locality,
-      this.summary, this.category, this.startsAt, this.verified);
-  factory EventSummary.fromJson(Map<String, dynamic> json) => EventSummary(
-      json['id'] as String,
-      json['title'] as String,
-      json['venue'] as String,
-      json['locality'] as String,
-      json['summary'] as String,
-      json['category'] as String,
-      json['starts_at'] as String,
-      json['is_verified'] as bool? ?? false);
-}
-
 class NewsSummary {
   final String id, category, title, summary, source, locality, publishedAt;
   final bool verified;
@@ -1168,8 +1152,34 @@ class ApiClient {
   Future<List<RentalSummary>> getRentals() async =>
       (await _getList('/rentals')).map(RentalSummary.fromJson).toList();
 
-  Future<List<EventSummary>> getEvents() async =>
-      (await _getList('/events')).map(EventSummary.fromJson).toList();
+  Future<List<Map<String, dynamic>>> getCityEvents({bool mine = false}) async =>
+      mine || await hasSessionSafe()
+          ? _authorizedList(mine ? '/city-events/mine' : '/city-events')
+          : _getList('/city-events');
+
+  Future<Map<String, dynamic>> getCityEvent(String id) async =>
+      await hasSessionSafe()
+          ? _authorized('GET', '/city-events/$id')
+          : _request('GET', '/city-events/$id');
+
+  Future<Map<String, dynamic>> addCityEvent(Map<String, dynamic> body) =>
+      _authorized('POST', '/city-events', body: body);
+
+  Future<Map<String, dynamic>> goToEvent(String id, bool on) =>
+      _authorized(on ? 'POST' : 'DELETE', '/city-events/$id/going');
+
+  Future<Map<String, dynamic>> cancelCityEvent(String id) =>
+      _authorized('POST', '/city-events/$id/cancel');
+
+  Future<void> deleteCityEvent(String id) =>
+      _authorized('DELETE', '/city-events/$id');
+
+  Future<List<Map<String, dynamic>>> getPendingEvents() =>
+      _authorizedList('/admin/city-events/pending');
+
+  Future<void> decideEvent(String id, bool approve, [String? note]) =>
+      _authorized('POST', '/admin/city-events/$id/decision',
+          body: {'approve': approve, 'review_note': note});
 
   Future<List<NewsSummary>> getNews() async =>
       (await _getList('/news')).map(NewsSummary.fromJson).toList();
