@@ -123,8 +123,8 @@ class _SeaScreenState extends State<SeaScreen> {
                 ),
             SalonHead(tr('Official advice', 'அதிகாரப்பூர்வ அறிவுரை')),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              FilledButton(onPressed: () => openLink(context, 'https://incois.gov.in'), child: const Text('INCOIS ocean advisories')),
-              OutlinedButton(onPressed: () => openLink(context, 'https://mausam.imd.gov.in'), child: const Text('IMD weather warnings')),
+              FilledButton(onPressed: () => openLink('https://incois.gov.in'), child: const Text('INCOIS ocean advisories')),
+              OutlinedButton(onPressed: () => openLink('https://mausam.imd.gov.in'), child: const Text('IMD weather warnings')),
             ]),
             const SizedBox(height: 10),
             Text(tr('Forecast data: Open-Meteo.com (CC BY 4.0).', 'முன்னறிவிப்புத் தரவு: Open-Meteo.com (CC BY 4.0).'), style: _small),

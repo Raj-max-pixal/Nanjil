@@ -130,7 +130,7 @@ class _PricesScreenState extends State<PricesScreen> {
                 for (final (name, base) in _apps[widget.group]!)
                   FilledButton(
                       style: FilledButton.styleFrom(backgroundColor: salonLime, foregroundColor: salonInk),
-                      onPressed: () => openLink(context, _link(base, _asked)),
+                      onPressed: () => openLink(_link(base, _asked)),
                       child: Text(name)),
               ]),
               const SizedBox(height: 6),
@@ -203,14 +203,14 @@ class MoviesScreen extends StatelessWidget {
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   FilledButton(
                       style: FilledButton.styleFrom(backgroundColor: salonLime, foregroundColor: salonInk),
-                      onPressed: () => openLink(context, _district),
+                      onPressed: () => openLink(_district),
                       child: Text(tr('Today\'s shows (District)', 'இன்றைய காட்சிகள் (District)'))),
                   OutlinedButton(
                       style: OutlinedButton.styleFrom(
                           backgroundColor: Colors.transparent,
                           foregroundColor: Colors.white,
                           side: const BorderSide(color: Colors.white54)),
-                      onPressed: () => openLink(context, 'https://in.bookmyshow.com'),
+                      onPressed: () => openLink('https://in.bookmyshow.com'),
                       child: const Text('BookMyShow')),
                 ]),
               ]),

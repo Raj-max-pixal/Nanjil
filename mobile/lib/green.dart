@@ -188,7 +188,7 @@ class _GreenScreenState extends State<GreenScreen> {
                       child: Text(pledged
                           ? tr('You promised. Tap to take it back.', 'உறுதி அளித்தீர்கள். திரும்பப் பெற தட்டவும்.')
                           : tr('I promise to avoid throwaway plastic', 'ஒருமுறை பிளாஸ்டிக்கைத் தவிர்ப்பேன்'))),
-                  TextButton(onPressed: () => openLink(context, _manjappai), child: const Text('Meendum Manjappai (tnpcb.gov.in)')),
+                  TextButton(onPressed: () => openLink(_manjappai), child: const Text('Meendum Manjappai (tnpcb.gov.in)')),
                 ]),
               ),
               Wrap(spacing: 8, runSpacing: 8, children: [
