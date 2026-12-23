@@ -183,9 +183,9 @@ class _JoinCityScreenState extends State<JoinCityScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                       'Privacy: you pick a town, never an address. Your pin sits a few hundred metres from the town centre. You can remove it any time.',
-                      style: TextStyle(fontSize: 12, color: Colors.black54)),
+                      style: TextStyle(fontSize: 12, color: fore(Colors.black54))),
                   const SizedBox(height: 14),
                   _statusBanner(),
                   TextField(

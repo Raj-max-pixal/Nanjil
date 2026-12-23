@@ -141,9 +141,9 @@ class HelplinesScreen extends StatelessWidget {
                                         style: const TextStyle(
                                             fontWeight: FontWeight.w800)),
                                     Text(_helplines[i].detail,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             fontSize: 12,
-                                            color: Colors.black54)),
+                                            color: fore(Colors.black54))),
                                   ]),
                             ),
                             Text(_helplines[i].number,
@@ -162,11 +162,11 @@ class HelplinesScreen extends StatelessWidget {
                   ),
                 ),
               ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 6),
               child: Text(
                   'National, state and Kanniyakumari district numbers. Calls are placed by your phone, not by this app.',
-                  style: TextStyle(fontSize: 12, color: Colors.black54)),
+                  style: TextStyle(fontSize: 12, color: fore(Colors.black54))),
             ),
           ],
         ),
