@@ -823,10 +823,12 @@ void main() {
       for (final width in [340.0, 1000.0]) {
         await tester.binding.setSurfaceSize(Size(width, 6000));
         for (final page in [
-          EducationScreen(places: [a, b, c]),
-          const EducationScreen(places: []),
+          for (final k in ['school', 'college']) ...[
+            EducationScreen(k, places: [a, b, c]),
+            EducationScreen(k, places: const []),
+            BeforeYouJoinScreen(k),
+          ],
           CompareScreen([a, b, c]),
-          const BeforeYouJoinScreen(),
           for (final s in [a, c]) SalonDetailScreen(s.id, loaded: s),
           EditSalonScreen(a),
           const EditSalonScreen(null, kind: 'school'),
@@ -843,9 +845,10 @@ void main() {
       await tester.pump();
     }
 
-    await show(EducationScreen(places: [a, b, c]));
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Colleges'));
-    await tester.pump();
+    await show(EducationScreen('school', places: [a, b, c]));
+    expect(find.text('Lighthouse School'), findsOneWidget);
+    expect(find.text('Beach Arts College'), findsNothing);
+    await show(EducationScreen('college', places: [a, b, c]));
     expect(find.text('Lighthouse School'), findsNothing);
     await tester.tap(find.text('Compare').first);
     await tester.pump();

@@ -31,8 +31,8 @@ Future<void> openAlertPage(BuildContext context, String go) async {
         MaterialPageRoute(builder: (_) => BoardPostScreen(go.substring(6))));
     return;
   }
-  if (go == 'education') {
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => const EducationScreen()));
+  if (go == 'schools' || go == 'colleges' || go == 'education') {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => EducationScreen(go == 'colleges' ? 'college' : 'school')));
     return;
   }
   if (go == 'esevai' || go == 'everyday') {
