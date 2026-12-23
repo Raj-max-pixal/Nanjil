@@ -15,6 +15,24 @@ class Photo {
   bool get is4k => width >= 3840;
   String get page => 'https://commons.wikimedia.org/wiki/File:$_file';
   String get credit => '$author · $licence';
+  String get source => 'Wikimedia Commons';
+}
+
+/// A photo taken for this app and kept on its own site.
+class OwnPhoto extends Photo {
+  const OwnPhoto(String name, int width) : super(name, width, 'Namma Kumari', '');
+  static const _site =
+      'https://namma-kumari-web-2kf8.onrender.com/festival/';
+  @override
+  String at(int w) => w <= 960 ? '$_site$path-960.jpg' : full;
+  @override
+  String get full => '$_site$path.jpg';
+  @override
+  String get page => full;
+  @override
+  String get credit => author;
+  @override
+  String get source => '';
 }
 
 const spotPhotos = <String, List<Photo>>{

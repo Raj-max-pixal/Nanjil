@@ -14,6 +14,10 @@ class FestivalPhoto {
 
 const _suchindram = [
   FestivalPhoto(
+      OwnPhoto('suchindram-car-2026', 1397),
+      'The temple car on the morning of 23 December 2026',
+      '23 டிசம்பர் 2026 காலை, தேர்'),
+  FestivalPhoto(
       Photo('1/18/Suchindrum_sapthavarnam.jpg', 3611, 'Balurbala', 'CC BY-SA 4.0'),
       'Sapthavarnam during the car festival, December 2020',
       'தேர்த் திருவிழா சப்தாவர்ணம், டிசம்பர் 2020'),
