@@ -6,6 +6,7 @@ import 'documents.dart';
 import 'community_photos.dart';
 import 'core/api_client.dart';
 import 'main.dart';
+import 'problems.dart';
 import 'salon_booking.dart';
 import 'salon_owner.dart';
 import 'saved_places.dart';
