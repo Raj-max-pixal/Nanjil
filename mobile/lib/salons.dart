@@ -259,7 +259,7 @@ String salonError(Object e) => e is ApiException
     : tr('Something went wrong. Try again.', 'பிழை ஏற்பட்டது. மீண்டும் முயலவும்.');
 
 /// Many sellers, medicines, or classes: nothing to order and collect.
-const visitOnlyKinds = {'mall', 'market', 'medical', 'tuition', 'gym', 'theatre', 'school', 'college'};
+const visitOnlyKinds = {'mall', 'market', 'medical', 'tuition', 'gym', 'theatre', 'games', 'school', 'college'};
 
 /// Page frame shared by the salon screens.
 class SalonPage extends StatelessWidget {

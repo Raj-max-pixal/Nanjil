@@ -18,7 +18,26 @@ def _theatre(slug: str, name: str, area: str, address: str) -> dict:
                 phone="", source_url="https://www.district.in/movies/nagercoil-movie-tickets")
 
 
+def _games(slug: str, name: str, area: str, address: str, source: str) -> dict:
+    return dict(id=f"shop-games-{slug}", kind="games", name=name, area=area, address=address, latitude=None, longitude=None,
+                phone="", source_url=source)
+
+
+_PLAY = "https://www.playspots.in/booking-spot/"
+_JD = "https://www.justdial.com/Nagercoil/"
+
 SHOPS: list[dict] = [
+    _games("champions", "Champions Sportz World (football and box cricket turf)", "Therekalputhoor",
+           "F Block, 2nd Floor, Appta Market, Therekalputhoor", "https://turftown.in/nagercoil/sports-venue/champions-sportz-world-therakalputhoor-cricket"),
+    _games("elite", "Elite Sports Club (football and box cricket turf)", "Vetturnimadam", "Amman Kovil Street, Edyanvalai, Vetturnimadam",
+           _PLAY + "elite-sports-club-amman-kovil-street-edyanvalai-vetturnimadam-nagercoil-kanyakumari/"),
+    _games("meydan", "Meydan Arena 360 (football and box cricket turf)", "Parakkai", "Parakkai Main Road, Parakkai",
+           _PLAY + "meydan-arena-360-opp-to-co-operative-credit-society-ltd-parakkai-main-road-parakkai-nagercoil-kanyakumari/"),
+    _games("neyas", "Neyas Gaming Cafe", "Kottar", "Cape Road, Kottar, Nagercoil", _JD + "Gaming-Zones/nct-11392699"),
+    _games("vr-hut", "VR Game Hut", "Kottar", "141 A, Cape Road, near Kottar Police Station, Nagercoil",
+           _JD + "Vr-Game-Hut-Near-Kottar-Police-Station-Kottar/9999P4652-4652-180331165159-T1P9_BZDET"),
+    _games("fun-o-fun", "Fun O Fun Kids Play Games Zone", "Vadasery", "SP Plaza Mall, 185 M.S. Road, Vadasery, Nagercoil",
+           _JD + "Fun-O-Fun-Kids-Play-Games-Zone-Vadasery/9999P4652-4652-190228205222-Y1Q7_BZDET"),
     _theatre("karthikai", "Sri Karthikai Theatre", "Nagercoil", "Balamore Road, Nagercoil"),
     _theatre("pvp", "PVP Multiplex", "Nagercoil", "610, M.S. Road, Krishnancoil, Nagercoil"),
     _theatre("rajesh", "Rajesh Theatre", "Nagercoil", "Balamore Road, Nagercoil"),

@@ -42,6 +42,7 @@ const shopKinds = <String, (String, String, IconData)>{
   'courier': ('Couriers', 'கூரியர்', Icons.local_shipping_rounded),
   'water': ('Water supply', 'தண்ணீர்', Icons.water_drop_rounded),
   'theatre': ('Cinema theatres', 'திரையரங்குகள்', Icons.theaters_rounded),
+  'games': ('Games and turfs', 'விளையாட்டு, டர்ஃப்', Icons.sports_esports_rounded),
   'other': ('Other shops', 'மற்ற கடைகள்', Icons.store_rounded),
 };
 

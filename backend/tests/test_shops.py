@@ -128,3 +128,4 @@ def test_prices_are_compared_across_shops_that_listed_them(client, people, db): 
     assert client.get(f"{API}/prices?q=tomato&group=food").json() == []
     assert client.get(f"{API}/prices?q=%25%25&group=grocery").status_code == 200
     assert len([s for s in client.get(f"{API}/shops").json() if s["kind"] == "theatre"]) == 6
+    assert len([s for s in client.get(f"{API}/shops").json() if s["kind"] == "games"]) == 6
