@@ -14,6 +14,7 @@ import 'salons.dart'
 import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
 import 'ui/auth_prompt.dart';
+import 'theme.dart';
 
 const _site = 'https://namma-kumari-web-2kf8.onrender.com';
 const _red = Color(0xFF8A1C1C);
@@ -145,22 +146,22 @@ class _ProblemBody extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                   decoration: BoxDecoration(
                       color: p.fixed
-                          ? const Color(0xFFD5F5E3)
+                          ? paint(Color(0xFFD5F5E3))
                           : p.open
-                              ? const Color(0xFFFDE4D3)
-                              : const Color(0xFFECE8F4),
+                              ? paint(Color(0xFFFDE4D3))
+                              : paint(Color(0xFFECE8F4)),
                       borderRadius: BorderRadius.circular(99)),
                   child: Text(problemStatus(p.status),
                       style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
                           color: p.fixed
-                              ? const Color(0xFF0B5A35)
+                              ? fore(Color(0xFF0B5A35))
                               : p.open
-                                  ? const Color(0xFF8A3208)
-                                  : const Color(0xFF4B4458)))),
+                                  ? fore(Color(0xFF8A3208))
+                                  : fore(Color(0xFF4B4458))))),
               Text('${problemKind(p.category)} · ${townName(p.locality)} · ${_ago(p.at)}',
-                  style: const TextStyle(fontSize: 13, color: salonMuted)),
+                  style: TextStyle(fontSize: 13, color: fore(salonMuted))),
             ]),
         const SizedBox(height: 8),
         Text(p.title,
@@ -177,7 +178,7 @@ class _ProblemBody extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(tr('Posted by ${p.name}', 'பதிவிட்டவர்: ${p.name}'),
-                style: const TextStyle(fontSize: 13, color: salonMuted)),
+                style: TextStyle(fontSize: 13, color: fore(salonMuted))),
           ),
         if (p.hidden.isNotEmpty)
           Padding(
@@ -195,7 +196,7 @@ class _ProblemBody extends StatelessWidget {
 
 Widget _supportButton(Problem p, VoidCallback? tap) => FilledButton.icon(
     style: FilledButton.styleFrom(
-        backgroundColor: p.supported ? salonInk : salonLime,
+        backgroundColor: p.supported ? salonInk : brand(salonLime),
         foregroundColor: p.supported ? salonLime : salonInk),
     onPressed: tap,
     icon: Icon(
@@ -333,7 +334,7 @@ class _ProblemsScreenState extends State<ProblemsScreen> {
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     FilledButton.icon(
                         style: FilledButton.styleFrom(
-                            backgroundColor: salonLime, foregroundColor: salonInk),
+                            backgroundColor: brand(salonLime), foregroundColor: salonInk),
                         onPressed: _post,
                         icon: const Icon(Icons.campaign_rounded, size: 18),
                         label: Text(tr('Post a problem', 'பிரச்சனையைப் பதிவிடு'))),
@@ -433,7 +434,7 @@ class _ProblemsScreenState extends State<ProblemsScreen> {
   Widget _card(Problem p) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Material(
-          color: Colors.white,
+          color: paint(Colors.white),
           borderRadius: BorderRadius.circular(24),
           child: InkWell(
             borderRadius: BorderRadius.circular(24),
@@ -644,7 +645,7 @@ class _ProblemScreenState extends State<ProblemScreen> {
               ]),
             const SizedBox(height: 10),
             Text(tr('Reference ${p.reference}', 'எண் ${p.reference}'),
-                style: const TextStyle(fontSize: 12.5, color: salonMuted)),
+                style: TextStyle(fontSize: 12.5, color: fore(salonMuted))),
           ]),
         ),
         if (p.mine && p.hidden.isEmpty)
@@ -681,7 +682,7 @@ class _ProblemScreenState extends State<ProblemScreen> {
               if (!p.official)
                 Text(tr('Marked by the person who posted it, not by a government office.',
                     'பதிவிட்டவர் குறித்தது; அரசு அலுவலகம் அல்ல.'),
-                    style: const TextStyle(fontSize: 13, color: salonMuted)),
+                    style: TextStyle(fontSize: 13, color: fore(salonMuted))),
             ]),
           ),
         if (p.open)
@@ -691,8 +692,8 @@ class _ProblemScreenState extends State<ProblemScreen> {
               Text(
                   tr('Posting here does not send it to a government office. To get official action, file it with the CM Helpline too.',
                       'இங்கே பதிவிடுவது அரசு அலுவலகத்துக்குச் செல்லாது. நடவடிக்கைக்கு முதல்வர் உதவி மையத்திலும் புகார் அளிக்கவும்.'),
-                  style: const TextStyle(
-                      fontSize: 14, height: 1.5, color: Color(0xFF4A3200))),
+                  style: TextStyle(
+                      fontSize: 14, height: 1.5, color: fore(Color(0xFF4A3200)))),
               const SizedBox(height: 8),
               OutlinedButton(
                   onPressed: () async {
@@ -714,7 +715,7 @@ class _ProblemScreenState extends State<ProblemScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(tr('No comments yet. Do you know more about it?', 'இன்னும் கருத்து இல்லை. உங்களுக்கு மேலும் தெரியுமா?'),
-                style: const TextStyle(fontSize: 14, color: salonMuted)),
+                style: TextStyle(fontSize: 14, color: fore(salonMuted))),
           ),
         for (final c in p.discussion) _said(p, c),
         if (p.hidden.isEmpty) ...[
@@ -727,7 +728,7 @@ class _ProblemScreenState extends State<ProblemScreen> {
                   labelText: tr('Write a comment', 'கருத்து எழுதுக'))),
           Text(tr('Your name shows with your comment. Keep it polite, and leave out phone numbers and private people\'s names.',
               'உங்கள் பெயர் கருத்துடன் தெரியும். மரியாதையாக எழுதவும்; தொலைபேசி எண், தனிநபர் பெயர் வேண்டாம்.'),
-              style: const TextStyle(fontSize: 13, height: 1.45, color: salonMuted)),
+              style: TextStyle(fontSize: 13, height: 1.45, color: fore(salonMuted))),
           const SizedBox(height: 10),
           Align(
             alignment: Alignment.centerLeft,
@@ -754,7 +755,7 @@ class _ProblemScreenState extends State<ProblemScreen> {
                   style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
               Text('${c['body']}', style: const TextStyle(fontSize: 14.5, height: 1.45)),
               Text(_ago(DateTime.parse('${c['created_at']}')),
-                  style: const TextStyle(fontSize: 12.5, color: salonMuted)),
+                  style: TextStyle(fontSize: 12.5, color: fore(salonMuted))),
             ]),
           ),
           IconButton(
@@ -767,7 +768,7 @@ class _ProblemScreenState extends State<ProblemScreen> {
               icon: Icon(
                   c['mine'] == true ? Icons.delete_outline_rounded : Icons.flag_outlined,
                   size: 20,
-                  color: salonMuted)),
+                  color: fore(salonMuted))),
         ]),
       );
 }
@@ -873,7 +874,7 @@ class ProblemsSection extends StatelessWidget {
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   FilledButton.icon(
                       style: FilledButton.styleFrom(
-                          backgroundColor: salonLime, foregroundColor: salonInk),
+                          backgroundColor: brand(salonLime), foregroundColor: salonInk),
                       onPressed: () => Navigator.push(context,
                           MaterialPageRoute(builder: (_) => const ReportScreen())),
                       icon: const Icon(Icons.campaign_rounded, size: 18),

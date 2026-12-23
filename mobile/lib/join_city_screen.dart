@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'core/api_client.dart';
 import 'ui/gen_z.dart';
+import 'theme.dart';
 
 const cityTowns = [
   'Nagercoil',
@@ -224,7 +225,7 @@ class _JoinCityScreenState extends State<JoinCityScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(error!,
-                          style: const TextStyle(color: Color(0xFFDC2626))),
+                          style: TextStyle(color: fore(Color(0xFFDC2626)))),
                     ),
                   const SizedBox(height: 14),
                   FilledButton(

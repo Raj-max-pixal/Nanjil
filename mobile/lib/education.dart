@@ -9,10 +9,11 @@ import 'salon_owner.dart' show EditSalonScreen;
 import 'salons.dart';
 import 'spot_detail_screen.dart' show openLink;
 import 'ui/auth_prompt.dart';
+import 'theme.dart';
 
 const _green = Color(0xFF0B4F3F);
 const _blue = Color(0xFF1B3F8B);
-const _small = TextStyle(fontSize: 13.5, height: 1.45, color: salonMuted);
+final _small = TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
 
 /// Boards and kinds of college. The key is what the server keeps.
 const streams = <String, Map<String, (String, String)>>{
@@ -241,7 +242,7 @@ class _EducationScreenState extends State<EducationScreen> {
                   const SizedBox(height: 14),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: salonLime, foregroundColor: salonInk),
+                        style: FilledButton.styleFrom(backgroundColor: brand(salonLime), foregroundColor: salonInk),
                         onPressed: () => _go(BeforeYouJoinScreen(_kind)),
                         child: Text(tr('Before you join', 'சேரும் முன்'))),
                     OutlinedButton(
@@ -360,7 +361,7 @@ class CompareScreen extends StatelessWidget {
                           style: TextStyle(
                               fontSize: 14.5,
                               height: 1.45,
-                              color: s.eduItems.containsKey(f.key) ? null : salonMuted)),
+                              color: s.eduItems.containsKey(f.key) ? null : fore(salonMuted))),
                     ],
                   ]),
                 ),

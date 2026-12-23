@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'ui/gen_z.dart';
 import 'share_location.dart';
+import 'theme.dart';
 
 class _Helpline {
   final String number;
@@ -93,8 +94,8 @@ class HelplinesScreen extends StatelessWidget {
                   ),
                   FilledButton(
                     style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFFDC2626)),
+                        backgroundColor: paint(Colors.white),
+                        foregroundColor: fore(Color(0xFFDC2626))),
                     onPressed: () => _call(context, '112'),
                     child: const Text('Call 112'),
                   ),
@@ -112,7 +113,7 @@ class HelplinesScreen extends StatelessWidget {
                     radius: 18,
                     maxTilt: .08,
                     child: Material(
-                      color: Colors.white.withValues(alpha: .86),
+                      color: paint(Colors.white.withValues(alpha: .86)),
                       borderRadius: BorderRadius.circular(18),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(18),

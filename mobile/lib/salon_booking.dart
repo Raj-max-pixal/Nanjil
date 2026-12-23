@@ -10,6 +10,7 @@ import 'shops.dart';
 import 'travel.dart' show TravelScreen;
 import 'spot_detail_screen.dart' show openLink;
 import 'ui/auth_prompt.dart';
+import 'theme.dart';
 
 class SalonBooking {
   final String kind;
@@ -319,7 +320,7 @@ class _BookSalonScreenState extends State<BookSalonScreen> {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Material(
-                          color: s.id == _service ? salonInk : Colors.white,
+                          color: s.id == _service ? salonInk : paint(Colors.white),
                           borderRadius: BorderRadius.circular(18),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(18),
@@ -341,7 +342,7 @@ class _BookSalonScreenState extends State<BookSalonScreen> {
                                               fontWeight: FontWeight.w800,
                                               color: s.id == _service
                                                   ? Colors.white
-                                                  : salonInk))),
+                                                  : fore(salonInk)))),
                                   Text('₹${s.price}',
                                       style: TextStyle(
                                           fontSize: 17,
@@ -396,10 +397,10 @@ class _BookSalonScreenState extends State<BookSalonScreen> {
                       Padding(
                           padding: const EdgeInsets.only(bottom: 10),
                           child: Text(_error,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFFB91C1C)))),
+                                  color: fore(Color(0xFFB91C1C))))),
                     FilledButton(
                         onPressed: _busy ? null : _book,
                         child: Text(_busy
@@ -430,7 +431,7 @@ class _BookSalonScreenState extends State<BookSalonScreen> {
               ? tr('Closed on this day. Choose another.', 'இந்த நாள் விடுமுறை. வேறு நாளைத் தேர்ந்தெடுக்கவும்.')
               : tr('No free time left on this day. Choose another.',
                   'இந்த நாளில் நேரம் காலியில்லை. வேறு நாளைத் தேர்ந்தெடுக்கவும்.'),
-          style: const TextStyle(fontSize: 14.5, color: salonMuted));
+          style: TextStyle(fontSize: 14.5, color: fore(salonMuted)));
     }
     return Wrap(spacing: 8, runSpacing: 8, children: [
       for (final s in slots)
@@ -586,8 +587,8 @@ class _AskSalonScreenState extends State<AskSalonScreen> {
               child: Text(
                   tr('This salon has not joined Namma Kumari yet, so it cannot get bookings from the app. Choose what you need, then call or message them. Your time is fixed only when they say yes.',
                       'இந்தக் கடை இன்னும் நம்ம குமரியில் இணையவில்லை; ஆப் முன்பதிவு அவர்களுக்குச் செல்லாது. தேவையானதைத் தேர்ந்தெடுத்து அழைக்கவும் அல்லது செய்தி அனுப்பவும். அவர்கள் சம்மதித்த பிறகே நேரம் உறுதி.'),
-                  style: const TextStyle(
-                      fontSize: 14, height: 1.5, color: Color(0xFF4A3200))),
+                  style: TextStyle(
+                      fontSize: 14, height: 1.5, color: fore(Color(0xFF4A3200)))),
             ),
             SalonHead(tr('What do you need?', 'என்ன வேண்டும்?')),
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -633,7 +634,7 @@ class _AskSalonScreenState extends State<AskSalonScreen> {
                 child: Text(
                     tr('We do not know if this number is on WhatsApp. If it does not open, call instead.',
                         'இந்த எண்ணில் வாட்ஸ்அப் உள்ளதா எனத் தெரியாது. திறக்கவில்லை என்றால் அழைக்கவும்.'),
-                    style: const TextStyle(fontSize: 13, color: salonMuted)),
+                    style: TextStyle(fontSize: 13, color: fore(salonMuted))),
               ),
           ]);
         },
@@ -754,7 +755,7 @@ class _MySalonBookingsScreenState extends State<MySalonBookingsScreen> {
               style: const TextStyle(fontSize: 14.5, height: 1.5)),
           if (b.reason.isNotEmpty)
             Text(tr('Reason: ${b.reason}', 'காரணம்: ${b.reason}'),
-                style: const TextStyle(fontSize: 14, color: salonMuted)),
+                style: TextStyle(fontSize: 14, color: fore(salonMuted))),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (b.active && !b.past) ...[

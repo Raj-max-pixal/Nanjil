@@ -10,6 +10,7 @@ import 'dams.dart';
 import 'photo_data.dart';
 import 'tourism_data.dart';
 import 'ui/photo_ui.dart';
+import 'theme.dart';
 
 const ferryUrl = 'https://psckfs.tn.gov.in/';
 const _walk = 'https://namma-kumari-web-2kf8.onrender.com/walk/index.html';
@@ -95,7 +96,7 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
           final i = _info;
           final ferry = s.id == 'vivekananda-rock' || s.id == 'thiruvalluvar-statue';
           return Scaffold(
-            backgroundColor: const Color(0xFFF6F4FA),
+            backgroundColor: paint(Color(0xFFF6F4FA)),
             appBar: AppBar(
               title: Text(tr(s.name, i?.ta ?? '')),
               actions: const [
@@ -121,8 +122,8 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
                             fontWeight: FontWeight.w900)),
                     if (i != null)
                       Text(ta ? s.name : i.ta,
-                          style: const TextStyle(
-                              fontSize: 14, color: Color(0xFF5B5468))),
+                          style: TextStyle(
+                              fontSize: 14, color: fore(Color(0xFF5B5468)))),
                     const SizedBox(height: 8),
                     Text(tr(s.blurb, i?.blurbTa ?? ''),
                         style: const TextStyle(fontSize: 15, height: 1.5)),
@@ -190,8 +191,8 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
                             Text(
                                 tr('Route numbers from the district website. Ask the conductor before you board.',
                                     'மாவட்ட இணையதளத்தில் உள்ள எண்கள். ஏறும் முன் நடத்துநரிடம் கேட்கவும்.'),
-                                style: const TextStyle(
-                                    fontSize: 12, color: Color(0xFF5B5468)))),
+                                style: TextStyle(
+                                    fontSize: 12, color: fore(Color(0xFF5B5468))))),
                       _wiki(i, ta),
                       const SizedBox(height: 16),
                       SpotCommunityPhotos(s.id),
@@ -241,9 +242,9 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
-            color: Colors.white, borderRadius: BorderRadius.circular(18)),
+            color: paint(Colors.white), borderRadius: BorderRadius.circular(18)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, color: const Color(0xFF7C3AED)),
+          Icon(icon, color: fore(Color(0xFF7C3AED))),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -267,7 +268,7 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-          color: Colors.white, borderRadius: BorderRadius.circular(18)),
+          color: paint(Colors.white), borderRadius: BorderRadius.circular(18)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(tr('More from Wikipedia', 'விக்கிப்பீடியாவில் இருந்து'),
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
@@ -290,10 +291,10 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
             if (w == null) return const LinearProgressIndicator();
             return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (ta && !useTa)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(bottom: 6),
                   child: Text('தமிழ் கட்டுரை இல்லை; ஆங்கிலத்தில் காட்டப்படுகிறது.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF5B5468))),
+                      style: TextStyle(fontSize: 12, color: fore(Color(0xFF5B5468)))),
                 ),
               Text(w.text,
                   maxLines: _full ? null : 7,
@@ -317,7 +318,7 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
               Text(
                   tr('Text from Wikipedia, CC BY-SA 4.0. Photo via Wikimedia Commons.',
                       'உரை: விக்கிப்பீடியா, CC BY-SA 4.0. படம்: விக்கிமீடியா காமன்ஸ்.'),
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF5B5468))),
+                  style: TextStyle(fontSize: 11, color: fore(Color(0xFF5B5468)))),
             ]);
           },
         ),

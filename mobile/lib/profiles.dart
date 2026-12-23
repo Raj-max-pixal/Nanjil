@@ -5,8 +5,9 @@ import 'city_prefs.dart';
 import 'core/api_client.dart';
 import 'salons.dart' show SalonBox, SalonPage, salonError, salonMuted, saySalon;
 import 'ui/auth_prompt.dart';
+import 'theme.dart';
 
-const _small = TextStyle(fontSize: 13.5, height: 1.45, color: salonMuted);
+final _small = TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
 const _government = {'official', 'government_employee', 'representative'};
 
 /// Blue for government officials, yellow for people who promote Nagercoil.
@@ -46,7 +47,7 @@ class Avatar extends StatelessWidget {
     final letter = name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase();
     final plain = CircleAvatar(
         radius: size / 2,
-        backgroundColor: const Color(0xFF7C3AED),
+        backgroundColor: brand(Color(0xFF7C3AED)),
         child: Text(letter, style: TextStyle(color: Colors.white, fontSize: size * .4, fontWeight: FontWeight.w900)));
     if (url == null) return plain;
     return ClipOval(child: Image.network(url!, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, __, ___) => plain));
@@ -63,7 +64,7 @@ class ProfileTop extends StatelessWidget {
           onTap: onTap,
           child: Column(children: [
             Text('${profile[key]}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-            Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: salonMuted)),
+            Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: fore(salonMuted))),
           ]),
         ),
       );
@@ -112,7 +113,7 @@ class PostGrid extends StatelessWidget {
         children: [
           for (final p in posts)
             Material(
-              color: const Color(0xFFEDE7FA),
+              color: paint(Color(0xFFEDE7FA)),
               child: InkWell(
                 onTap: () => showModalBottomSheet(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => _PostSheet(p)),
                 child: p.imageUrl != null

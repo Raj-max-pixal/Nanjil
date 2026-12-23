@@ -13,6 +13,7 @@ import 'near_me.dart';
 import 'spot_detail_screen.dart';
 import 'tourism_data.dart';
 import 'transit_matrix.dart';
+import 'theme.dart';
 
 const _bg = Color(0xFFF6F4FA);
 const _muted = Color(0xFF5B5468);
@@ -50,7 +51,7 @@ Widget _tile({
     Padding(
       padding: const EdgeInsets.only(bottom: 9),
       child: Material(
-        color: Colors.white,
+        color: paint(Colors.white),
         borderRadius: BorderRadius.circular(18),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
@@ -69,8 +70,8 @@ Widget _tile({
                               fontSize: 14.5, fontWeight: FontWeight.w800)),
                       if (sub.isNotEmpty)
                         Text(sub,
-                            style: const TextStyle(
-                                fontSize: 12.5, height: 1.45, color: _muted)),
+                            style: TextStyle(
+                                fontSize: 12.5, height: 1.45, color: fore(_muted))),
                     ]),
               ),
               ...actions,
@@ -274,12 +275,12 @@ Widget _listing(Listing l, {String sub = ''}) => _tile(
           IconButton(
               tooltip: tr('Call', 'அழை'),
               onPressed: () => _call(l.phone),
-              icon: const Icon(Icons.call_rounded, color: Color(0xFF15803D))),
+              icon: Icon(Icons.call_rounded, color: fore(Color(0xFF15803D)))),
         IconButton(
             tooltip: tr('Directions', 'வழி'),
             onPressed: () => openLink(
                 'https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}'),
-            icon: const Icon(Icons.directions_rounded, color: Color(0xFF2563EB))),
+            icon: Icon(Icons.directions_rounded, color: fore(Color(0xFF2563EB)))),
       ],
     );
 
@@ -316,7 +317,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                     fontSize: 12.5,
                     color: _cat == c.key
                         ? const Color(0xFFC8FF4D)
-                        : const Color(0xFF4B4458)),
+                        : fore(Color(0xFF4B4458))),
                 onSelected: (_) => setState(() => _cat = c.key),
               ),
           ]),
@@ -372,7 +373,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
           Text(
               tr('Listings © OpenStreetMap contributors. This is not a full list, and distances are straight-line. Call before you travel.',
                   'தகவல் © OpenStreetMap பங்களிப்பாளர்கள். இது முழுப் பட்டியல் அல்ல; தூரம் நேர்கோட்டில். செல்லும் முன் அழைத்து உறுதி செய்யவும்.'),
-              style: const TextStyle(fontSize: 11.5, color: _muted)),
+              style: TextStyle(fontSize: 11.5, color: fore(_muted))),
         ];
       });
 }
@@ -433,7 +434,7 @@ class TransitScreen extends StatelessWidget {
             Text(
                 tr('Route numbers come from the district website and can change. There is no live bus tracking.',
                     'எண்கள் மாவட்ட இணையதளத்தில் இருந்து; மாறக்கூடும். நேரலை கண்காணிப்பு இல்லை.'),
-                style: const TextStyle(fontSize: 12, color: _muted)),
+                style: TextStyle(fontSize: 12, color: fore(_muted))),
             _heading(tr('Bus stands', 'பேருந்து நிலையங்கள்')),
             for (final l in listings)
               if (l.cat == 'bus') _listing(l),
@@ -481,7 +482,7 @@ class FestivalsScreen extends StatelessWidget {
           Text(
               tr('Dates follow the Tamil calendar and move every year. Confirm with the temple. Festival list: kanniyakumari.nic.in.',
                   'தேதிகள் தமிழ் நாட்காட்டியைப் பொறுத்து ஆண்டுதோறும் மாறும். கோயிலில் உறுதி செய்யவும். பட்டியல்: kanniyakumari.nic.in.'),
-              style: const TextStyle(fontSize: 12, color: _muted)),
+              style: TextStyle(fontSize: 12, color: fore(_muted))),
         ];
       });
 }

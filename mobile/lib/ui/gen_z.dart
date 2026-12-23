@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../theme.dart';
 
 /// Gen-Z "Insta" design tokens and motion primitives for Namma Kumari.
 ///
@@ -70,7 +71,7 @@ class _AnimatedMeshBackdropState extends State<AnimatedMeshBackdrop>
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-        color: const Color(0xFFF6F3FF),
+        color: paint(Color(0xFFF6F3FF)),
         child: Stack(fit: StackFit.expand, children: [
           AnimatedBuilder(
             animation: _c,
@@ -249,7 +250,7 @@ class _StoryRingState extends State<StoryRing>
             height: widget.size - 6,
             padding: const EdgeInsets.all(2.5),
             decoration:
-                const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                BoxDecoration(shape: BoxShape.circle, color: paint(Colors.white)),
             child: ClipOval(child: widget.child),
           ),
         ]),
@@ -314,10 +315,10 @@ class FloatingPillNav extends StatelessWidget {
           decoration: BoxDecoration(
             color: dark
                 ? const Color(0xE61A1425)
-                : Colors.white.withValues(alpha: .92),
+                : paint(Colors.white.withValues(alpha: .92)),
             borderRadius: BorderRadius.circular(32),
             border: Border.all(
-                color: dark ? Colors.white12 : const Color(0xFFEDE7FA)),
+                color: dark ? Colors.white12 : paint(Color(0xFFEDE7FA))),
             boxShadow: [
               BoxShadow(
                   color: genZViolet.withValues(alpha: dark ? .35 : .18),

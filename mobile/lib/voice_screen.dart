@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import 'search.dart';
+import 'theme.dart';
 
 const _lime = Color(0xFFC8FF4D);
 const _soft = Color(0xFFC9C4DA);
@@ -165,7 +166,7 @@ class _KumariVoiceScreenState extends State<KumariVoiceScreen> {
                       height: 116,
                       decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: _listening ? const Color(0xFFFF4D8D) : _lime,
+                          color: _listening ? const Color(0xFFFF4D8D) : brand(_lime),
                           border: Border.all(
                               width: _listening ? 8 : 0,
                               color: _listening

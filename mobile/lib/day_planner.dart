@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'core/api_client.dart';
 import 'ui/gen_z.dart';
+import 'theme.dart';
 
 /// A place the planner can route through.
 class PlannerStop {
@@ -238,7 +239,7 @@ class _DayPlannerScreenState extends State<DayPlannerScreen> {
               if (found > 0)
                 FilledButton(
                   style: FilledButton.styleFrom(
-                      backgroundColor: Colors.white,
+                      backgroundColor: paint(Colors.white),
                       foregroundColor: genZViolet),
                   onPressed: () => _openRoute(steps),
                   child: const Text('Open in Maps'),
@@ -257,9 +258,9 @@ class _DayPlannerScreenState extends State<DayPlannerScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(13),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: .88),
+                      color: paint(Colors.white.withValues(alpha: .88)),
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFFEDE7FA)),
+                      border: Border.all(color: paint(Color(0xFFEDE7FA))),
                     ),
                     child: Row(children: [
                       Container(

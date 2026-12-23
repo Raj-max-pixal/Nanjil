@@ -6,6 +6,7 @@ import 'spot_detail_screen.dart';
 import 'photo_data.dart';
 import 'tourism_data.dart';
 import 'ui/photo_ui.dart';
+import 'theme.dart';
 
 String spotName(TourSpot s) => tr(s.name, spotInfo[s.id]?.ta ?? '');
 
@@ -67,7 +68,7 @@ class _TourismScreenState extends State<TourismScreen> {
         .where((s) => _tab == 'all' || s.type == _tab)
         .toList();
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F4FA),
+      backgroundColor: paint(Color(0xFFF6F4FA)),
       appBar: AppBar(title: Text(tr('Tourism', 'சுற்றுலா')), actions: const [
         Padding(
             padding: EdgeInsets.only(right: 12),
@@ -126,7 +127,7 @@ class _TourismScreenState extends State<TourismScreen> {
           padding: const EdgeInsets.symmetric(vertical: 10),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? _ink : Colors.white,
+            color: on ? _ink : paint(Colors.white),
             borderRadius: BorderRadius.circular(99),
             border: Border.all(color: on ? _ink : Colors.black12),
           ),
@@ -134,7 +135,7 @@ class _TourismScreenState extends State<TourismScreen> {
               style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 13,
-                  color: on ? Colors.white : _ink)),
+                  color: on ? Colors.white : fore(_ink))),
         ),
       ),
     );
@@ -152,7 +153,7 @@ class _SpotCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: paint(Colors.white),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: Colors.black.withOpacity(.06)),
       ),
@@ -178,7 +179,7 @@ class _SpotCard extends StatelessWidget {
             decoration: BoxDecoration(
                 color: col.withOpacity(.18),
                 borderRadius: BorderRadius.circular(14)),
-            child: Icon(_iconFor(s.kind), color: s.hidden ? const Color(0xFF0D9488) : const Color(0xFFB07600)),
+            child: Icon(_iconFor(s.kind), color: s.hidden ? fore(Color(0xFF0D9488)) : fore(Color(0xFFB07600))),
           ),
           const SizedBox(width: 12),
           Expanded(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'city_prefs.dart';
 import 'empty_state.dart';
+import 'theme.dart';
 
 /// One thing people can find: a place, a service or a page of the app.
 class SearchItem {
@@ -95,19 +96,19 @@ class SearchResults extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Material(
-              color: dark ? const Color(0xFF241C36) : Colors.white,
+              color: dark ? const Color(0xFF241C36) : paint(Colors.white),
               borderRadius: BorderRadius.circular(18),
               child: ListTile(
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(18)),
                 leading: Icon(r.icon,
                     color:
-                        dark ? const Color(0xFFC8FF4D) : const Color(0xFF7C3AED)),
+                        dark ? const Color(0xFFC8FF4D) : fore(Color(0xFF7C3AED))),
                 title: Text(r.title,
                     style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        color: dark ? Colors.white : const Color(0xFF17121F))),
+                        color: dark ? Colors.white : fore(Color(0xFF17121F)))),
                 subtitle: r.sub.isEmpty
                     ? null
                     : Text(r.sub,
@@ -117,7 +118,7 @@ class SearchResults extends StatelessWidget {
                             fontSize: 13,
                             color: dark
                                 ? const Color(0xFFC9C4DA)
-                                : const Color(0xFF5B5468))),
+                                : fore(Color(0xFF5B5468)))),
                 onTap: () => r.open(context),
               ),
             ),
@@ -140,7 +141,7 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final results = searchItems(widget.items, _q);
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F4FA),
+      backgroundColor: paint(Color(0xFFF6F4FA)),
       appBar: AppBar(title: Text(tr('Search', 'தேடல்'))),
       body: Center(
         child: ConstrainedBox(
@@ -168,8 +169,8 @@ class _SearchScreenState extends State<SearchScreen> {
                 Text(
                     tr('Search places, shops, hospitals, government services and everything in the app, in Tamil or English.',
                         'இடங்கள், கடைகள், மருத்துவமனைகள், அரசு சேவைகள் அனைத்தையும் தமிழிலும் ஆங்கிலத்திலும் தேடலாம்.'),
-                    style: const TextStyle(
-                        fontSize: 14, height: 1.5, color: Color(0xFF5B5468)))
+                    style: TextStyle(
+                        fontSize: 14, height: 1.5, color: fore(Color(0xFF5B5468))))
               else if (results.isEmpty)
                 EmptyNote(
                     icon: Icons.search_off_rounded,

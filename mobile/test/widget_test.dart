@@ -1,3 +1,4 @@
+import 'package:namma_kumari/theme.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -1137,4 +1138,12 @@ void main() {
     await tester.binding.setSurfaceSize(null);
   });
 
+
+  test('themes leave the classic colours alone and repaint the others', () {
+    expect(paint(Colors.white), Colors.white);
+    skin.value = skins.firstWhere((s) => s.id == 'github');
+    expect(paint(Colors.white), skin.value.card);
+    expect(fore(const Color(0xFF17121F)), skin.value.ink);
+    skin.value = skins.first;
+  });
 }

@@ -9,6 +9,7 @@ import 'near_me.dart';
 import 'problems.dart';
 import 'transit_data.dart';
 import 'ui/auth_prompt.dart';
+import 'theme.dart';
 
 const _muted = Color(0xFF5B5468);
 const _lime = Color(0xFFC8FF4D);
@@ -59,7 +60,7 @@ class PhotoBox extends StatelessWidget {
   Widget build(BuildContext context) =>
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Material(
-          color: const Color(0xFFE6DFF6),
+          color: paint(Color(0xFFE6DFF6)),
           borderRadius: BorderRadius.circular(22),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -69,11 +70,11 @@ class PhotoBox extends StatelessWidget {
               height: bytes == null ? 96 : 240,
               child: bytes != null
                   ? Image.memory(bytes!, fit: BoxFit.cover)
-                  : const Row(
+                  : Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                           Icon(Icons.add_a_photo_rounded,
-                              size: 28, color: Color(0xFF4C1D95)),
+                              size: 28, color: fore(Color(0xFF4C1D95))),
                           SizedBox(width: 12),
                           Flexible(
                             child: Text('Add a photo (optional)',
@@ -169,7 +170,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFFF6F4FA),
+        backgroundColor: paint(Color(0xFFF6F4FA)),
         appBar: AppBar(title: const Text('New post')),
         body: Center(
           child: ConstrainedBox(
@@ -313,7 +314,7 @@ class _ReportScreenState extends State<ReportScreen> {
       valueListenable: tamilOn, builder: (context, _, __) => _form(context));
 
   Widget _form(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFFF6F4FA),
+        backgroundColor: paint(Color(0xFFF6F4FA)),
         appBar: AppBar(title: Text(tr('Post a problem', 'பிரச்சனையைப் பதிவிடு')), actions: [
           const Center(child: LangToggle()),
           TextButton(

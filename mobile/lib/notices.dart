@@ -6,6 +6,7 @@ import 'core/api_client.dart';
 import 'empty_state.dart';
 import 'salons.dart' show SalonBox, SalonHead, SalonPage, niceDay, niceTime, clockOf, salonMuted;
 import 'spot_detail_screen.dart' show openLink;
+import 'theme.dart';
 
 /// Something about this person's own bookings, orders or shop.
 class PersonalAlert {
@@ -191,16 +192,16 @@ class _NoticesScreenState extends State<NoticesScreen> {
                                 fontSize: 17,
                                 fontWeight: FontWeight.w800,
                                 color: n.severity == 'emergency'
-                                    ? const Color(0xFFB91C1C)
-                                    : const Color(0xFF17121F))),
+                                    ? fore(Color(0xFFB91C1C))
+                                    : fore(Color(0xFF17121F)))),
                         const SizedBox(height: 5),
                         Text(n.body,
                             style: const TextStyle(fontSize: 14, height: 1.5)),
                         const SizedBox(height: 8),
                         Text(
                             '${n.author} · ${n.createdAt.toLocal().toString().substring(0, 16)}',
-                            style: const TextStyle(
-                                fontSize: 12.5, color: salonMuted)),
+                            style: TextStyle(
+                                fontSize: 12.5, color: fore(salonMuted))),
                       ]),
                 ),
             ],
@@ -211,7 +212,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
   Widget _alert(PersonalAlert a) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Material(
-          color: a.read ? Colors.white : const Color(0xFFF1FFD6),
+          color: a.read ? paint(Colors.white) : paint(Color(0xFFF1FFD6)),
           borderRadius: BorderRadius.circular(20),
           child: InkWell(
             borderRadius: BorderRadius.circular(20),
@@ -232,8 +233,8 @@ class _NoticesScreenState extends State<NoticesScreen> {
                         const SizedBox(height: 5),
                         Text(
                             '${niceDay(a.at)}, ${niceTime(clockOf(a.at.hour * 60 + a.at.minute))}',
-                            style: const TextStyle(
-                                fontSize: 12.5, color: salonMuted)),
+                            style: TextStyle(
+                                fontSize: 12.5, color: fore(salonMuted))),
                       ]),
                 ),
                 if (a.go != 'alerts') const Icon(Icons.chevron_right_rounded),

@@ -12,9 +12,10 @@ import 'salons.dart'
     show SalonBox, SalonHead, SalonPage, istNow, niceDay, salonChip, salonError, salonInk, salonLime, salonMuted, saySalon;
 import 'transit_data.dart';
 import 'ui/auth_prompt.dart';
+import 'theme.dart';
 
 const _green = Color(0xFF14532D);
-const _small = TextStyle(fontSize: 13.5, height: 1.45, color: salonMuted);
+final _small = TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
 
 /// The key is what the server keeps.
 const charityKinds = <String, (String, String)>{
@@ -108,7 +109,7 @@ class _CharityScreenState extends State<CharityScreen> {
         Text('${g['food']}', style: const TextStyle(fontSize: 14.5, height: 1.4)),
         Text(tr('Cooked ${_when('${g['cooked_at']}')}', 'சமைத்தது ${_when('${g['cooked_at']}')}'), style: _small),
         Text(tr('Collect by ${_when('${g['pickup_by']}')}', '${_when('${g['pickup_by']}')}-க்குள் பெறவும்'),
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF8A1C1C))),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: fore(Color(0xFF8A1C1C)))),
         if (mine || taken) Text(state, style: const TextStyle(fontWeight: FontWeight.w800, color: _green)),
         if (address.isNotEmpty) Text(address, style: const TextStyle(fontSize: 14.5, height: 1.4)),
         const SizedBox(height: 8),
@@ -157,7 +158,7 @@ class _CharityScreenState extends State<CharityScreen> {
                   const SizedBox(height: 14),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: salonLime, foregroundColor: salonInk),
+                        style: FilledButton.styleFrom(backgroundColor: brand(salonLime), foregroundColor: salonInk),
                         onPressed: () => _open(const GiveFoodScreen()),
                         child: Text(tr('Give food', 'உணவு கொடு'))),
                     OutlinedButton(

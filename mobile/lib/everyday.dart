@@ -16,9 +16,10 @@ import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
 import 'travel.dart' show TravelScreen;
 import 'ui/auth_prompt.dart';
+import 'theme.dart';
 
 const _violet = Color(0xFF5B2BC4);
-const _small = TextStyle(fontSize: 13.5, height: 1.45, color: salonMuted);
+final _small = TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
 const _portal = 'https://www.tnesevai.tn.gov.in/';
 
 /// One everyday need: how to find it, who to call and what to know.
@@ -211,7 +212,7 @@ class _EverydayScreenState extends State<EverydayScreen> {
     return SalonBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(d.icon, color: _violet, size: 28),
+          Icon(d.icon, color: fore(_violet), size: 28),
           const SizedBox(width: 12),
           Expanded(
               child: Text(tr(d.en, d.ta),
@@ -327,7 +328,7 @@ class _EverydayScreenState extends State<EverydayScreen> {
               Text(
                   tr('Google Maps shows its own results, and we have not checked those places. Phone numbers here were checked on 23 Dec 2026.',
                       'Google Maps தன் சொந்த முடிவுகளைக் காட்டும்; அவற்றை நாங்கள் சரிபார்க்கவில்லை. எண்கள் சரிபார்த்த நாள்: 23 டிச 2026.'),
-                  style: const TextStyle(fontSize: 12.5, height: 1.5, color: salonMuted)),
+                  style: TextStyle(fontSize: 12.5, height: 1.5, color: fore(salonMuted))),
             ],
           );
         },
@@ -514,7 +515,7 @@ class _ESevaiScreenState extends State<ESevaiScreen> {
                   const SizedBox(height: 14),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: salonLime, foregroundColor: salonInk),
+                        style: FilledButton.styleFrom(backgroundColor: brand(salonLime), foregroundColor: salonInk),
                         onPressed: () => openLink(_portal),
                         child: Text(tr('Apply from home', 'வீட்டிலிருந்து விண்ணப்பி'))),
                     OutlinedButton(
@@ -545,7 +546,7 @@ class _ESevaiScreenState extends State<ESevaiScreen> {
                       ready == c.must.length
                           ? tr('All papers ready. Take the originals too.', 'அனைத்தும் தயார். அசல் ஆவணங்களையும் எடுத்துச் செல்லவும்.')
                           : tr('$ready of ${c.must.length} ready · charge ₹60', '${c.must.length}-இல் $ready தயார் · கட்டணம் ₹60'),
-                      style: const TextStyle(fontWeight: FontWeight.w800, color: _violet)),
+                      style: TextStyle(fontWeight: FontWeight.w800, color: fore(_violet))),
                   const SizedBox(height: 6),
                   for (final k in c.must) _paper(k),
                   if (c.maybe.isNotEmpty) ...[
@@ -587,7 +588,7 @@ class _ESevaiScreenState extends State<ESevaiScreen> {
                         tooltip: tr('Map of ${e.$1}', '${e.$2} வரைபடம்'),
                         onPressed: () => openLink(
                             'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent('e-Sevai centre, ${e.$3}, Tamil Nadu')}'),
-                        icon: const Icon(Icons.directions_rounded, color: _violet)),
+                        icon: Icon(Icons.directions_rounded, color: fore(_violet))),
                   ]),
                 ),
               Align(
@@ -636,7 +637,7 @@ class EverydaySection extends StatelessWidget {
         builder: (context, _, __) {
           void go(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
           return Material(
-            color: const Color(0xFFE6DFF6),
+            color: paint(Color(0xFFE6DFF6)),
             borderRadius: BorderRadius.circular(30),
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -647,13 +648,13 @@ class EverydaySection extends StatelessWidget {
                       style: const TextStyle(fontSize: 22, height: 1.25, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 4),
                   Text(tr('From a xerox shop to a gas cylinder, all in one place.', 'ஜெராக்ஸ் முதல் கேஸ் சிலிண்டர் வரை ஒரே இடத்தில்.'),
-                      style: const TextStyle(fontSize: 14, color: salonMuted)),
+                      style: TextStyle(fontSize: 14, color: fore(salonMuted))),
                   const SizedBox(height: 14),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final id in ['esevai', 'print', 'gas', 'atm', 'medical', 'garage', 'repair', 'corporation'])
                       if (dailies.where((d) => d.id == id).firstOrNull case final d?)
                         ActionChip(
-                            avatar: Icon(d.icon, size: 18, color: _violet),
+                            avatar: Icon(d.icon, size: 18, color: fore(_violet)),
                             label: Text(tr(d.en, d.ta)),
                             onPressed: () => go(id == 'esevai' ? const ESevaiScreen() : EverydayScreen(query: tr(d.en, d.ta)))),
                   ]),

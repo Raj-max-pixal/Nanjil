@@ -9,6 +9,7 @@ import 'empty_state.dart';
 import 'platform/web_tools.dart';
 import 'ui/auth_prompt.dart';
 import 'vault_crypto.dart';
+import 'theme.dart';
 
 const _ink = Color(0xFF17121F);
 const _muted = Color(0xFF5B5468);
@@ -213,7 +214,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
         valueListenable: tamilOn,
         builder: (context, _, __) => Scaffold(
-          backgroundColor: const Color(0xFFF6F4FA),
+          backgroundColor: paint(Color(0xFFF6F4FA)),
           appBar: AppBar(
               title: Text(tr('My documents', 'என் ஆவணங்கள்')),
               actions: [
@@ -285,12 +286,12 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         Text(
             tr('Nothing here yet. Start with your birth certificate or ration card.',
                 'இன்னும் எதுவும் இல்லை. பிறப்புச் சான்றிதழ் அல்லது ரேஷன் அட்டையுடன் தொடங்குங்கள்.'),
-            style: const TextStyle(fontSize: 15, color: _muted)),
+            style: TextStyle(fontSize: 15, color: fore(_muted))),
       for (final (id, d) in _docs)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: Material(
-            color: Colors.white,
+            color: paint(Colors.white),
             borderRadius: BorderRadius.circular(20),
             child: ListTile(
               contentPadding:
@@ -300,7 +301,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
               leading: Icon(
                   d == null ? Icons.broken_image_outlined : _kind(d.kind).$3,
                   size: 28,
-                  color: const Color(0xFF7C3AED)),
+                  color: fore(Color(0xFF7C3AED))),
               title: Text(
                   d == null
                       ? tr('Cannot be opened', 'திறக்க முடியவில்லை')
@@ -327,7 +328,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       Text(
           tr('These are your own copies. An office may ask for the original or for the DigiLocker version. The locker closes by itself after 10 minutes.',
               'இவை உங்கள் சொந்த நகல்கள். அலுவலகங்கள் அசலை அல்லது டிஜிலாக்கர் பதிப்பைக் கேட்கலாம். 10 நிமிடங்களில் பெட்டகம் தானாகப் பூட்டப்படும்.'),
-          style: const TextStyle(fontSize: 13.5, height: 1.5, color: _muted)),
+          style: TextStyle(fontSize: 13.5, height: 1.5, color: fore(_muted))),
       Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
@@ -343,10 +344,10 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
           child: Semantics(
             liveRegion: true,
             child: Text(_error,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFFB91C1C))),
+                    color: fore(Color(0xFFB91C1C)))),
           ));
 
   List<Widget> _gate(bool isNew) => [
@@ -501,7 +502,7 @@ class _AddDocumentScreenState extends State<_AddDocumentScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFFF6F4FA),
+        backgroundColor: paint(Color(0xFFF6F4FA)),
         appBar: AppBar(title: Text(tr('Add a document', 'ஆவணத்தைச் சேர்'))),
         body: Center(
           child: ConstrainedBox(
@@ -532,7 +533,7 @@ class _AddDocumentScreenState extends State<_AddDocumentScreen> {
                           labelText: tr('Whose is it? (optional)', 'யாருடையது? (விருப்பம்)'))),
                   const SizedBox(height: 6),
                   Material(
-                    color: const Color(0xFFE6DFF6),
+                    color: paint(Color(0xFFE6DFF6)),
                     borderRadius: BorderRadius.circular(22),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(22),
@@ -545,7 +546,7 @@ class _AddDocumentScreenState extends State<_AddDocumentScreen> {
                                   ? Icons.upload_file_rounded
                                   : Icons.check_circle_rounded,
                               size: 34,
-                              color: const Color(0xFF4C1D95)),
+                              color: fore(Color(0xFF4C1D95))),
                           const SizedBox(height: 10),
                           Text(
                               _bytes == null
@@ -558,7 +559,7 @@ class _AddDocumentScreenState extends State<_AddDocumentScreen> {
                                   fontSize: 16, fontWeight: FontWeight.w800)),
                           const SizedBox(height: 4),
                           Text(tr('Up to 5 MB', '5 MB வரை'),
-                              style: const TextStyle(color: _muted)),
+                              style: TextStyle(color: fore(_muted))),
                         ]),
                       ),
                     ),
@@ -567,10 +568,10 @@ class _AddDocumentScreenState extends State<_AddDocumentScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
                       child: Text(_error,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFFB91C1C))),
+                              color: fore(Color(0xFFB91C1C)))),
                     ),
                   const SizedBox(height: 18),
                   FilledButton(
@@ -649,7 +650,7 @@ class _DocumentScreenState extends State<_DocumentScreen> {
     final pdf = d.mime == 'application/pdf';
     final ext = pdf ? 'pdf' : d.mime == 'image/png' ? 'png' : 'jpg';
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F4FA),
+      backgroundColor: paint(Color(0xFFF6F4FA)),
       appBar: AppBar(title: Text(title), actions: [
         IconButton(
             tooltip: tr('Delete', 'நீக்கு'),
@@ -668,14 +669,14 @@ class _DocumentScreenState extends State<_DocumentScreen> {
                             child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                const Icon(Icons.picture_as_pdf_rounded,
-                                    size: 64, color: Color(0xFFB91C1C)),
+                                Icon(Icons.picture_as_pdf_rounded,
+                                    size: 64, color: fore(Color(0xFFB91C1C))),
                                 const SizedBox(height: 10),
                                 Text(d.name.isEmpty ? title : d.name,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                         fontSize: 18,
                                         fontWeight: FontWeight.w800,
-                                        color: _ink)),
+                                        color: fore(_ink))),
                               ]))
                         : InteractiveViewer(
                             maxScale: 6,

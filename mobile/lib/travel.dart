@@ -13,6 +13,7 @@ import 'shops.dart';
 import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
 import 'ui/auth_prompt.dart';
+import 'theme.dart';
 
 /// What a price is for: a night, a day, or a package of several.
 String unitText(SalonService v) => switch (v.unit) {
@@ -150,7 +151,7 @@ class _TravelScreenState extends State<TravelScreen> {
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     FilledButton.icon(
                         style: FilledButton.styleFrom(
-                            backgroundColor: salonLime, foregroundColor: salonInk),
+                            backgroundColor: brand(salonLime), foregroundColor: salonInk),
                         onPressed: () => _signedIn(const MySalonBookingsScreen()),
                         icon: const Icon(Icons.event_available_rounded, size: 18),
                         label: Text(tr('My bookings', 'என் முன்பதிவுகள்'))),
@@ -264,8 +265,8 @@ class RentTips extends StatelessWidget {
         child: Text(
             tr('Before you drive away: see the registration, insurance and rental permit, photograph any damage, and get the deposit, km limit and fuel rule in writing. Carry your licence.',
                 'வண்டியை எடுக்கும் முன்: பதிவு, காப்பீடு, வாடகை அனுமதி ஆகியவற்றைப் பார்க்கவும். சேதங்களைப் படம் எடுக்கவும். முன்பணம், கி.மீ. வரம்பு, எரிபொருள் விதியை எழுத்தில் பெறவும். உரிமம் வைத்திருக்கவும்.'),
-            style: const TextStyle(
-                fontSize: 14, height: 1.5, color: Color(0xFF4A3200))),
+            style: TextStyle(
+                fontSize: 14, height: 1.5, color: fore(Color(0xFF4A3200)))),
       );
 }
 
@@ -313,7 +314,7 @@ mixin _RentChoice<T extends StatefulWidget> on State<T> {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Material(
-              color: v.id == itemId ? salonInk : Colors.white,
+              color: v.id == itemId ? salonInk : paint(Colors.white),
               borderRadius: BorderRadius.circular(20),
               child: InkWell(
                 borderRadius: BorderRadius.circular(20),
@@ -351,7 +352,7 @@ mixin _RentChoice<T extends StatefulWidget> on State<T> {
                   ? tr('$n ${n == 1 ? 'night' : 'nights'}', '$n இரவு')
                   : tr('$n ${n == 1 ? 'day' : 'days'}, returned on the last date',
                       '$n நாள், கடைசி தேதியில் திருப்பித் தரவும்'),
-              style: const TextStyle(fontSize: 14, color: salonMuted)),
+              style: TextStyle(fontSize: 14, color: fore(salonMuted))),
         const SizedBox(height: 10),
         OutlinedButton.icon(
             onPressed: () => pickDates(v),
@@ -546,8 +547,8 @@ class _RentScreenState extends State<RentScreen> with _RentChoice<RentScreen> {
                         style: const TextStyle(
                             fontSize: 22, fontWeight: FontWeight.w900)),
                     Text(_place.address,
-                        style: const TextStyle(
-                            fontSize: 14, height: 1.45, color: salonMuted)),
+                        style: TextStyle(
+                            fontSize: 14, height: 1.45, color: fore(salonMuted))),
                     const SizedBox(height: 16),
                     SalonHead(tr('Choose one', 'ஒன்றைத் தேர்ந்தெடுக்கவும்')),
                     items(_place),
@@ -647,10 +648,10 @@ class _RentScreenState extends State<RentScreen> with _RentChoice<RentScreen> {
                       Padding(
                           padding: const EdgeInsets.only(bottom: 10),
                           child: Text(_error,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFFB91C1C)))),
+                                  color: fore(Color(0xFFB91C1C))))),
                     if (_quoteFailed)
                       TextButton(
                           onPressed: changed,
@@ -717,8 +718,8 @@ class _AskRentScreenState extends State<AskRentScreen>
               child: Text(
                   tr('They have not joined Namma Kumari yet, so they cannot get bookings from the app. Choose your dates, then contact them. Nothing is booked until they say yes.',
                       'இவர்கள் இன்னும் நம்ம குமரியில் இணையவில்லை; ஆப் முன்பதிவு செல்லாது. தேதியைத் தேர்ந்தெடுத்துத் தொடர்பு கொள்ளவும். அவர்கள் சம்மதித்த பிறகே உறுதி.'),
-                  style: const TextStyle(
-                      fontSize: 14, height: 1.5, color: Color(0xFF4A3200))),
+                  style: TextStyle(
+                      fontSize: 14, height: 1.5, color: fore(Color(0xFF4A3200)))),
             ),
             if (s.services.isNotEmpty) ...[
               SalonHead(tr('What do you need?', 'என்ன வேண்டும்?')),
@@ -767,7 +768,7 @@ class PriceDate extends StatelessWidget {
       child: Text(
           tr('From their own website, read ${niceDay(d)} ${d.year}. Prices can change, so confirm before you go.',
               'அவர்களின் இணையதளத்தில் ${niceDay(d)} ${d.year} அன்று பார்த்தது. விலை மாறலாம்; முதலில் உறுதி செய்யவும்.'),
-          style: const TextStyle(fontSize: 13, height: 1.45, color: salonMuted)),
+          style: TextStyle(fontSize: 13, height: 1.45, color: fore(salonMuted))),
     );
   }
 }
@@ -800,7 +801,7 @@ class TravelSection extends StatelessWidget {
                 for (final k in ['stay', 'vehicle'])
                   FilledButton.icon(
                       style: FilledButton.styleFrom(
-                          backgroundColor: salonLime, foregroundColor: salonInk),
+                          backgroundColor: brand(salonLime), foregroundColor: salonInk),
                       onPressed: () => Navigator.push(
                           context,
                           MaterialPageRoute(

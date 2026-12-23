@@ -16,6 +16,7 @@ import 'salon_booking.dart';
 import 'salon_owner.dart';
 import 'saved_places.dart';
 import 'ui/auth_prompt.dart';
+import 'theme.dart';
 
 const _violet = Color(0xFF7C3AED);
 const _muted = Color(0xFF5B5468);
@@ -257,7 +258,7 @@ class _MineState extends State<_Mine> {
           ]),
           const SizedBox(height: 18),
           Material(
-            color: Colors.white,
+            color: paint(Colors.white),
             borderRadius: BorderRadius.circular(20),
             clipBehavior: Clip.antiAlias,
             child: Column(children: [
@@ -302,7 +303,7 @@ class _MineState extends State<_Mine> {
                       fontWeight: FontWeight.w800,
                       color: _tab == t.$1
                           ? const Color(0xFFC8FF4D)
-                          : const Color(0xFF4B4458)),
+                          : fore(Color(0xFF4B4458))),
                   onSelected: (_) => setState(() => _tab = t.$1)),
           ]),
           const SizedBox(height: 12),
@@ -323,7 +324,7 @@ class _MineState extends State<_Mine> {
                             'நீங்கள் இன்னும் பதிவிடவில்லை. + தட்டி பகிரவும்.')
                         : tr('Posts you save appear here.',
                             'நீங்கள் சேமிக்கும் பதிவுகள் இங்கே தோன்றும்.'),
-                    style: const TextStyle(color: _muted));
+                    style: TextStyle(color: fore(_muted)));
               }
               return PostGrid(list);
             },
@@ -334,7 +335,7 @@ class _MineState extends State<_Mine> {
   }
 
   Widget _row(IconData icon, String label, VoidCallback onTap) => ListTile(
-      leading: Icon(icon, color: _violet),
+      leading: Icon(icon, color: fore(_violet)),
       title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: onTap);
