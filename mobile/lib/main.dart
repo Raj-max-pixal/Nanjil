@@ -76,6 +76,7 @@ const auroraPink = Color(0xFFFF6FB1);
 const auroraMint = Color(0xFF62E6C6);
 const lime = Color(0xFFC8FF4D);
 const pixelUrl = 'https://namma-kumari-web-2kf8.onrender.com/pixel/index.html';
+const statueUrl = 'https://namma-kumari-web-2kf8.onrender.com/statue/index.html';
 const walkUrl = 'https://namma-kumari-web-2kf8.onrender.com/walk/index.html?lat=8.1777&lng=77.4344';
 
 class NammaKumariApp extends StatelessWidget {
@@ -1384,6 +1385,8 @@ class _AnimatedDistrictHeroState extends State<_AnimatedDistrictHero>
                       _HeroButton('Walk the city', Icons.directions_walk_rounded,
                           filled: true,
                           onTap: () => launchUrl(Uri.parse(walkUrl))),
+                      _HeroButton('Statue 3D', Icons.view_in_ar_rounded,
+                          onTap: () => launchUrl(Uri.parse(statueUrl))),
                       _HeroButton('Plan my day', Icons.auto_awesome_rounded,
                           onTap: () => Navigator.push(
                               context,
@@ -2548,6 +2551,9 @@ const _placeWords = {
 };
 
 final _appPages = <SearchItem>[
+  SearchItem('Thiruvalluvar Statue in 3D', 'The statue, glass bridge and beach, in 4K', Icons.view_in_ar_rounded,
+      (c) => launchUrl(Uri.parse(statueUrl)),
+      words: '3d 4k valluvar statue beach kanyakumari திருவள்ளுவர் சிலை കടൽത്തീരം', weight: 12),
   SearchItem('Emergency help', 'Police 100, fire 101, ambulance 108', Icons.sos_rounded,
       (c) => _go(c, const HelplinesScreen()),
       words: 'accident helpline அவசரம் உதவி ஆம்புலன்ஸ் காவல் போலீஸ் തീ അടിയന്തരം ആംബുലൻസ് പോലീസ്', weight: 20),

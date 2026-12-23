@@ -32,6 +32,10 @@ const skins = <Skin>[
       bg: Color(0xFFD3E9F5), card: Color(0xFFF4FAFD), ink: Color(0xFF0F2547), muted: Color(0xFF42577A), primary: Color(0xFF1D4E89), accent: Color(0xFFFFF176)),
   Skin('cream', 'Cream, ink and orange', 'க்ரீம், ஆரஞ்சு',
       bg: Color(0xFFF6ECD6), card: Color(0xFFFFFBF0), ink: Color(0xFF1E1B18), muted: Color(0xFF5E564C), primary: Color(0xFFB84D07), accent: Color(0xFFFFB066)),
+  Skin('midnight', 'Midnight black', 'நள்ளிரவுக் கருப்பு',
+      dark: true, bg: Color(0xFF000000), card: Color(0xFF16181C), ink: Color(0xFFE7E9EA), muted: Color(0xFF8B98A5), primary: Color(0xFF1D9BF0), accent: Color(0xFF8ECDF8)),
+  Skin('paperplane', 'Paper plane blue', 'காகித விமான நீலம்',
+      bg: Color(0xFFDCEAF5), card: Color(0xFFFFFFFF), ink: Color(0xFF101C27), muted: Color(0xFF546879), primary: Color(0xFF2481CC), accent: Color(0xFFA6DAFF)),
 ];
 
 final skin = ValueNotifier<Skin>(skins.first);

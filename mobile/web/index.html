@@ -39,20 +39,71 @@
   <link rel="preconnect" href="https://namma-kumari-api-2kf8.onrender.com" crossorigin>
   <style>
     body { margin: 0; background: #F7F4FF; font-family: system-ui, sans-serif; color: #17121F; }
-    #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
-    #loading b { font-size: 34px; color: #4C1D95; }
-    #loading i { width: 34px; height: 34px; border-radius: 50%; border: 4px solid #E5DEF2; border-top-color: #7C3AED; animation: turn .8s linear infinite; }
+    #loading { position: fixed; inset: 0; z-index: 9999; background: linear-gradient(#2b4a86, #f08a6a 62%, #123b5c); overflow: hidden; color: #fff; }
+    #loading canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity .6s; }
+    #loading canvas.on { opacity: 1; }
+    #loading .name { position: absolute; top: 7%; left: 16px; right: 16px; text-align: center; text-shadow: 0 2px 14px rgba(0,0,0,.45); pointer-events: none; }
+    #loading .name b { display: block; font-size: 34px; }
+    #loading .foot { position: absolute; bottom: 24px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    #loading i { width: 30px; height: 30px; border-radius: 50%; border: 4px solid rgba(255,255,255,.35); border-top-color: #fff; animation: turn .8s linear infinite; }
+    #loading button { border: 0; border-radius: 26px; padding: 14px 28px; font: 800 15px system-ui, sans-serif; color: #17121F; background: #fff; cursor: pointer; }
+    #loading a { color: #fff; font-size: 13px; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+    #loading [hidden] { display: none; }
     @keyframes turn { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
   <div id="loading">
-    <b>Naanjil</b>
-    <span>Kanyakumari in one place · கன்னியாகுமரி</span>
-    <i></i>
+    <canvas aria-label="Thiruvalluvar Statue and Kanyakumari beach in 3D"></canvas>
+    <div class="name"><b>Naanjil</b>Kanyakumari in one place · கன்னியாகுமரி</div>
+    <div class="foot">
+      <i></i>
+      <button type="button" hidden>Open Naanjil</button>
+      <a href="statue/index.html" hidden>See the statue in 4K 3D</a>
+    </div>
   </div>
+  <script type="importmap">
+  { "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+  </script>
   <script>
-    addEventListener('flutter-first-frame', function () { document.getElementById('loading').remove(); });
+    // The 3D shore stays up while the app loads. Once the app is ready it opens
+    // by itself after a few seconds, unless the visitor is looking around.
+    (function () {
+      var box = document.getElementById('loading'), canvas = box.querySelector('canvas');
+      var open = box.querySelector('button'), sea = null, ready = false, shown = 0, timer = null, gone = false, touched = false;
+      function close() {
+        if (gone) return;
+        gone = true; clearTimeout(timer);
+        if (sea) sea.dispose();
+        box.remove();
+      }
+      function settle() {
+        if (!ready || gone || touched) return;
+        clearTimeout(timer);
+        // No picture yet: give it a moment, then go straight to the app.
+        timer = setTimeout(close, shown ? Math.max(0, shown + 6000 - Date.now()) : 2500);
+      }
+      open.onclick = close;
+      canvas.addEventListener('pointerdown', function () { touched = true; clearTimeout(timer); });
+      addEventListener('flutter-first-frame', function () {
+        ready = true;
+        box.querySelector('i').hidden = true;
+        open.hidden = false;
+        box.querySelector('a').hidden = false;
+        settle();
+      });
+      // Coming back from a sign-in page goes straight in.
+      if (/(code|token|oauth)/i.test(location.search + location.hash)) return;
+      import('./statue/scene.js').then(function (m) {
+        if (gone) return;
+        sea = m.start(canvas, { quality: 'fast', view: innerWidth < innerHeight ? 'statue' : 'rocks', shadows: false });
+        canvas.classList.add('on');
+        shown = Date.now();
+        settle();
+      }).catch(function () {});
+    })();
     // The free server sleeps when idle: wake it while the app is still loading.
     fetch('https://namma-kumari-api-2kf8.onrender.com/health', { mode: 'no-cors' }).catch(function () {});
   </script>

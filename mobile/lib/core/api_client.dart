@@ -1362,7 +1362,7 @@ class ApiClient {
 
   Future<List<Map<String, dynamic>>> _getList(String path) async {
     try {
-      final response = await http.get(Uri.parse('$baseUrl$path'));
+      final response = await _read(Uri.parse('$baseUrl$path'));
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw ApiException('Could not load content.',
             statusCode: response.statusCode);
@@ -1380,7 +1380,7 @@ class ApiClient {
     var token = await _storage.read(key: 'access_token');
     if (token == null) throw const ApiException('Please sign in to continue.');
     try {
-      final response = await http.get(Uri.parse('$baseUrl$path'), headers: {
+      final response = await _read(Uri.parse('$baseUrl$path'), {
         'Authorization': 'Bearer $token',
         'Accept': 'application/json',
       });
@@ -1453,6 +1453,25 @@ class ApiClient {
     ]);
   }
 
+  /// The free server sleeps when idle and restarts on every update, and for up to
+  /// a minute it answers without the headers a browser needs. Reading again is
+  /// safe, so reads wait and retry. Writes are never repeated.
+  static const _wakeWaits = [2, 5, 10, 20];
+
+  static Future<http.Response> _read(Uri uri, [Map<String, String>? headers]) async {
+    for (var i = 0;; i++) {
+      try {
+        final response = await http.get(uri, headers: headers);
+        if (i == _wakeWaits.length || !const [502, 503, 504].contains(response.statusCode)) {
+          return response;
+        }
+      } catch (_) {
+        if (i == _wakeWaits.length) rethrow;
+      }
+      await Future<void>.delayed(Duration(seconds: _wakeWaits[i]));
+    }
+  }
+
   Future<Map<String, dynamic>> _request(
     String method,
     String path, {
@@ -1472,7 +1491,7 @@ class ApiClient {
         'PUT' =>
           await http.put(uri, headers: headers, body: jsonEncode(body ?? {})),
         'DELETE' => await http.delete(uri, headers: headers),
-        _ => await http.get(uri, headers: headers),
+        _ => await _read(uri, headers),
       };
     } catch (_) {
       throw const ApiException(
