@@ -769,6 +769,8 @@ void main() {
     expect(find.text('Photos from past years'), findsOneWidget);
     expect(find.textContaining('December 2020'), findsOneWidget);
     expect(find.textContaining('Balurbala'), findsOneWidget);
+    expect(find.text('Photo: Namma Kumari'), findsOneWidget);
+    expect(car.past.first.photo.at(330), endsWith('suchindram-car-2026-960.jpg'));
     await tester.pumpWidget(
         MaterialApp(key: UniqueKey(), home: EventsScreen(events: all)));
     await tester.pump();

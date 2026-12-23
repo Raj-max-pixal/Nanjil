@@ -471,7 +471,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
               Expanded(
                 child: GestureDetector(
                   onTap: () => openLink(p.page),
-                  child: Text('${p.credit}\nWikimedia Commons',
+                  child: Text('${p.credit}\n${p.source}'.trim(),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                           color: Colors.white,
