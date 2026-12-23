@@ -19,6 +19,7 @@ from .salons import router as salons_router, seed_salons
 from .alerts import router as alerts_router
 from .account import router as account_router
 from .board import purge as purge_board, router as board_router
+from .green import router as green_router
 from .food_share import purge as purge_food, router as food_router
 from .dams import router as dams_router
 from .events import router as events_router, seed_events
@@ -68,6 +69,7 @@ app.include_router(problems_router)
 app.include_router(events_router)
 app.include_router(board_router)
 app.include_router(food_router)
+app.include_router(green_router)
 app.include_router(account_router)
 
 

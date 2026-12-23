@@ -893,3 +893,26 @@ class FoodGiftRecord(Base):
     phone: Mapped[str] = mapped_column(String(15), default="")
     status: Mapped[str] = mapped_column(String(10), default="open", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class PlantedTreeRecord(Base):
+    """Trees someone says they planted."""
+
+    __tablename__ = "planted_trees"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), index=True)
+    species: Mapped[str] = mapped_column(String(16))
+    count: Mapped[int] = mapped_column(Integer)
+    town: Mapped[str] = mapped_column(String(80))
+    place: Mapped[str] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True)
+
+
+class PlasticPledgeRecord(Base):
+    """A promise to avoid throwaway plastic."""
+
+    __tablename__ = "plastic_pledges"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

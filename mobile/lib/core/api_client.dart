@@ -553,6 +553,17 @@ class ApiClient {
       _authorized('POST', '/admin/problem-flags/$kind/$id',
           body: {'remove': remove});
 
+  // Green Kumari -------------------------------------------------------------
+  Future<Map<String, dynamic>> getGreen() async => await hasSessionSafe()
+      ? _authorized('GET', '/green')
+      : _request('GET', '/green');
+
+  Future<Map<String, dynamic>> addTrees(Map<String, dynamic> trees) => _authorized('POST', '/green/trees', body: trees);
+
+  Future<Map<String, dynamic>> removeTrees(String id) => _authorized('DELETE', '/green/trees/$id');
+
+  Future<Map<String, dynamic>> setPledge(bool on) => _authorized(on ? 'PUT' : 'DELETE', '/green/pledge');
+
   // Charity ------------------------------------------------------------------
   Future<Map<String, dynamic>> getCharity() async => await hasSessionSafe()
       ? _authorized('GET', '/charity')

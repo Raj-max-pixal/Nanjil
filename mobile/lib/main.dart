@@ -24,6 +24,7 @@ import 'documents.dart';
 import 'empty_state.dart';
 import 'events.dart';
 import 'gov_services.dart';
+import 'green.dart';
 import 'helplines_screen.dart';
 import 'home_food.dart';
 import 'join_city_screen.dart';
@@ -1039,6 +1040,7 @@ class HomeCategories extends StatelessWidget {
         ('Community help', 'சமூக உதவி', Icons.campaign_rounded, const Color(0xFF8A1C1C), (c) => const CategoryPage('community')),
         ('Events', 'நிகழ்ச்சிகள்', Icons.celebration_rounded, const Color(0xFF6D28D9), (c) => const EventsScreen()),
         ('Charity', 'தர்மம்', Icons.volunteer_activism_rounded, const Color(0xFF14532D), (c) => const CharityScreen()),
+        ('Green Kumari', 'பசுமைக் குமரி', Icons.park_rounded, const Color(0xFF3F6212), (c) => const GreenScreen()),
         ('Emergency help, 24/7', 'அவசர உதவி', Icons.sos_rounded, const Color(0xFFDC2626), (c) => const HelplinesScreen()),
         ('Kumari Hub', 'அனைத்தும்', Icons.apps_rounded, const Color(0xFF475569), (c) => const KumariHubScreen()),
       ];
@@ -2043,6 +2045,8 @@ class KumariHubScreen extends StatelessWidget {
         Icons.campaign_rounded, Color(0xFF8A1C1C), false),
     _HubFeature('Stays and vehicle rental', 'Rooms, packages, cars and bikes',
         Icons.hotel_rounded, Color(0xFF1D4ED8), false),
+    _HubFeature('Green Kumari', 'Plant trees and skip plastic',
+        Icons.park_rounded, Color(0xFF3F6212), false),
     _HubFeature('Charity', 'Give function food to those who need it',
         Icons.volunteer_activism_rounded, Color(0xFF14532D), false),
     _HubFeature('Home food', 'Buy from neighbours, or cook and earn',
@@ -2082,6 +2086,7 @@ class KumariHubScreen extends StatelessWidget {
       'Home food' => const HomeFoodScreen(),
       'City problems' => const ProblemsScreen(),
       'Charity' => const CharityScreen(),
+      'Green Kumari' => const GreenScreen(),
       'Blood Connect' => const BoardScreen(blood: true),
       'Lost & Found' => const BoardScreen(),
       'Everyday services' => const EverydayScreen(),

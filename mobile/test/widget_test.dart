@@ -28,6 +28,7 @@ import 'package:namma_kumari/join_city_screen.dart';
 import 'package:namma_kumari/main.dart';
 import 'package:namma_kumari/notices.dart';
 import 'package:namma_kumari/charity.dart';
+import 'package:namma_kumari/green.dart';
 import 'package:namma_kumari/problems.dart';
 import 'package:namma_kumari/profile_screen.dart';
 import 'package:namma_kumari/salon_booking.dart';
@@ -1051,6 +1052,21 @@ void main() {
       for (final page in [const GiveFoodScreen(), const JoinCharityScreen(), const Scaffold(body: SingleChildScrollView(child: HomeCategories()))]) {
         await show(page);
       }
+    }
+    await tester.binding.setSurfaceSize(null);
+  });
+
+
+  testWidgets('shows green totals without naming anyone', (tester) async {
+    for (final width in [340.0, 1000.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 3200));
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: const GreenScreen(loaded: {
+        'trees': 12, 'pledges': 3, 'pledged': false, 'my_trees': 5,
+        'recent': [{'id': 't', 'species': 'neem', 'count': 5, 'town': 'Nagercoil', 'place': 'School ground', 'mine': true}],
+      })));
+      await tester.pump();
+      expect(find.text('12'), findsOneWidget);
+      expect(find.textContaining('5 × Neem'), findsOneWidget);
     }
     await tester.binding.setSurfaceSize(null);
   });
