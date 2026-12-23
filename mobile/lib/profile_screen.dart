@@ -11,6 +11,7 @@ import 'core/api_client.dart';
 import 'main.dart';
 import 'events.dart';
 import 'problems.dart';
+import 'profiles.dart';
 import 'salon_booking.dart';
 import 'salon_owner.dart';
 import 'saved_places.dart';
@@ -129,7 +130,6 @@ class _Mine extends StatefulWidget {
 }
 
 class _MineState extends State<_Mine> {
-  late Future<ProfileCounts> _counts;
   late Future<List<PostSummary>> _posts, _saved;
   int _tab = 0;
 
@@ -140,10 +140,9 @@ class _MineState extends State<_Mine> {
   }
 
   void _load() {
-    _counts = ApiClient.instance.getProfile();
     _posts = ApiClient.instance.getMyPosts();
     _saved = ApiClient.instance.getMyPosts(saved: true);
-    for (final f in <Future<Object>>[_counts, _posts, _saved]) {
+    for (final f in <Future<Object>>[_posts, _saved]) {
       f.then((_) {}, onError: (_) {}); // shown by the builders below
     }
   }
@@ -151,7 +150,7 @@ class _MineState extends State<_Mine> {
   Future<void> _refresh() async {
     setState(_load);
     try {
-      await _counts;
+      await _posts;
     } catch (_) {}
   }
 
@@ -218,45 +217,7 @@ class _MineState extends State<_Mine> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
         children: [
-          Row(children: [
-            const UserDot(size: 76),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(u.fullName,
-                        style: const TextStyle(
-                            fontSize: 21,
-                            height: 1.2,
-                            fontWeight: FontWeight.w800)),
-                    Text(u.locality, style: const TextStyle(color: _muted)),
-                  ]),
-            ),
-          ]),
-          const SizedBox(height: 18),
-          FutureBuilder<ProfileCounts>(
-            future: _counts,
-            builder: (_, s) {
-              if (s.hasError) {
-                return Row(children: [
-                  Expanded(
-                      child: Text(tr('Your numbers did not load.',
-                          'உங்கள் எண்ணிக்கைகள் ஏற்றப்படவில்லை.'))),
-                  TextButton(
-                      onPressed: () => setState(_load),
-                      child: Text(tr('Try again', 'மீண்டும் முயல்க'))),
-                ]);
-              }
-              final c = s.data;
-              return Row(children: [
-                _count(c?.posts, tr('Posts', 'பதிவுகள்')),
-                _count(c?.photos, tr('Live photos', 'படங்கள்')),
-                _count(c?.followers, tr('Followers', 'பின்தொடர்வோர்')),
-                _count(c?.following, tr('Following', 'பின்தொடர்பவை')),
-              ]);
-            },
-          ),
+          MyProfileTop(u.id),
           const SizedBox(height: 16),
           Wrap(spacing: 8, runSpacing: 8, children: [
             FilledButton(
@@ -289,6 +250,10 @@ class _MineState extends State<_Mine> {
               OutlinedButton(
                   onPressed: () => _go(const ReviewCharityScreen()),
                   child: Text(tr('Review charities', 'அறக்கட்டளைகளை ஆய்வு செய்க'))),
+            if (ApiClient.instance.canModerate)
+              OutlinedButton(
+                  onPressed: () => _go(const ReviewTicksScreen()),
+                  child: Text(tr('Review ticks', 'குறி கோரிக்கைகள்'))),
           ]),
           const SizedBox(height: 18),
           Material(
@@ -296,6 +261,8 @@ class _MineState extends State<_Mine> {
             borderRadius: BorderRadius.circular(20),
             clipBehavior: Clip.antiAlias,
             child: Column(children: [
+              _row(Icons.verified_outlined, tr('Get a blue or yellow tick', 'நீல அல்லது மஞ்சள் குறி'),
+                  () => _go(const GetTickScreen())),
               _row(Icons.campaign_outlined, tr('Report a problem', 'புகார் அளிக்க'),
                   () => _go(const ReportScreen())),
               _row(Icons.lock_person_outlined, tr('My documents', 'என் ஆவணங்கள்'),
@@ -358,50 +325,13 @@ class _MineState extends State<_Mine> {
                             'நீங்கள் சேமிக்கும் பதிவுகள் இங்கே தோன்றும்.'),
                     style: const TextStyle(color: _muted));
               }
-              return Column(children: [
-                for (final p in list)
-                  Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(15),
-                    decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(18)),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (_tab == 1)
-                            Text(p.authorName,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w800)),
-                          Text(p.body,
-                              style:
-                                  const TextStyle(fontSize: 15, height: 1.45)),
-                          const SizedBox(height: 6),
-                          Text(
-                              '${p.category} · ${p.likes} ${tr('likes', 'விருப்பங்கள்')} · ${p.comments} ${tr('comments', 'கருத்துகள்')}',
-                              style: const TextStyle(
-                                  fontSize: 12.5, color: _muted)),
-                        ]),
-                  ),
-              ]);
+              return PostGrid(list);
             },
           ),
         ],
       ),
     );
   }
-
-  Widget _count(int? n, String label) => Expanded(
-        child: Column(children: [
-          Text(n == null ? '…' : '$n',
-              style:
-                  const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-          Text(label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: _muted)),
-        ]),
-      );
 
   Widget _row(IconData icon, String label, VoidCallback onTap) => ListTile(
       leading: Icon(icon, color: _violet),

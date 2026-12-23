@@ -39,6 +39,7 @@ import 'education.dart';
 import 'everyday.dart';
 import 'prices.dart';
 import 'problems.dart';
+import 'profiles.dart';
 import 'profile_screen.dart';
 import 'saved_places.dart';
 import 'salons.dart';
@@ -1737,16 +1738,13 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
                       children: [
                     Row(children: [
                       Flexible(
-                          child: Text(widget.post.authorName,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 15, fontWeight: FontWeight.w900))),
-                      if (widget.post.officialSource != null ||
-                          widget.post.badge != 'citizen') ...[
-                        const SizedBox(width: 4),
-                        const Icon(Icons.verified,
-                            color: Color(0xFF3B82F6), size: 16),
-                      ],
+                          child: GestureDetector(
+                              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => UserProfileScreen(widget.post.authorId))),
+                              child: Text(widget.post.authorName,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      fontSize: 15, fontWeight: FontWeight.w900)))),
+                      Tick(widget.post.officialSource != null ? 'official' : widget.post.badge),
                     ]),
                     const SizedBox(height: 2),
                     Text(

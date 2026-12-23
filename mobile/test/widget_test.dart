@@ -30,6 +30,7 @@ import 'package:namma_kumari/notices.dart';
 import 'package:namma_kumari/charity.dart';
 import 'package:namma_kumari/green.dart';
 import 'package:namma_kumari/prices.dart';
+import 'package:namma_kumari/profiles.dart';
 import 'package:namma_kumari/problems.dart';
 import 'package:namma_kumari/profile_screen.dart';
 import 'package:namma_kumari/salon_booking.dart';
@@ -1091,6 +1092,28 @@ void main() {
       expect(find.text('BookMyShow'), findsOneWidget);
       await show(const Scaffold(body: PriceTiles()));
     }
+    await tester.binding.setSurfaceSize(null);
+  });
+
+
+  testWidgets('gives a blue tick to officials and a yellow one to promoters only', (tester) async {
+    expect(Tick.colorOf('official'), const Color(0xFF1D9BF0));
+    expect(Tick.colorOf('creator'), const Color(0xFFF5B301));
+    expect(Tick.colorOf('citizen'), isNull);
+    expect(Tick.colorOf('business'), isNull);
+    await tester.binding.setSurfaceSize(const Size(340, 900));
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+            body: ProfileTop({
+      'user': {'id': 'a', 'name': 'District Collector', 'username': 'collector', 'badge': 'official', 'locality': 'Nagercoil'},
+      'bio': 'Office account',
+      'avatar_url': null,
+      'posts': 3,
+      'followers': 1200,
+      'following': 4,
+    }))));
+    expect(find.byIcon(Icons.verified), findsOneWidget);
+    expect(find.text('1200'), findsOneWidget);
     await tester.binding.setSurfaceSize(null);
   });
 
