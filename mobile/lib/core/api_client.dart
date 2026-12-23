@@ -568,6 +568,20 @@ class ApiClient {
 
   Future<List<Map<String, dynamic>>> peopleOf(String id, String which) => _authorizedList('/users/$id/$which');
 
+  Future<Map<String, dynamic>> findPerson(String username) =>
+      _authorized('GET', '/people/${Uri.encodeComponent(username.replaceAll('@', ''))}');
+
+  Future<Map<String, dynamic>> getFriends() => _authorized('GET', '/friends');
+
+  Future<List<Map<String, dynamic>>> getChat(String userId) => _authorizedList('/chat/$userId');
+
+  Future<void> sendChat(String userId, String body, {double? lat, double? lng}) =>
+      _authorized('POST', '/chat/$userId', body: {'body': body, 'lat': lat, 'lng': lng});
+
+  Future<void> showMe(double lat, double lng) => _authorized('PUT', '/me/presence', body: {'lat': lat, 'lng': lng});
+
+  Future<void> hideMe() => _authorized('DELETE', '/me/presence');
+
   Future<void> setBio(String bio) => _authorized('PUT', '/users/me/bio', body: {'bio': bio.trim()});
 
   Future<void> requestTick(String badge, String organisation, String note) => _authorized('POST', '/verification/requests',

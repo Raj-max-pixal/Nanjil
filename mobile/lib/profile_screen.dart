@@ -8,6 +8,7 @@ import 'delete_account.dart';
 import 'documents.dart';
 import 'community_photos.dart';
 import 'core/api_client.dart';
+import 'friends.dart';
 import 'main.dart';
 import 'events.dart';
 import 'problems.dart';
@@ -317,6 +318,8 @@ class _MineState extends State<_Mine> {
                   () => _go(const SalonDeskScreen())),
               _row(Icons.handyman_outlined, tr('Worker bookings', 'பணியாளர் முன்பதிவுகள்'),
                   () => _go(const MyBookingsScreen())),
+              _row(Icons.chat_bubble_outline_rounded, tr('Messages and friends map', 'செய்திகள், நண்பர்கள் வரைபடம்'),
+                  () => _go(const FriendsScreen())),
               _row(Icons.forum_outlined, tr('Threads', 'உரையாடல்கள்'),
                   () => _go(const ThreadsScreen())),
               _row(Icons.text_fields_rounded,
