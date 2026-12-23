@@ -26,7 +26,37 @@ def _games(slug: str, name: str, area: str, address: str, source: str) -> dict:
 _PLAY = "https://www.playspots.in/booking-spot/"
 _JD = "https://www.justdial.com/Nagercoil/"
 
+def _listed(kind: str, slug: str, name: str, area: str, address: str, source: str, phone: str = "") -> dict:
+    return dict(id=f"shop-{kind}-{slug}", kind=kind, name=name, area=area, address=address, latitude=None, longitude=None,
+                phone=phone, source_url=source)
+
+
+_DISTRICT = "https://kanniyakumari.nic.in/public-utility-category/hospitals/"
+# Hospital names and numbers as the district website lists them.
+_HOSPITALS = [("aj", "A.J. Hospital", "Kottaram", "04652270436"), ("annai", "Annai Hospital", "Karingal", "04651266111"),
+              ("bejansing", "Bejansing Eye Hospital", "Kanniyakumari district", "04652237491"),
+              ("bensam", "Bensam Hospital", "Kanniyakumari district", "04652232532"), ("binu", "Binu Hospital", "Colachel", "04651228844"),
+              ("csi-neyyoor", "CSI Hospital, Neyyoor", "Neyyoor", "04651222222"),
+              ("csi-marthandam", "CSI Hospital, Marthandam", "Marthandam", "04651270073"),
+              ("jeyasekaran", "Dr Jeyasekaran Hospital", "Nagercoil", "04652230019"),
+              ("jawahar", "Dr. Gopalapillai Jawahar Hospital", "Kanniyakumari district", "04652223244")]
+_PARKS = [
+    ("cp-ramasamy", "Sir C.P. Ramasamy Iyer Park (children's play park)", "Nagercoil", "PWD Road, Veppamoodu Junction, Nagercoil",
+     "https://www.kanyakumarians.com/sir-c-p-ramasamy-iyer-memorial-park-nagercoil"),
+    ("anna-stadium", "Anna Stadium (sports ground)", "Vadasery", "Anna Stadium, Vadasery, near the bus stand",
+     "https://web.kheloindia.gov.in/anna-stadium-nagercoil"),
+    ("azad", "Azad Park", "Kottar", "Kottar, Nagercoil", "https://www.justdial.com/Nagercoil/Parks/nct-10355258"),
+    ("ponnappa", "Ponnappa Nadar Colony Park", "Nagercoil", "Ponnappa Nadar Colony, Nagercoil",
+     "https://www.justdial.com/Nagercoil/Parks/nct-10355258"),
+    ("priya-nagar", "Priya Nagar Eco Park", "Kottar", "Kottar, Nagercoil", "https://www.justdial.com/Nagercoil/Parks-in-Punnai-Nagar/nct-10355258"),
+    ("eco-kanyakumari", "Eco Park, Kanniyakumari", "Kanniyakumari", "Nagercoil-Kanniyakumari Main Road", "https://kanniyakumari.nic.in/?p=62786"),
+]
+
 SHOPS: list[dict] = [
+    _listed("hospital", "gmch", "Kanyakumari Government Medical College Hospital", "Asaripallam",
+            "Medical College Road, Asaripallam, Nagercoil 629201", "https://kgmc.ac.in/contact-us/", "04652223201"),
+    *[_listed("hospital", slug, name, area, area, _DISTRICT, phone) for slug, name, area, phone in _HOSPITALS],
+    *[_listed("park", *park) for park in _PARKS],
     _games("champions", "Champions Sportz World (football and box cricket turf)", "Therekalputhoor",
            "F Block, 2nd Floor, Appta Market, Therekalputhoor", "https://turftown.in/nagercoil/sports-venue/champions-sportz-world-therakalputhoor-cricket"),
     _games("elite", "Elite Sports Club (football and box cricket turf)", "Vetturnimadam", "Amman Kovil Street, Edyanvalai, Vetturnimadam",

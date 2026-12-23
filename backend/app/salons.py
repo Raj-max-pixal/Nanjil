@@ -49,10 +49,10 @@ MAX_UPCOMING = 4
 HOLDS_CHAIR = ("requested", "confirmed")
 OPEN = (*HOLDS_CHAIR, "ready")
 SHOP_KINDS = ("grocery", "mall", "market", "clothes", "jewellery", "electronics", "home", "books", "bakery", "food", "craft",
-              "print", "laundry", "tailor", "repair", "garage", "medical", "optical", "photo", "tuition", "gym", "pet", "courier", "water", "theatre", "games", "other")
+              "print", "laundry", "tailor", "repair", "garage", "medical", "optical", "photo", "tuition", "gym", "pet", "courier", "water", "theatre", "games", "hospital", "park", "other")
 # Places with many sellers have nobody to take one order. Medicines need a
 # prescription checked in person, and classes and gyms have nothing to collect.
-VISIT_ONLY = ("mall", "market", "medical", "tuition", "gym", "theatre", "games", "school", "college")
+VISIT_ONLY = ("mall", "market", "medical", "tuition", "gym", "theatre", "games", "hospital", "park", "school", "college")
 MAX_QUANTITY = 50
 MAX_COPIES = 1000
 # Booked by date: rooms by the night, vehicles by the day, or a package.

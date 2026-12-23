@@ -1039,11 +1039,13 @@ class HomeCategories extends StatelessWidget {
         ('Food & shops', 'உணவு, கடைகள்', Icons.shopping_bag_rounded, const Color(0xFFB45309), (c) => const CategoryPage('shops')),
         ('Schools & colleges', 'பள்ளி, கல்லூரி', Icons.school_rounded, const Color(0xFF1B3F8B), (c) => const CategoryPage('education')),
         ('Government services', 'அரசு சேவைகள்', Icons.account_balance_rounded, const Color(0xFF14235E), (c) => const CategoryPage('services')),
-        ('Community help', 'சமூக உதவி', Icons.campaign_rounded, const Color(0xFF8A1C1C), (c) => const CategoryPage('community')),
+        ('Community & safety', 'சமூகம், பாதுகாப்பு', Icons.campaign_rounded, const Color(0xFF8A1C1C), (c) => const CategoryPage('community')),
         ('Events', 'நிகழ்ச்சிகள்', Icons.celebration_rounded, const Color(0xFF6D28D9), (c) => const EventsScreen()),
         ('Movies', 'திரைப்படங்கள்', Icons.local_movies_rounded, const Color(0xFF9F1239), (c) => const MoviesScreen()),
         ('Games', 'விளையாட்டு', Icons.sports_esports_rounded, const Color(0xFF6D28D9), (c) => const ShopsScreen(kind: 'games')),
         ('Pixel map', 'பிக்சல் வரைபடம்', Icons.grid_view_rounded, const Color(0xFF0F766E), (c) => const PixelMapOpener()),
+        ('Hospitals', 'மருத்துவமனைகள்', Icons.local_hospital_rounded, const Color(0xFFBE123C), (c) => const ShopsScreen(kind: 'hospital')),
+        ('Parks & play', 'பூங்கா, விளையாட்டு', Icons.park_rounded, const Color(0xFF15803D), (c) => const ShopsScreen(kind: 'park')),
         ('Charity', 'தர்மம்', Icons.volunteer_activism_rounded, const Color(0xFF14532D), (c) => const CharityScreen()),
         ('Green Kumari', 'பசுமைக் குமரி', Icons.park_rounded, const Color(0xFF3F6212), (c) => const GreenScreen()),
         ('Emergency help, 24/7', 'அவசர உதவி', Icons.sos_rounded, const Color(0xFFDC2626), (c) => const HelplinesScreen()),
@@ -1112,6 +1114,37 @@ class PixelMapOpener extends StatelessWidget {
       );
 }
 
+/// Safety and health first, above what people post.
+class SafetyLinks extends StatelessWidget {
+  const SafetyLinks({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+        valueListenable: tamilOn,
+        builder: (context, _, __) => Column(children: [
+          for (final (title, text, icon, color, page) in <(String, String, IconData, Color, Widget)>[
+            (tr('Emergency help, 24/7', 'அவசர உதவி'), tr('Police, ambulance, fire, women and child helplines', 'காவல், ஆம்புலன்ஸ், தீ, பெண்கள், குழந்தைகள் உதவி எண்கள்'),
+                Icons.sos_rounded, const Color(0xFFDC2626), const HelplinesScreen()),
+            (tr('Hospitals', 'மருத்துவமனைகள்'), tr('Phone numbers and areas', 'தொலைபேசி எண்கள், பகுதிகள்'),
+                Icons.local_hospital_rounded, const Color(0xFFBE123C), const ShopsScreen(kind: 'hospital')),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Material(
+                color: color,
+                borderRadius: BorderRadius.circular(20),
+                child: ListTile(
+                  leading: Icon(icon, color: Colors.white),
+                  title: Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+                  subtitle: Text(text, style: const TextStyle(color: Color(0xFFFFE4E6))),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
+                ),
+              ),
+            ),
+        ]),
+      );
+}
+
 class CategoryPage extends StatelessWidget {
   final String which;
   const CategoryPage(this.which, {super.key});
@@ -1148,7 +1181,7 @@ class CategoryPage extends StatelessWidget {
         'shops' => const [PriceTiles(), ShopsSection(), HomeFoodBanner(), SalonsBanner(), LocalEconomySection()],
         'education' => const [EducationSection()],
         'services' => const [EverydaySection(), GovSection()],
-        _ => const [ProblemsSection(), BoardSection()],
+        _ => const [SafetyLinks(), ProblemsSection(), BoardSection()],
       };
 
   @override
@@ -1161,7 +1194,7 @@ class CategoryPage extends StatelessWidget {
           'shops' => tr('Food & shops', 'உணவு, கடைகள்'),
           'education' => tr('Schools & colleges', 'பள்ளி, கல்லூரி'),
           'services' => tr('Government services', 'அரசு சேவைகள்'),
-          _ => tr('Community help', 'சமூக உதவி'),
+          _ => tr('Community & safety', 'சமூகம், பாதுகாப்பு'),
         })),
         body: Center(
           child: ConstrainedBox(
@@ -2087,6 +2120,10 @@ class KumariHubScreen extends StatelessWidget {
         Icons.local_movies_rounded, Color(0xFF9F1239), false),
     _HubFeature('Games', 'Game cafes, VR, turfs and play zones',
         Icons.sports_esports_rounded, Color(0xFF6D28D9), false),
+    _HubFeature('Hospitals', 'Names, areas and phone numbers',
+        Icons.local_hospital_rounded, Color(0xFFBE123C), false),
+    _HubFeature('Parks & play', 'Children\'s parks, grounds and places to relax',
+        Icons.park_rounded, Color(0xFF15803D), false),
     _HubFeature('Charity', 'Give function food to those who need it',
         Icons.volunteer_activism_rounded, Color(0xFF14532D), false),
     _HubFeature('Home food', 'Buy from neighbours, or cook and earn',
@@ -2126,6 +2163,8 @@ class KumariHubScreen extends StatelessWidget {
       'Home food' => const HomeFoodScreen(),
       'City problems' => const ProblemsScreen(),
       'Charity' => const CharityScreen(),
+      'Hospitals' => const ShopsScreen(kind: 'hospital'),
+      'Parks & play' => const ShopsScreen(kind: 'park'),
       'Games' => const ShopsScreen(kind: 'games'),
       'Food prices' => const PricesScreen('food'),
       'Grocery prices' => const PricesScreen('grocery'),
