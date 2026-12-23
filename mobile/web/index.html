@@ -34,8 +34,28 @@
 
   <title>Naanjil · Kanyakumari in one place</title>
   <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://namma-kumari-api-2kf8.onrender.com" crossorigin>
+  <style>
+    body { margin: 0; background: #F7F4FF; font-family: system-ui, sans-serif; color: #17121F; }
+    #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+    #loading b { font-size: 34px; color: #4C1D95; }
+    #loading i { width: 34px; height: 34px; border-radius: 50%; border: 4px solid #E5DEF2; border-top-color: #7C3AED; animation: turn .8s linear infinite; }
+    @keyframes turn { to { transform: rotate(360deg); } }
+  </style>
 </head>
 <body>
+  <div id="loading">
+    <b>Naanjil</b>
+    <span>Kanyakumari in one place · கன்னியாகுமரி</span>
+    <i></i>
+  </div>
+  <script>
+    addEventListener('flutter-first-frame', function () { document.getElementById('loading').remove(); });
+    // The free server sleeps when idle: wake it while the app is still loading.
+    fetch('https://namma-kumari-api-2kf8.onrender.com/health', { mode: 'no-cors' }).catch(function () {});
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

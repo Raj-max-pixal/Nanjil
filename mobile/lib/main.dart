@@ -434,7 +434,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         body: Stack(fit: StackFit.expand, children: [
-          Image.asset('assets/images/kanyakumari-sunrise.png',
+          Image.asset('assets/images/kanyakumari-sunrise.jpg',
               fit: BoxFit.cover),
           const DecoratedBox(
               decoration: BoxDecoration(
@@ -1313,9 +1313,9 @@ class _GenZStories extends StatelessWidget {
           height: 92,
           child: ListView(scrollDirection: Axis.horizontal, children: [
             for (final (story, page) in <(Story, Widget Function())>[
-              (const Story(name: 'New post', initials: 'You', isMine: true, assetPath: 'assets/images/kanyakumari-sunrise.png'), () => const CreatePostScreen()),
-              (const Story(name: 'Tourism', initials: 'KK', assetPath: 'assets/images/vivekananda-rock.png'), () => const TourismScreen()),
-              (const Story(name: 'Threads', initials: 'NG', assetPath: 'assets/images/muttom-lighthouse.png'), () => const ThreadsScreen()),
+              (const Story(name: 'New post', initials: 'You', isMine: true, assetPath: 'assets/images/kanyakumari-sunrise.jpg'), () => const CreatePostScreen()),
+              (const Story(name: 'Tourism', initials: 'KK', assetPath: 'assets/images/vivekananda-rock.jpg'), () => const TourismScreen()),
+              (const Story(name: 'Threads', initials: 'NG', assetPath: 'assets/images/muttom-lighthouse.jpg'), () => const ThreadsScreen()),
               (const Story(name: 'Food', initials: '🍛'), () => const DirectoryScreen('food')),
               (const Story(name: 'Services', initials: '🧰'), () => const EverydayScreen()),
               (const Story(name: 'Problems', initials: '⚠'), () => const ProblemsScreen()),
@@ -1549,8 +1549,8 @@ class _GenZFeedState extends State<_GenZFeed> {
                       key: ValueKey(posts[i].id),
                       post: posts[i],
                       asset: i.isEven
-                          ? 'assets/images/vivekananda-rock.png'
-                          : 'assets/images/muttom-lighthouse.png',
+                          ? 'assets/images/vivekananda-rock.jpg'
+                          : 'assets/images/muttom-lighthouse.jpg',
                       accent: i.isEven
                           ? const Color(0xFF2563EB)
                           : const Color(0xFFEC4899),
@@ -3434,7 +3434,7 @@ class ExploreScreen extends StatelessWidget {
             delegate: SliverChildListDelegate(const [
               ExploreMediaTile('SUNRISE', Icons.wb_sunny_outlined,
                   [Color(0xFFF08A5D), Color(0xFF8C5B8D)],
-                  assetPath: 'assets/images/kanyakumari-sunrise.png'),
+                  assetPath: 'assets/images/kanyakumari-sunrise.jpg'),
               ExploreMediaTile('LOCAL FOOD', Icons.restaurant_outlined,
                   [Color(0xFFB85C38), Color(0xFFF1A65A)]),
               ExploreMediaTile('THIRPARAPPU', Icons.waterfall_chart_outlined,
@@ -3443,12 +3443,12 @@ class ExploreScreen extends StatelessWidget {
                   [Color(0xFF5D4037), Color(0xFFA1887F)]),
               ExploreMediaTile('VIVEKANANDA', Icons.temple_hindu_outlined,
                   [Color(0xFF1B4965), Color(0xFF5FA8D3)],
-                  assetPath: 'assets/images/vivekananda-rock.png'),
+                  assetPath: 'assets/images/vivekananda-rock.jpg'),
               ExploreMediaTile('JOBS', Icons.work_outline,
                   [Color(0xFF355070), Color(0xFF6D597A)]),
               ExploreMediaTile('MUTTOM', Icons.waves_outlined,
                   [Color(0xFF006D77), Color(0xFF83C5BE)],
-                  assetPath: 'assets/images/muttom-lighthouse.png'),
+                  assetPath: 'assets/images/muttom-lighthouse.jpg'),
               ExploreMediaTile('EVENTS', Icons.celebration_outlined,
                   [Color(0xFF9D4EDD), Color(0xFFFF6D00)]),
               ExploreMediaTile('CIVIC', Icons.campaign_outlined,
