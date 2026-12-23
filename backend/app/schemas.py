@@ -182,6 +182,8 @@ class ServiceBooking(BaseModel):
     customer_id: str
     provider_id: str
     provider_name: str
+    customer_name: str = ""
+    worker_user_id: str | None = None
     service_type: str
     description: str
     locality: str

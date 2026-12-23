@@ -15,7 +15,7 @@ from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from .db import get_session
-from .models import ChatMessageRecord, FollowRecord, PresenceRecord, UserRecord
+from .models import ChatMessageRecord, FollowRecord, PresenceRecord, ServiceBookingRecord, ServiceProviderRecord, UserRecord
 from .problems import _error
 from .ratelimit import RateLimiter
 from .repositories import CommunityRepository
@@ -85,8 +85,16 @@ def _friend_ids(session: Session, me: str) -> list[str]:
 
 def _friend(session: Session, me: str, other: str) -> None:
     person = session.get(UserRecord, other)
-    if person is None or not person.is_active or not (session.get(FollowRecord, (me, other)) and session.get(FollowRecord, (other, me))):
+    friends = session.get(FollowRecord, (me, other)) and session.get(FollowRecord, (other, me))
+    if person is None or not person.is_active or not (friends or _working_together(session, me, other)):
         raise _error(status.HTTP_403_FORBIDDEN, "not_friends", "You can message someone once you both follow each other.")
+
+
+def _working_together(session: Session, a: str, b: str) -> bool:
+    """A worker and a customer can talk while an accepted job is open."""
+    one_way = lambda customer, worker: and_(ServiceBookingRecord.customer_id == customer, ServiceProviderRecord.provider_user_id == worker)
+    return session.scalar(select(ServiceBookingRecord.id).join(ServiceProviderRecord, ServiceProviderRecord.id == ServiceBookingRecord.provider_id)
+                          .where(or_(one_way(a, b), one_way(b, a)), ServiceBookingRecord.status.in_(["confirmed", "in_progress"])).limit(1)) is not None
 
 
 def _between(a: str, b: str):
