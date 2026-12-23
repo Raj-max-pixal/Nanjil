@@ -3,14 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'city_prefs.dart';
 import 'core/api_client.dart';
-import 'empty_state.dart';
 import 'near_me.dart';
-import 'spot_detail_screen.dart' show openLink;
+import 'problems.dart';
 import 'transit_data.dart';
 import 'ui/auth_prompt.dart';
 
-const _ink = Color(0xFF17121F);
 const _muted = Color(0xFF5B5468);
 const _lime = Color(0xFFC8FF4D);
 
@@ -111,7 +110,7 @@ class _TownField extends StatelessWidget {
   Widget build(BuildContext context) => DropdownButtonFormField<String>(
         value: value,
         isExpanded: true,
-        decoration: const InputDecoration(labelText: 'Nearest town'),
+        decoration: InputDecoration(labelText: tr('Nearest town', 'அருகிலுள்ள ஊர்')),
         items: [
           for (final t in transitTowns)
             DropdownMenuItem(value: t.name, child: Text(t.name)),
@@ -237,21 +236,11 @@ class ReportScreen extends StatefulWidget {
 }
 
 class _ReportScreenState extends State<ReportScreen> {
-  static const _kinds = [
-    ('Road damage', Icons.construction_rounded),
-    ('Garbage', Icons.delete_outline_rounded),
-    ('Water supply', Icons.water_drop_outlined),
-    ('Drainage', Icons.water_damage_outlined),
-    ('Electricity', Icons.bolt_rounded),
-    ('Streetlight', Icons.lightbulb_outline_rounded),
-    ('Public transport', Icons.directions_bus_outlined),
-    ('Other', Icons.more_horiz_rounded),
-  ];
   final _title = TextEditingController(), _what = TextEditingController();
   String _kind = 'Road damage', _town = transitTowns.first.name;
   LatLng? _pin;
   Uint8List? _photo;
-  bool _own = false, _busy = false, _finding = false;
+  bool _own = false, _busy = false, _finding = false, _named = false;
 
   @override
   void dispose() {
@@ -276,7 +265,8 @@ class _ReportScreenState extends State<ReportScreen> {
     final title = _title.text.trim(), what = _what.text.trim();
     if (title.length < 5 || what.length < 10) {
       return _say(context,
-          'Add a short title and at least 10 letters about the problem.');
+          tr('Add a short title and at least 10 letters about the problem.',
+              'சிறு தலைப்பும், பிரச்சனை பற்றி குறைந்தது 10 எழுத்துகளும் எழுதவும்.'));
     }
     if (_photo != null && !_own) {
       return _say(context, 'Confirm that you took this photo.');
@@ -289,6 +279,7 @@ class _ReportScreenState extends State<ReportScreen> {
           category: _kind,
           description: what,
           locality: _town,
+          showName: _named,
           latitude: _pin?.latitude,
           longitude: _pin?.longitude);
       final note = await _sendPhoto('report:${r.id}', title, _photo);
@@ -296,18 +287,19 @@ class _ReportScreenState extends State<ReportScreen> {
       await showDialog<void>(
           context: context,
           builder: (c) => AlertDialog(
-                title: const Text('Report sent'),
-                content: Text(
-                    'Reference ${r.reference}.$note\n\nThis is a community report in this app. It does not reach a government office by itself. For an official complaint, use the grievance desk.'),
+                title: Text(tr('Posted for everyone', 'அனைவருக்கும் பதிவானது')),
+                content: Text(tr(
+                    'Reference ${r.reference}.$note\n\nShare it so more people can say "Me too". It does not reach a government office by itself; the next page helps you file it officially too.',
+                    'எண் ${r.reference}.$note\n\nமற்றவர்களும் "எனக்கும்" சொல்லப் பகிருங்கள். இது அரசு அலுவலகத்துக்குத் தானாகச் செல்லாது; அடுத்த பக்கத்தில் அதற்கான வழி உள்ளது.')),
                 actions: [
                   FilledButton(
                       onPressed: () => Navigator.pop(c),
-                      child: const Text('See my reports')),
+                      child: Text(tr('See my post', 'என் பதிவைப் பார்'))),
                 ],
               ));
       if (mounted) {
         Navigator.pushReplacement(context,
-            MaterialPageRoute(builder: (_) => const ReportsScreen(mine: true)));
+            MaterialPageRoute(builder: (_) => ProblemScreen(r.id)));
       }
     } on ApiException catch (e) {
       if (mounted) _say(context, e.message);
@@ -317,13 +309,17 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+      valueListenable: tamilOn, builder: (context, _, __) => _form(context));
+
+  Widget _form(BuildContext context) => Scaffold(
         backgroundColor: const Color(0xFFF6F4FA),
-        appBar: AppBar(title: const Text('Report a problem'), actions: [
+        appBar: AppBar(title: Text(tr('Post a problem', 'பிரச்சனையைப் பதிவிடு')), actions: [
+          const Center(child: LangToggle()),
           TextButton(
               onPressed: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const ReportsScreen())),
-              child: const Text('All reports')),
+                  MaterialPageRoute(builder: (_) => const ProblemsScreen())),
+              child: Text(tr('See all', 'அனைத்தும்'))),
         ]),
         body: Center(
           child: ConstrainedBox(
@@ -332,35 +328,35 @@ class _ReportScreenState extends State<ReportScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
                 children: [
                   Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final k in _kinds)
+                    for (final k in problemKinds.entries)
                       ChoiceChip(
-                          avatar: Icon(k.$2,
+                          avatar: Icon(k.value.$2,
                               size: 17,
-                              color: _kind == k.$1 ? _lime : _muted),
-                          label: Text(k.$1),
-                          selected: _kind == k.$1,
+                              color: _kind == k.key ? _lime : _muted),
+                          label: Text(problemKind(k.key)),
+                          selected: _kind == k.key,
                           showCheckmark: false,
                           labelStyle: TextStyle(
                               fontWeight: FontWeight.w800,
-                              color: _kind == k.$1
+                              color: _kind == k.key
                                   ? _lime
                                   : const Color(0xFF4B4458)),
-                          onSelected: (_) => setState(() => _kind = k.$1)),
+                          onSelected: (_) => setState(() => _kind = k.key)),
                   ]),
                   const SizedBox(height: 16),
                   TextField(
                       controller: _title,
                       maxLength: 140,
-                      decoration: const InputDecoration(
-                          labelText: 'Short title',
-                          hintText: 'Deep pothole near the school')),
+                      decoration: InputDecoration(
+                          labelText: tr('Short title', 'சிறு தலைப்பு'),
+                          hintText: tr('Deep pothole near the school', 'பள்ளி அருகே ஆழமான பள்ளம்'))),
                   const SizedBox(height: 6),
                   TextField(
                       controller: _what,
                       minLines: 3,
                       maxLines: 7,
-                      decoration: const InputDecoration(
-                          labelText: 'What is wrong, and exactly where?')),
+                      decoration: InputDecoration(
+                          labelText: tr('What is wrong, and exactly where?', 'என்ன பிரச்சனை, எங்கே?'))),
                   const SizedBox(height: 14),
                   _TownField(_town, (v) => setState(() => _town = v)),
                   SwitchListTile(
@@ -368,10 +364,22 @@ class _ReportScreenState extends State<ReportScreen> {
                     value: _pin != null,
                     onChanged: _finding || _busy ? null : _locate,
                     title: Text(
-                        _finding ? 'Finding you…' : 'I am at the problem now',
+                        _finding
+                            ? tr('Finding you…', 'இடம் தேடுகிறது…')
+                            : tr('I am at the problem now', 'நான் இப்போது அந்த இடத்தில் இருக்கிறேன்'),
                         style: const TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: const Text(
-                        'Adds a public map pin where you are standing. Leave it off if you are at home.'),
+                    subtitle: Text(tr(
+                        'Adds a public map pin where you are standing. Leave it off if you are at home.',
+                        'நீங்கள் நிற்கும் இடம் வரைபடத்தில் பொதுவாகத் தெரியும். வீட்டில் இருந்தால் அணைத்து வைக்கவும்.')),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _named,
+                    onChanged: _busy ? null : (v) => setState(() => _named = v),
+                    title: Text(tr('Show my name on this post', 'பதிவில் என் பெயரைக் காட்டு'),
+                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Text(tr('Off means people see the problem, not who posted it. Your comments always show your name.',
+                        'அணைத்தால் யார் பதிவிட்டார் எனத் தெரியாது. உங்கள் கருத்துகளில் பெயர் தெரியும்.')),
                   ),
                   const SizedBox(height: 6),
                   PhotoBox(
@@ -385,151 +393,15 @@ class _ReportScreenState extends State<ReportScreen> {
                   const SizedBox(height: 18),
                   FilledButton(
                       onPressed: _busy ? null : _send,
-                      child: _busyOr(_busy, 'Send report')),
+                      child: _busyOr(_busy, tr('Post for everyone to see', 'அனைவரும் பார்க்கப் பதிவிடு'))),
                   const SizedBox(height: 10),
-                  const Text(
-                      'Everyone can read reports, without your name. Do not write phone numbers or names. In danger, call 112.',
-                      style: TextStyle(
+                  Text(
+                      tr('Everyone can read this. Write about the problem, not about private people. Leave out phone numbers. In danger, call 112.',
+                          'இதை அனைவரும் படிக்கலாம். பிரச்சனையைப் பற்றி மட்டும் எழுதவும்; தனிநபர் பெயர், தொலைபேசி எண் வேண்டாம். ஆபத்தில் 112 அழைக்கவும்.'),
+                      style: const TextStyle(
                           fontSize: 13, height: 1.45, color: _muted)),
                 ]),
           ),
         ),
-      );
-}
-
-/// Problems people reported, newest first.
-class ReportsScreen extends StatefulWidget {
-  final bool mine;
-  const ReportsScreen({super.key, this.mine = false});
-  @override
-  State<ReportsScreen> createState() => _ReportsScreenState();
-}
-
-class _ReportsScreenState extends State<ReportsScreen> {
-  late bool _mine = widget.mine;
-  late Future<List<Report>> _data = _load();
-
-  Future<List<Report>> _load() => ApiClient.instance.getReports(mine: _mine);
-
-  static String _status(String s) => switch (s) {
-        'submitted' => 'Sent',
-        'awaiting_review' => 'Being checked',
-        'verified' => 'Checked',
-        'assigned' => 'Assigned',
-        'in_progress' => 'Work started',
-        'resolved' => 'Fixed',
-        'closed' => 'Closed',
-        'rejected' => 'Not accepted',
-        'duplicate' => 'Already reported',
-        'reopened' => 'Opened again',
-        _ => 'More details needed',
-      };
-
-  Future<void> _switch(bool mine) async {
-    if (mine && !await ensureSignedIn(context)) return;
-    if (mounted) {
-      setState(() {
-        _mine = mine;
-        _data = _load();
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFFF6F4FA),
-        appBar: AppBar(title: const Text('Problem reports')),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 680),
-            child: ListView(padding: const EdgeInsets.all(12), children: [
-              Wrap(spacing: 8, children: [
-                for (final t in const [(false, 'Everyone'), (true, 'Mine')])
-                  ChoiceChip(
-                      label: Text(t.$2),
-                      selected: _mine == t.$1,
-                      showCheckmark: false,
-                      labelStyle: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: _mine == t.$1
-                              ? _lime
-                              : const Color(0xFF4B4458)),
-                      onSelected: (_) => _switch(t.$1)),
-              ]),
-              FutureBuilder<List<Report>>(
-                future: _data,
-                builder: (context, s) {
-                  if (s.hasError) {
-                    return EmptyNote(
-                        icon: Icons.wifi_off_rounded,
-                        title: 'Reports did not load',
-                        body: 'Check your connection and try again.',
-                        actions: [
-                          ('Try again', () => setState(() => _data = _load()))
-                        ]);
-                  }
-                  if (s.connectionState != ConnectionState.done) {
-                    return const Padding(
-                        padding: EdgeInsets.all(40),
-                        child: Center(child: CircularProgressIndicator()));
-                  }
-                  if (s.data!.isEmpty) {
-                    return EmptyNote(
-                        icon: Icons.task_alt_rounded,
-                        title: _mine
-                            ? 'You have not reported anything'
-                            : 'No reports yet',
-                        body: 'See a pothole or a broken streetlight? Report it.');
-                  }
-                  return Column(
-                      children: [for (final r in s.data!) _card(r)]);
-                },
-              ),
-            ]),
-          ),
-        ),
-      );
-
-  Widget _card(Report r) => Container(
-        width: double.infinity,
-        margin: const EdgeInsets.only(top: 10),
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-            color: Colors.white, borderRadius: BorderRadius.circular(22)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (r.photoUrl != null)
-            Image.network(r.photoUrl!,
-                height: 200,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(r.title,
-                  style: const TextStyle(
-                      fontSize: 17, fontWeight: FontWeight.w800, color: _ink)),
-              const SizedBox(height: 3),
-              Text('${_status(r.status)} · ${r.category} · ${r.locality}',
-                  style: const TextStyle(fontSize: 13, color: _muted)),
-              const SizedBox(height: 8),
-              Text(r.description,
-                  style: const TextStyle(fontSize: 14, height: 1.45)),
-              const SizedBox(height: 8),
-              Row(children: [
-                Expanded(
-                    child: Text(r.reference,
-                        style: const TextStyle(fontSize: 12.5, color: _muted))),
-                if (r.latitude != null && r.longitude != null)
-                  TextButton.icon(
-                      onPressed: () => openLink(
-                          'https://www.google.com/maps/search/?api=1&query=${r.latitude},${r.longitude}'),
-                      icon: const Icon(Icons.location_on_rounded, size: 18),
-                      label: const Text('Map')),
-              ]),
-            ]),
-          ),
-        ]),
       );
 }

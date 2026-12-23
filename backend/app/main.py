@@ -10,7 +10,7 @@ from .db import get_session, initialize_database, session_factory
 from .repositories import CommunityRepository, ComplaintRepository, ContentRepository, PlaceRepository, ServiceRepository
 from .media_service import create_intent, finalize_upload, media_path
 from .models import MediaRecord, UserRecord
-from .ratelimit import spot_photo_limiter, city_person_limiter, place_submission_limiter, login_limiter, refresh_limiter, register_limiter, report_limiter, verification_limiter
+from .ratelimit import problem_limiter, spot_photo_limiter, city_person_limiter, place_submission_limiter, login_limiter, refresh_limiter, register_limiter, report_limiter, verification_limiter
 from .schemas import Announcement, AnnouncementCreate, AuditEntry, ContentReport, ContentReportCreate, ReportDecision, VerificationDecision, VerificationRequest, VerificationRequestCreate
 from .trust import TrustRepository, add_audit
 from .import_osm import import_places
@@ -18,6 +18,7 @@ from .oauth import router as oauth_router
 from .salons import router as salons_router, seed_salons
 from .alerts import router as alerts_router
 from .dams import router as dams_router
+from .problems import no_phone_number, router as problems_router
 from .vault import router as vault_router
 from .city import CityPerson, CityPersonSubmit, CityRepository
 from .places_catalog import CATEGORIES
@@ -56,6 +57,7 @@ app.include_router(vault_router)
 app.include_router(dams_router)
 app.include_router(salons_router)
 app.include_router(alerts_router)
+app.include_router(problems_router)
 
 
 def _error(code: int, key: str, message: str) -> HTTPException:
@@ -208,9 +210,10 @@ def list_complaints(session: Annotated[Session, Depends(get_session)], status_fi
     return ComplaintRepository(session).list(status_filter)
 
 
-@app.post("/api/v1/complaints", response_model=Complaint, status_code=status.HTTP_201_CREATED)
+@app.post("/api/v1/complaints", response_model=Complaint, status_code=status.HTTP_201_CREATED, dependencies=[Depends(problem_limiter)])
 def submit_complaint(payload: ComplaintCreate, user: Annotated[dict, Depends(require_permission("complaint:create"))], session: Annotated[Session, Depends(get_session)]) -> Complaint:
     try:
+        no_phone_number(f"{payload.title} {payload.description}")
         return ComplaintRepository(session).create(payload, user["id"])
     except ValueError:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "media_not_attachable", "message": "One or more report attachments are unavailable."}) from None

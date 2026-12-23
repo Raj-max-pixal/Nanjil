@@ -16,6 +16,7 @@ from .models import (
     ContentReportRecord,
     JobRecord,
     PostRecord,
+    ProblemCommentRecord,
     RentalRecord,
     ServiceBookingRecord,
     ThreadRecord,
@@ -166,6 +167,8 @@ class TrustRepository:
             "thread": [ThreadRecord],
             "user": [UserRecord],
             "listing": [RentalRecord, JobRecord],
+            "problem": [ComplaintRecord],
+            "problem_comment": [ProblemCommentRecord],
         }[target_type]
         return any(self.session.get(model, target_id) is not None for model in models)
 

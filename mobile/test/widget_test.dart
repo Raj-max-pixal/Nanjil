@@ -22,6 +22,7 @@ import 'package:namma_kumari/home_food.dart';
 import 'package:namma_kumari/join_city_screen.dart';
 import 'package:namma_kumari/main.dart';
 import 'package:namma_kumari/notices.dart';
+import 'package:namma_kumari/problems.dart';
 import 'package:namma_kumari/profile_screen.dart';
 import 'package:namma_kumari/salon_booking.dart';
 import 'package:namma_kumari/salon_owner.dart';
@@ -234,8 +235,10 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(420, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const MaterialApp(home: ReportScreen()));
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
-    await tester.tap(find.text('Send report'));
+    // Neither the place nor the name is shared unless asked for.
+    expect(tester.widgetList<Switch>(find.byType(Switch)).map((s) => s.value),
+        [false, false]);
+    await tester.tap(find.text('Post for everyone to see'));
     await tester.pump();
     expect(find.textContaining('Add a short title'), findsOneWidget);
   });
@@ -649,6 +652,68 @@ void main() {
                 ? '{"end":"2030-12-28","days":2,"price":3600,"free":2}'
                 : '[]',
             200)));
+  });
+
+  testWidgets('city problems can be read, sorted, supported and discussed',
+      (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    addTearDown(() => tamilOn.value = false);
+    Problem problem(String id, String title,
+            {int supports = 0, String status = 'submitted', bool mine = false, String hidden = ''}) =>
+        Problem.fromJson({
+          'id': id, 'reference': 'NK-261223-0001', 'title': title, 'category': 'Road damage',
+          'description': 'Two bikes slipped here last week, near the long wall of the old school.',
+          'locality': id == 'a' ? 'Nagercoil' : 'Kanyakumari', 'status': status, 'official': false,
+          'department': null, 'latitude': 8.18, 'longitude': 77.41, 'photo_url': null,
+          'name': mine ? 'Raj' : null, 'hidden': hidden, 'mine': mine, 'supports': supports,
+          'supported': false, 'comments': 1, 'created_at': '2026-12-20T04:20:00Z', 'updated_at': '2026-12-20T04:20:00Z',
+          'discussion': [
+            {'id': 'c', 'name': 'Maria', 'body': 'Same here', 'mine': mine, 'created_at': '2026-12-21T04:20:00Z'}
+          ],
+          'steps': [
+            if (status == 'resolved') {'status': 'resolved', 'note': null, 'created_at': '2026-12-22T04:20:00Z'}
+          ],
+        });
+    final a = problem('a', 'Deep pothole near the bus stand');
+    final b = problem('b', 'Streetlight is out', supports: 7);
+    final done = problem('d', 'Garbage was cleared', status: 'resolved', mine: true);
+    final held = problem('h', 'Waiting for a check', mine: true, hidden: 'reported');
+    for (final tamil in [true, false]) {
+      tamilOn.value = tamil;
+      for (final width in [340.0, 1000.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 3200));
+        for (final page in [
+          ProblemsScreen(problems: [a, b, done, held]),
+          const ProblemsScreen(problems: []),
+          for (final p in [a, done, held]) ProblemScreen(p.id, loaded: p),
+          const ReportScreen(),
+          const Scaffold(body: ProblemsSection()),
+        ]) {
+          await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+      }
+    }
+    await tester.binding.setSurfaceSize(const Size(420, 3200));
+    await tester.pumpWidget(MaterialApp(
+        key: UniqueKey(), home: ProblemsScreen(problems: [a, b, done])));
+    await tester.pump();
+    double top(String t) => tester.getTopLeft(find.text(t)).dy;
+    expect(top(a.title), lessThan(top(b.title)));
+    expect(find.text(done.title), findsNothing);
+    await tester.tap(find.text('Most affected'));
+    await tester.pump();
+    expect(top(b.title), lessThan(top(a.title)));
+    expect(find.text('Me too · 8'), findsOneWidget);
+    await tester.tap(find.text('Me too · 8'));
+    await tester.pumpAndSettle();
+    expect(find.text('Skip, just explore'), findsOneWidget);
+    await tester.pumpWidget(MaterialApp(
+        key: UniqueKey(), home: ProblemScreen('d', loaded: done)));
+    await tester.pump();
+    expect(find.text('It is back again'), findsOneWidget);
+    expect(find.textContaining('not by a government office'), findsOneWidget);
   });
 
   testWidgets('documents ask guests to sign in', (tester) async {

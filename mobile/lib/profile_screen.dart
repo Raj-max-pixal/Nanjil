@@ -268,6 +268,10 @@ class _MineState extends State<_Mine> {
               OutlinedButton(
                   onPressed: () => _go(const ReviewSalonsScreen()),
                   child: Text(tr('Review shops', 'கடைகளை ஆய்வு செய்க'))),
+            if (ApiClient.instance.canModerate)
+              OutlinedButton(
+                  onPressed: () => _go(const ReviewProblemsScreen()),
+                  child: Text(tr('Review problems', 'பிரச்சனைப் பதிவுகளை ஆய்வு செய்க'))),
           ]),
           const SizedBox(height: 18),
           Material(
@@ -280,7 +284,7 @@ class _MineState extends State<_Mine> {
               _row(Icons.lock_person_outlined, tr('My documents', 'என் ஆவணங்கள்'),
                   () => _go(const DocumentsScreen())),
               _row(Icons.fact_check_outlined, tr('My reports', 'என் புகார்கள்'),
-                  () => _go(const ReportsScreen(mine: true))),
+                  () => _go(const ProblemsScreen(mine: true))),
               _row(Icons.bookmark_border_rounded, tr('Saved places', 'சேமித்த இடங்கள்'),
                   () => _go(const SavedPlacesScreen(find: savedPlaceItem))),
               _row(Icons.shopping_bag_outlined, tr('Bookings and orders', 'முன்பதிவுகள், ஆர்டர்கள்'),

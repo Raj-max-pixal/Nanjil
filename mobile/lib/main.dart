@@ -31,6 +31,7 @@ import 'near_me.dart';
 import 'notices.dart';
 import 'photo_data.dart';
 import 'platform/web_tools.dart' show cleanAddressBar;
+import 'problems.dart';
 import 'profile_screen.dart';
 import 'saved_places.dart';
 import 'salons.dart';
@@ -597,8 +598,11 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
-    // Opened from an alert.
-    final go = Uri.base.queryParameters['go'];
+    // Opened from an alert or a shared link.
+    final problem = Uri.base.queryParameters['problem'];
+    final go = problem == null
+        ? Uri.base.queryParameters['go']
+        : 'problem-$problem';
     if (go != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         cleanAddressBar();
@@ -995,6 +999,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 12),
                               const _GenZStories(),
                               const SizedBox(height: 12),
+                              const ProblemsSection(),
+                              const SizedBox(height: 12),
                               const _HubRibbon(),
                               const SizedBox(height: 12),
                               const GovSection(),
@@ -1293,7 +1299,7 @@ class _GenZStories extends StatelessWidget {
               (const Story(name: 'Tourism', initials: 'KK', assetPath: 'assets/images/vivekananda-rock.png'), () => const TourismScreen()),
               (const Story(name: 'Threads', initials: 'NG', assetPath: 'assets/images/muttom-lighthouse.png'), () => const ThreadsScreen()),
               (const Story(name: 'Food', initials: '🍛'), () => const DirectoryScreen('food')),
-              (const Story(name: 'Problems', initials: '⚠'), () => const ReportsScreen()),
+              (const Story(name: 'Problems', initials: '⚠'), () => const ProblemsScreen()),
               (const Story(name: 'Shops', initials: '🛍'), () => const LocalEconomyScreen()),
               (const Story(name: 'Events', initials: '🎉'), () => const EventsScreen()),
               (const Story(name: 'Travel', initials: '🌴'), () => const TransitScreen()),
@@ -2281,6 +2287,8 @@ class KumariHubScreen extends StatelessWidget {
         Icons.grid_on_rounded, Color(0xFF0EA5E9), false),
     _HubFeature('Shops and restaurants', 'Supermarkets, malls, food and more',
         Icons.shopping_bag_rounded, Color(0xFF0F766E), false),
+    _HubFeature('City problems', 'Post, support, comment and share',
+        Icons.campaign_rounded, Color(0xFF8A1C1C), false),
     _HubFeature('Stays and vehicle rental', 'Rooms, packages, cars and bikes',
         Icons.hotel_rounded, Color(0xFF1D4ED8), false),
     _HubFeature('Home food', 'Buy from neighbours, or cook and earn',
@@ -2318,6 +2326,7 @@ class KumariHubScreen extends StatelessWidget {
       'Shops and restaurants' => const ShopsScreen(),
       'Stays and vehicle rental' => const TravelScreen(),
       'Home food' => const HomeFoodScreen(),
+      'City problems' => const ProblemsScreen(),
       'Salons and stylists' => const SalonsScreen(),
       'Put me on the map' => const JoinCityScreen(),
       'Plan my day' => DayPlannerScreen(fallback: [
@@ -2666,6 +2675,9 @@ final _appPages = <SearchItem>[
   SearchItem('Hospitals', 'Directory with directions', Icons.local_hospital_rounded,
       (c) => _go(c, const DirectoryScreen('hospital')),
       words: 'hospital doctor clinic medical மருத்துவமனை மருத்துவர் டாக்டர் ആശുപത്രി ഡോക്ടർ', weight: 19),
+  SearchItem('City problems', 'See, support, comment and share', Icons.forum_rounded,
+      (c) => _go(c, const ProblemsScreen()),
+      words: 'problem problems complaint complain issue public city நகர பிரச்சனைகள் புகார்கள் പ്രശ്നങ്ങൾ', weight: 13),
   SearchItem('Report a problem', 'Road, water, garbage, streetlight', Icons.campaign_rounded,
       (c) => _go(c, const ReportScreen()),
       words: 'complaint reports pothole drainage electricity broken புகார் குடிநீர் தண்ணீர் சாலை குப்பை தெருவிளக்கு மின்சாரம் பிரச்சனை പരാതി വെള്ളം റോഡ് മാലിന്യം', weight: 15),

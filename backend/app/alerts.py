@@ -53,6 +53,11 @@ WORDS: dict[str, tuple[str, str, str, str, str]] = {
     "claim_approved": ("desk", "You are the owner now", "Add your prices and hours for {place}.", "இப்போது நீங்கள் உரிமையாளர்", "{place}-க்கு விலை, நேரம் சேர்க்கவும்."),
     "claim_rejected": ("desk", "Request not approved", "{place}: {reason}", "கோரிக்கை ஏற்கப்படவில்லை", "{place}: {reason}"),
     "check_waiting": ("review", "Something to check", "{place} is waiting in Review shops.", "சரிபார்க்க வேண்டும்", "{place} ஆய்வுக்குக் காத்திருக்கிறது."),
+    "problem_comment": ("problem-{id}", "New comment", "On the problem you posted: {what}", "புதிய கருத்து", "நீங்கள் பதிவிட்ட பிரச்சனையில்: {what}"),
+    "problem_fixed": ("problem-{id}", "Marked as fixed", "{what}. Is it fixed for you too?", "சரியானதாகக் குறிக்கப்பட்டது", "{what}. உங்களுக்கும் சரியாகிவிட்டதா?"),
+    "problem_reopened": ("problem-{id}", "Problem is back", "{what}", "பிரச்சனை மீண்டும் உள்ளது", "{what}"),
+    "problem_removed": ("problem-mine", "Post removed", "A moderator removed: {what}", "பதிவு நீக்கப்பட்டது", "மதிப்பாய்வாளர் நீக்கினார்: {what}"),
+    "problem_flagged": ("problem-review", "Something to check", "People reported: {what}", "சரிபார்க்க வேண்டும்", "மக்கள் புகார் செய்தது: {what}"),
     "test": ("alerts", "Alerts are on", "You will hear about your bookings and orders here.", "அறிவிப்புகள் இயங்குகின்றன", "உங்கள் முன்பதிவு, ஆர்டர் செய்திகள் இங்கே வரும்."),
 }
 
@@ -97,7 +102,7 @@ def words(code: str, data: dict, language: str) -> tuple[str, str, str]:
     go, *texts = WORDS[code]
     title, body = texts[2:] if language == "ta" else texts[:2]
     filled = body.format_map({"what": "", "when": "", "place": "", "reason": "", **data})
-    return title, " ".join(filled.split()), go
+    return title, " ".join(filled.split()), go.format_map({"id": "", **data})
 
 
 def _b64(raw: bytes) -> str:

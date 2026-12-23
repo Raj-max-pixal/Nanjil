@@ -116,6 +116,7 @@ class ComplaintCreate(BaseModel):
     locality: str
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
+    show_name: bool = False
     urgency: str = "normal"
     media_ids: list[str] = Field(default_factory=list, max_length=5)
 
@@ -409,6 +410,8 @@ class ReportTarget(StrEnum):
     thread = "thread"
     listing = "listing"
     user = "user"
+    problem = "problem"
+    problem_comment = "problem_comment"
 
 
 class ContentReportCreate(BaseModel):
