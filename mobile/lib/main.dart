@@ -1111,6 +1111,11 @@ class PixelMapOpener extends StatelessWidget {
                   onPressed: () => launchUrl(Uri.parse(pixelUrl)),
                   icon: const Icon(Icons.map_rounded),
                   label: Text(tr('Open the map', 'வரைபடத்தைத் திற'))),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                  onPressed: () => launchUrl(Uri.parse('https://pixels-of-nagercoil.vercel.app'), mode: LaunchMode.externalApplication),
+                  icon: const Icon(Icons.open_in_new_rounded),
+                  label: const Text('Pixels of Nagercoil')),
             ]),
           ),
         ),
