@@ -16,6 +16,7 @@ import 'package:namma_kumari/core/api_client.dart';
 import 'package:namma_kumari/dams.dart';
 import 'package:namma_kumari/day_planner.dart';
 import 'package:namma_kumari/documents.dart';
+import 'package:namma_kumari/events.dart';
 import 'package:namma_kumari/gov_services.dart';
 import 'package:namma_kumari/helplines_screen.dart';
 import 'package:namma_kumari/home_food.dart';
@@ -714,6 +715,64 @@ void main() {
     await tester.pump();
     expect(find.text('It is back again'), findsOneWidget);
     expect(find.textContaining('not by a government office'), findsOneWidget);
+  });
+
+  testWidgets('events show dates, holidays and a calendar entry', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    addTearDown(() => tamilOn.value = false);
+    final n = istNow();
+    String on(int days) => isoDay(DateTime(n.year, n.month, n.day + days));
+    CityEvent event(String id, String title, int from, int to,
+            {String basis = 'official', String holiday = '', String time = '', bool mine = false, bool cancelled = false, String status = 'approved'}) =>
+        CityEvent.fromJson({
+          'id': id, 'title': title, 'title_ta': mine ? '' : 'மண்டைக்காடு மாசிக் கொடை விழா', 'kind': 'temple', 'basis': basis,
+          'link': 'https://example.org', 'place': 'Bhagavathi Amman Temple', 'town': 'Nagercoil',
+          'summary': 'Ten days of processions, music and dance', 'summary_ta': '', 'day': on(from), 'end_day': on(to),
+          'time': time, 'holiday': holiday, 'price': mine ? 'Free' : '', 'phone': mine ? '9445519644' : '', 'photo_url': null,
+          'status': status, 'review_note': null, 'cancelled': cancelled, 'mine': mine, 'going': 3, 'i_go': false,
+        });
+    final now = event('a', 'Car festival', -2, 3, basis: 'news', holiday: 'local');
+    final later = event('b', 'Harvest day', 40, 40, holiday: 'state');
+    final guess = event('c', 'Temple Kodai', 60, 69, basis: 'expected');
+    final own = event('d', 'Open chess day', 1, 1, basis: 'organiser', time: '09:30', mine: true);
+    final off = event('e', 'Rained off', 5, 5, basis: 'organiser', mine: true, cancelled: true);
+    final all = [now, own, off, later, guess];
+    for (final tamil in [true, false]) {
+      tamilOn.value = tamil;
+      for (final width in [340.0, 1000.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 3200));
+        for (final page in [
+          EventsScreen(events: all),
+          const EventsScreen(events: []),
+          for (final e in all) EventScreen(e.id, loaded: e),
+          const AddEventScreen(),
+          Scaffold(body: SingleChildScrollView(child: EventsSection(events: all))),
+        ]) {
+          await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+      }
+    }
+    await tester.binding.setSurfaceSize(const Size(420, 3200));
+    await tester.pumpWidget(
+        MaterialApp(key: UniqueKey(), home: EventsScreen(events: all)));
+    await tester.pump();
+    expect(find.text('On now'), findsOneWidget);
+    expect(find.text('Tomorrow'), findsOneWidget);
+    expect(find.text('In 40 days'), findsOneWidget);
+    expect(find.text('Expected date'), findsOneWidget);
+    await tester.tap(find.text('Holidays'));
+    await tester.pump();
+    expect(find.text('Harvest day'), findsOneWidget);
+    expect(find.text('Temple Kodai'), findsNothing);
+    final day = on(1).replaceAll('-', '');
+    expect(own.ics, contains('DTSTART;TZID=Asia/Kolkata:${day}T093000'));
+    expect(own.ics, contains('DTEND;TZID=Asia/Kolkata:${day}T113000'));
+    expect(own.ics, contains('LOCATION:Bhagavathi Amman Temple\\, Nagercoil'));
+    expect(guess.ics, contains('DTEND;VALUE=DATE:${on(70).replaceAll('-', '')}'));
+    expect(Uri.parse(later.googleLink).queryParameters['dates'],
+        '${on(40)}/${on(41)}'.replaceAll('-', ''));
   });
 
   testWidgets('documents ask guests to sign in', (tester) async {

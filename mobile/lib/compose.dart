@@ -20,7 +20,7 @@ void _say(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
 /// Sends the photo after its post or report exists. Returns a line to show.
-Future<String> _sendPhoto(String target, String caption, Uint8List? bytes) async {
+Future<String> sendPhoto(String target, String caption, Uint8List? bytes) async {
   if (bytes == null) return '';
   try {
     await ApiClient.instance.uploadSpotPhoto(
@@ -156,7 +156,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     try {
       final post = await ApiClient.instance
           .createPost(body: body, category: _category, location: _town);
-      final note = await _sendPhoto('post:${post['id']}', body, _photo);
+      final note = await sendPhoto('post:${post['id']}', body, _photo);
       feedChanged.value++;
       messenger.showSnackBar(SnackBar(content: Text('Posted.$note')));
       if (mounted) Navigator.pop(context, true);
@@ -282,7 +282,7 @@ class _ReportScreenState extends State<ReportScreen> {
           showName: _named,
           latitude: _pin?.latitude,
           longitude: _pin?.longitude);
-      final note = await _sendPhoto('report:${r.id}', title, _photo);
+      final note = await sendPhoto('report:${r.id}', title, _photo);
       if (!mounted) return;
       await showDialog<void>(
           context: context,

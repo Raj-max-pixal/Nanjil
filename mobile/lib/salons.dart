@@ -203,6 +203,7 @@ const _monthsTa = [
   'ஜூலை', 'ஆக', 'செப்', 'அக்', 'நவ', 'டிச',
 ];
 
+String monthName(int m) => tr(_months[m - 1], _monthsTa[m - 1]);
 String weekdayName(int i) => tr(_days[i], _daysTa[i]);
 String niceDay(DateTime d) =>
     '${weekdayName(d.weekday - 1)}, ${d.day} ${tr(_months[d.month - 1], _monthsTa[d.month - 1])}';

@@ -21,6 +21,7 @@ import 'dams.dart';
 import 'day_planner.dart';
 import 'documents.dart';
 import 'empty_state.dart';
+import 'events.dart';
 import 'gov_services.dart';
 import 'helplines_screen.dart';
 import 'home_food.dart';
@@ -600,9 +601,12 @@ class _AppShellState extends State<AppShell> {
     super.initState();
     // Opened from an alert or a shared link.
     final problem = Uri.base.queryParameters['problem'];
-    final go = problem == null
-        ? Uri.base.queryParameters['go']
-        : 'problem-$problem';
+    final event = Uri.base.queryParameters['event'];
+    final go = problem != null
+        ? 'problem-$problem'
+        : event != null
+            ? 'event-$event'
+            : Uri.base.queryParameters['go'];
     if (go != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         cleanAddressBar();
@@ -999,6 +1003,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 12),
                               const _GenZStories(),
                               const SizedBox(height: 12),
+                              const EventsSection(),
+                              const SizedBox(height: 12),
                               const ProblemsSection(),
                               const SizedBox(height: 12),
                               const _HubRibbon(),
@@ -1037,7 +1043,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ('Salons', Icons.content_cut_rounded, const Color(0xFF9D2F6B), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalonsScreen()))),
                                 ('Dam levels', Icons.water_rounded, const Color(0xFF0369A1), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DamsScreen()))),
                                 ('Restaurants', Icons.restaurant_rounded, const Color(0xFFB45309), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('food')))),
-                                ('Festivals', Icons.celebration_rounded, const Color(0xFF9333EA), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FestivalsScreen()))),
+                                ('Festivals', Icons.celebration_rounded, const Color(0xFF9333EA), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EventsScreen()))),
                                 ('Taste of Kumari', Icons.eco_rounded, const Color(0xFF15803D), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TasteScreen()))),
                                 ('Police', Icons.local_police_rounded, const Color(0xFF1D4ED8), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('police')))),
                                 ('City map', Icons.map_rounded, const Color(0xFF0891B2), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MapScreen()))),
@@ -2287,6 +2293,8 @@ class KumariHubScreen extends StatelessWidget {
         Icons.grid_on_rounded, Color(0xFF0EA5E9), false),
     _HubFeature('Shops and restaurants', 'Supermarkets, malls, food and more',
         Icons.shopping_bag_rounded, Color(0xFF0F766E), false),
+    _HubFeature('Festivals and events', 'Dates, holidays and local events',
+        Icons.celebration_rounded, Color(0xFF5B1A6E), false),
     _HubFeature('City problems', 'Post, support, comment and share',
         Icons.campaign_rounded, Color(0xFF8A1C1C), false),
     _HubFeature('Stays and vehicle rental', 'Rooms, packages, cars and bikes',
@@ -2327,6 +2335,7 @@ class KumariHubScreen extends StatelessWidget {
       'Stays and vehicle rental' => const TravelScreen(),
       'Home food' => const HomeFoodScreen(),
       'City problems' => const ProblemsScreen(),
+      'Festivals and events' => const EventsScreen(),
       'Salons and stylists' => const SalonsScreen(),
       'Put me on the map' => const JoinCityScreen(),
       'Plan my day' => DayPlannerScreen(fallback: [
@@ -2729,8 +2738,8 @@ final _appPages = <SearchItem>[
   SearchItem('Government services', 'Certificates, tax, land and complaints', Icons.account_balance_rounded,
       (c) => _go(c, const GovServicesScreen()),
       words: 'அரசு சேவை சான்றிதழ் வரி பட்டா സർക്കാർ സേവനം സർട്ടിഫിക്കറ്റ് നികുതി', weight: 13),
-  SearchItem('Festivals', 'Yearly events', Icons.celebration_rounded,
-      (c) => _go(c, const FestivalsScreen()), words: 'event திருவிழா ഉത്സവം', weight: 10),
+  SearchItem('Festivals and events', 'Dates, holidays and local events', Icons.celebration_rounded,
+      (c) => _go(c, const EventsScreen()), words: 'event events holiday holidays function pongal christmas deepavali suchindram mandaikadu திருவிழா நிகழ்ச்சி விடுமுறை பொங்கல் ഉത്സവം അവധി', weight: 14),
   SearchItem('Local food and specialities', 'Taste of Kumari', Icons.eco_rounded,
       (c) => _go(c, const TasteScreen()), words: 'food banana honey சுவை உணவு രുചി', weight: 8),
   SearchItem('Local news', 'Newspapers and district office', Icons.newspaper_rounded,
@@ -2768,7 +2777,7 @@ class _HubFeatureDetailScreen extends StatelessWidget {
         'Kumari Pulse' => [
             ('Report a problem', 'Road, water, streetlight and more', Icons.report_problem_outlined, (c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const ReportScreen()))),
             ('Local news', 'Newspapers and district office', Icons.newspaper_outlined, (c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const LocalNewsScreen()))),
-            ('Festivals', 'Yearly events in the district', Icons.event_outlined, (c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const FestivalsScreen()))),
+            ('Festivals', 'Yearly events in the district', Icons.event_outlined, (c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const EventsScreen()))),
           ],
         'Development Watch' => [
             ('Tamil Nadu tenders', 'Public works, on the state eProcurement site', Icons.account_tree_outlined, (c) => openLink('https://tntenders.gov.in/nicgep/app')),
@@ -3258,81 +3267,6 @@ class RentalsScreen extends StatelessWidget {
                   )),
             ]);
           },
-        ),
-      );
-}
-
-class EventsScreen extends StatelessWidget {
-  const EventsScreen({super.key});
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Upcoming in Nagercoil')),
-        body: FutureBuilder<List<EventSummary>>(
-          future: ApiClient.instance.getEvents(),
-          builder: (context, snapshot) {
-            final cards = snapshot.hasData
-                ? snapshot.data!.map((item) {
-                    final date = DateTime.tryParse(item.startsAt);
-                    return _EventCard(
-                        date?.day.toString() ?? 'UP',
-                        date == null ? 'NEXT' : 'MONTH ${date.month}',
-                        item.title,
-                        '${item.venue} · ${item.locality}',
-                        Iconsax.calendar_1);
-                  }).toList()
-                : const <Widget>[];
-            if (cards.isEmpty) {
-              return ListView(children: [
-                EmptyNote(
-                    icon: Icons.event_rounded,
-                    title: 'No events listed yet',
-                    body: 'The yearly festivals of the district are already here.',
-                    actions: [
-                      ('See festivals', () => Navigator.push(context,
-                          MaterialPageRoute(builder: (_) => const FestivalsScreen()))),
-                    ]),
-              ]);
-            }
-            return ListView(padding: const EdgeInsets.all(12), children: cards);
-          },
-        ),
-      );
-}
-
-class _EventCard extends StatelessWidget {
-  final String day, month, title, details;
-  final IconData icon;
-  const _EventCard(this.day, this.month, this.title, this.details, this.icon);
-  @override
-  Widget build(BuildContext context) => Card(
-        margin: const EdgeInsets.only(bottom: 10),
-        child: ListTile(
-          onTap: () {},
-          contentPadding: const EdgeInsets.all(12),
-          leading: Container(
-              width: 50,
-              decoration: BoxDecoration(
-                  color: const Color(0xFFE8F2EE),
-                  borderRadius: BorderRadius.circular(10)),
-              child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(day,
-                        style: const TextStyle(
-                            color: green,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w900)),
-                    Text(month,
-                        style: const TextStyle(
-                            color: green,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800)),
-                  ])),
-          title: Text(title,
-              style:
-                  const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-          subtitle: Text(details, style: const TextStyle(fontSize: 11)),
-          trailing: Icon(icon, color: green),
         ),
       );
 }
