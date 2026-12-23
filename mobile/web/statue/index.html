@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thiruvalluvar Statue in 3D · Naanjil</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2b4a86; font-family: system-ui, sans-serif; }
+  canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  header, nav { position: fixed; left: 10px; right: 10px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  header { top: calc(10px + env(safe-area-inset-top)); justify-content: space-between; align-items: flex-start; }
+  nav { bottom: calc(10px + env(safe-area-inset-bottom)); }
+  a, button, .title { border: 0; border-radius: 22px; padding: 10px 14px; font: 700 13px system-ui, sans-serif; color: #fff; background: rgba(12, 14, 28, .55); backdrop-filter: blur(10px); cursor: pointer; text-decoration: none; }
+  button[aria-pressed="true"] { background: #fff; color: #141225; }
+  .title { cursor: default; line-height: 1.35; }
+  .title small { display: block; font-weight: 500; opacity: .85; }
+  #note { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; text-align: center; padding: 30px; pointer-events: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="sea" aria-label="3D view of the Thiruvalluvar Statue and Kanyakumari beach"></canvas>
+<div id="note">Loading Kanyakumari in 3D…</div>
+<header>
+  <a href="../">← Naanjil</a>
+  <span class="title">Thiruvalluvar Statue · திருவள்ளுவர் சிலை<small>133 feet · an artist's 3D view</small></span>
+</header>
+<nav>
+  <button data-view="statue">Statue</button>
+  <button data-view="rocks" aria-pressed="true">Bridge &amp; rock</button>
+  <button data-view="beach">Beach</button>
+  <button data-view="aerial">From above</button>
+  <button data-time="sunrise" aria-pressed="true">Sunrise</button>
+  <button data-time="day">Day</button>
+  <button data-time="sunset">Sunset</button>
+  <button id="uhd">4K</button>
+  <button id="save">Save 4K photo</button>
+</nav>
+<script type="module">
+  import { start } from './scene.js';
+  const note = document.getElementById('note');
+  const uhd = document.getElementById('uhd');
+  // A computer starts in 4K; a phone starts at its own screen's sharpness.
+  let sharp = matchMedia('(pointer: fine)').matches;
+  let sea;
+  try {
+    const first = innerWidth < innerHeight ? 'statue' : 'rocks';
+    sea = start(document.getElementById('sea'), { quality: sharp ? '4k' : 'auto', view: first });
+    document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === first));
+    note.remove();
+  } catch (e) {
+    note.textContent = 'This device cannot show 3D. Please try another browser.';
+  }
+  const press = (attr, value) => document.querySelectorAll(`[${attr}]`).forEach((b) => b.setAttribute('aria-pressed', b.getAttribute(attr) === value));
+  uhd.setAttribute('aria-pressed', sharp);
+  if (sea) {
+    sea.onSlow = () => { sharp = false; uhd.setAttribute('aria-pressed', false); };
+    document.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => { press('data-view', b.dataset.view); sea.goTo(b.dataset.view); });
+    document.querySelectorAll('[data-time]').forEach((b) => b.onclick = () => { press('data-time', b.dataset.time); sea.setTime(b.dataset.time); });
+    uhd.onclick = () => { sharp = !sharp; uhd.setAttribute('aria-pressed', sharp); sea.setQuality(sharp ? '4k' : 'auto'); };
+    document.getElementById('save').onclick = async () => {
+      const blob = await sea.photo();
+      if (!blob) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'kanyakumari-4k.jpg';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    };
+  }
+</script>
+</body>
+</html>
