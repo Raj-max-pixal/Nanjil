@@ -6,6 +6,7 @@ import 'city_prefs.dart';
 import 'community_photos.dart';
 import 'core/api_client.dart';
 import 'empty_state.dart';
+import 'education.dart' show EduFactsBox;
 import 'gov_services.dart' show dial;
 import 'home_food.dart' show FoodTag;
 import 'near_me.dart';
@@ -51,17 +52,31 @@ class SalonReview {
   final int rating;
   final bool bookedHere, mine;
   final DateTime at;
+  final String role;
+
   SalonReview.fromJson(Map<String, dynamic> j)
       : name = j['name'] as String,
         body = j['body'] as String,
         rating = j['rating'] as int,
+        role = j['role'] as String? ?? '',
         bookedHere = j['booked_here'] as bool,
         mine = j['mine'] as bool,
         at = DateTime.parse(j['created_at'] as String);
 }
 
+Map<String, String> _words(Object? m) =>
+    {for (final e in (m as Map? ?? const {}).entries) '${e.key}': '${e.value}'};
+
 class Salon {
   final String id, kind, name, area, address, phone, serves, hoursNote;
+
+  /// Social pages, and what each photo shows.
+  final Map<String, String> links, photoNotes;
+
+  /// Schools and colleges: board or type, facts by topic, and their sources.
+  final String stream;
+  final Map<String, String> eduItems;
+  final List<(String, String)> eduSources;
   final String about, website, sourceUrl, status, reviewNote, fssai;
   final DateTime? pricesFrom;
   final double? lat, lng;
@@ -84,6 +99,14 @@ class Salon {
         phone = j['phone'] as String,
         serves = j['serves'] as String,
         hoursNote = j['hours_note'] as String,
+        links = _words(j['links']),
+        photoNotes = _words(j['photo_notes']),
+        stream = '${(j['facts'] as Map?)?['stream'] ?? ''}',
+        eduItems = _words((j['facts'] as Map?)?['items']),
+        eduSources = [
+          for (final x in (j['facts'] as Map?)?['sources'] as List<dynamic>? ?? const [])
+            ('${(x as List)[0]}', '${x[1]}')
+        ],
         lat = (j['latitude'] as num?)?.toDouble(),
         lng = (j['longitude'] as num?)?.toDouble(),
         rating = (j['rating'] as num).toDouble(),
@@ -130,6 +153,7 @@ class Salon {
 
   /// Someone cooking at home. Their address is not public.
   bool get isHome => kind == 'homefood';
+  bool get isEducation => kind == 'school' || kind == 'college';
   bool get canAsk =>
       bookable ||
       (!visitOnly &&
@@ -140,12 +164,16 @@ class Salon {
         'stay' => 'place',
         'vehicle' => 'business',
         'homefood' => 'kitchen',
+        'school' => 'school',
+        'college' => 'college',
         _ => 'shop',
       };
   String get nounTa => switch (kind) {
         'stay' => 'விடுதி',
         'vehicle' => 'நிறுவனம்',
         'homefood' => 'சமையலறை',
+        'school' => 'பள்ளி',
+        'college' => 'கல்லூரி',
         _ => 'கடை',
       };
   String get askLabel => isRent
@@ -231,7 +259,7 @@ String salonError(Object e) => e is ApiException
     : tr('Something went wrong. Try again.', 'பிழை ஏற்பட்டது. மீண்டும் முயலவும்.');
 
 /// Many sellers, medicines, or classes: nothing to order and collect.
-const visitOnlyKinds = {'mall', 'market', 'medical', 'tuition', 'gym'};
+const visitOnlyKinds = {'mall', 'market', 'medical', 'tuition', 'gym', 'school', 'college'};
 
 /// Page frame shared by the salon screens.
 class SalonPage extends StatelessWidget {
@@ -821,6 +849,14 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
 
   List<Widget> _content(Salon s) => [
         _photos(s),
+        if (s.isEducation)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+                tr('Share your own photos of the campus and its events, and write the event and year. No close-ups of children.',
+                    'வளாகம், நிகழ்ச்சிகளின் உங்கள் சொந்தப் படங்களைப் பகிருங்கள்; நிகழ்ச்சி, ஆண்டு எழுதுங்கள். குழந்தைகளின் முகம் தெரியும் நெருக்கப் படங்கள் வேண்டாம்.'),
+                style: const TextStyle(fontSize: 13, height: 1.45, color: salonMuted)),
+          ),
         const SizedBox(height: 14),
         Text(s.name,
             style: const TextStyle(
@@ -867,8 +903,10 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
           SalonBox(
               child: Text(s.about,
                   style: const TextStyle(fontSize: 14.5, height: 1.5))),
-        _prices(s),
-        _hours(s),
+        if (s.isEducation) EduFactsBox(s),
+        SocialLinks(s.links),
+        if (!s.isEducation || s.services.isNotEmpty) _prices(s),
+        if (!s.isEducation || s.hours != null) _hours(s),
         _place(s),
         _reviews(s),
         if (s.isOwner)
@@ -893,7 +931,9 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SalonHead(tr('Is this your ${s.noun}?', 'உங்கள் ${s.nounTa} தானா?')),
               Text(
-                  tr('Join free to add your prices and photos and take ${s.isShop && !s.isRent ? 'orders' : 'bookings'} here.',
+                  s.isEducation
+                      ? tr('Join free to add your courses, fees, results, events and photos.', 'இலவசமாக இணைந்து பாடப்பிரிவு, கட்டணம், தேர்ச்சி, நிகழ்ச்சி, படங்களைச் சேருங்கள்.')
+                      : tr('Join free to add your prices and photos and take ${s.isShop && !s.isRent ? 'orders' : 'bookings'} here.',
                       'இலவசமாக இணைந்து விலை, படங்கள் சேர்த்து முன்பதிவுகளைப் பெறுங்கள்.'),
                   style: const TextStyle(fontSize: 14, height: 1.45)),
               const SizedBox(height: 10),
@@ -949,7 +989,21 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
             borderRadius: BorderRadius.circular(24),
             child: SizedBox(
                 width: 300,
-                child: SalonCover(s.photoIds[i], s.name, thumb: false)),
+                child: Stack(fit: StackFit.expand, children: [
+                  SalonCover(s.photoIds[i], s.name, thumb: false),
+                  if (s.photoNotes[s.photoIds[i]] case final note?)
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Container(
+                          width: double.infinity,
+                          color: const Color(0xB3000000),
+                          padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+                          child: Text(note,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Colors.white, fontSize: 13))),
+                    ),
+                ])),
           ),
         ),
       ),
@@ -966,6 +1020,8 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
               ? tr('Vehicles and prices', 'வண்டிகளும் விலைகளும்')
               : s.isHome
               ? tr('Dishes and prices', 'உணவுகளும் விலைகளும்')
+              : s.isEducation
+              ? tr('Courses and yearly fees', 'பாடப்பிரிவுகள், ஆண்டுக் கட்டணம்')
               : s.isShop
               ? tr('Products and prices', 'பொருட்களும் விலைகளும்')
               : tr('Services and prices', 'சேவைகளும் விலைகளும்')),
@@ -1142,6 +1198,12 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
                         style: const TextStyle(
                             fontSize: 14.5, fontWeight: FontWeight.w800)),
                     SalonStars(r.rating.toDouble(), size: 15),
+                    if (reviewRoles[r.role] case final role?)
+                      Text(tr(role.$1, role.$2),
+                          style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0B4F3F))),
                     if (r.bookedHere)
                       Text(tr('Used the app here', 'ஆப் மூலம் வந்தவர்'),
                           style: const TextStyle(
@@ -1173,6 +1235,45 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
   }
 }
 
+/// How a reviewer knows a school or college.
+const reviewRoles = <String, (String, String)>{
+  'student': ('Student', 'மாணவர்'),
+  'parent': ('Parent', 'பெற்றோர்'),
+  'alumni': ('Studied there', 'முன்னாள் மாணவர்'),
+  'staff': ('Works there', 'பணிபுரிபவர்'),
+};
+
+/// Social pages a place can add. The key is what the server keeps.
+const socialNames = <String, (String, IconData)>{
+  'instagram': ('Instagram', Icons.camera_alt_outlined),
+  'facebook': ('Facebook', Icons.facebook_rounded),
+  'youtube': ('YouTube', Icons.smart_display_outlined),
+  'linkedin': ('LinkedIn', Icons.business_center_outlined),
+  'x': ('X', Icons.alternate_email_rounded),
+  'whatsapp': ('WhatsApp', Icons.chat_rounded),
+};
+
+class SocialLinks extends StatelessWidget {
+  final Map<String, String> links;
+  const SocialLinks(this.links, {super.key});
+  @override
+  Widget build(BuildContext context) => links.isEmpty
+      ? const SizedBox.shrink()
+      : SalonBox(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SalonHead(tr('Follow them', 'பின்தொடர')),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final n in socialNames.entries)
+                if (links[n.key] case final link?)
+                  OutlinedButton.icon(
+                      onPressed: () => openLink(link),
+                      icon: Icon(n.value.$2, size: 18),
+                      label: Text(n.value.$1)),
+            ]),
+          ]),
+        );
+}
+
 class _ReviewSheet extends StatefulWidget {
   final Salon salon;
   final SalonReview? mine;
@@ -1183,6 +1284,7 @@ class _ReviewSheet extends StatefulWidget {
 
 class _ReviewSheetState extends State<_ReviewSheet> {
   late int _stars = widget.mine?.rating ?? 0;
+  late String _role = widget.mine?.role ?? '';
   late final _text = TextEditingController(text: widget.mine?.body);
   bool _busy = false;
   String _error = '';
@@ -1198,10 +1300,14 @@ class _ReviewSheetState extends State<_ReviewSheet> {
       setState(() => _error = tr('Tap a star first.', 'முதலில் நட்சத்திரத்தைத் தட்டவும்.'));
       return;
     }
+    if (widget.salon.isEducation && _role.isEmpty) {
+      setState(() => _error = tr('Say how you know this place.', 'உங்களுக்கும் இதற்குமான தொடர்பைச் சொல்லவும்.'));
+      return;
+    }
     setState(() => _busy = true);
     try {
       final s = Salon.fromJson(await ApiClient.instance
-          .reviewSalon(widget.salon.id, _stars, _text.text.trim()));
+          .reviewSalon(widget.salon.id, _stars, _text.text.trim(), role: _role));
       if (mounted) Navigator.pop(context, s);
     } catch (e) {
       if (mounted) {
@@ -1229,13 +1335,32 @@ class _ReviewSheetState extends State<_ReviewSheet> {
                       size: 32,
                       color: const Color(0xFFB45309))),
           ]),
+          if (widget.salon.isEducation)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Wrap(spacing: 7, runSpacing: 7, children: [
+                for (final e in reviewRoles.entries)
+                  salonChip(tr(e.value.$1, e.value.$2), _role == e.key,
+                      () => setState(() => _role = e.key)),
+              ]),
+            ),
           TextField(
               controller: _text,
               maxLength: 800,
               minLines: 2,
               maxLines: 5,
               decoration: InputDecoration(
-                  labelText: tr('How was it? (optional)', 'எப்படி இருந்தது? (விருப்பம்)'))),
+                  labelText: _role == 'alumni'
+                      ? tr('What do you do now, and how did it help?', 'இப்போது என்ன செய்கிறீர்கள்? எப்படி உதவியது?')
+                      : tr('How was it? (optional)', 'எப்படி இருந்தது? (விருப்பம்)'))),
+          if (widget.salon.isEducation)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                  tr('Write about teaching, cost and care. Do not name teachers or students.',
+                      'கற்பித்தல், செலவு, கவனிப்பு பற்றி எழுதவும். ஆசிரியர், மாணவர் பெயர் வேண்டாம்.'),
+                  style: const TextStyle(fontSize: 12.5, color: salonMuted)),
+            ),
           Text(tr('Your name is shown with your review.', 'உங்கள் பெயர் விமர்சனத்துடன் காட்டப்படும்.'),
               style: const TextStyle(fontSize: 12.5, color: salonMuted)),
           if (_error.isNotEmpty)
