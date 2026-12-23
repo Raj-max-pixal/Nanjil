@@ -395,6 +395,7 @@ class _AuthSheetState extends State<AuthSheet> {
                     onSubmitted: (_) => _submit(),
                     decoration: _field('Password', Icons.lock_outline_rounded,
                         suffix: IconButton(
+                            tooltip: hide ? 'Show password' : 'Hide password',
                             onPressed: () => setState(() => hide = !hide),
                             icon: Icon(
                                 hide

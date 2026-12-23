@@ -62,6 +62,7 @@ import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await ApiClient.instance.prepareStorage().timeout(const Duration(seconds: 1), onTimeout: () {});
   // Read the chosen theme first, but never hold the app back for it.
   await loadSkin().timeout(const Duration(milliseconds: 600), onTimeout: () {});
   runApp(const NammaKumariApp());

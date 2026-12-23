@@ -28,8 +28,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [phone]
-        shard: [0]
+        mode: [phone, desktop, guest]
+        shard: [0, 1, 2, 3, 4, 5]
     env: {RATE_LIMIT_ENABLED: 'false', SEED_DEMO_DATA: 'false', DATABASE_URL: 'sqlite:////tmp/qa.sqlite3', JWT_SECRET: only-for-this-throwaway-test-server-000, MEDIA_UPLOAD_SECRET: only-for-this-throwaway-test-server-111, ADMIN_PASSWORD: throwaway-test-admin}
     steps:
       - uses: actions/checkout@v4
@@ -42,6 +42,6 @@ jobs:
           (cd backend && nohup python -m uvicorn app.main:app --port 8099 > /tmp/api.log 2>&1 &)
           (cd web && nohup python -m http.server 8098 > /dev/null 2>&1 &)
           sleep 12; python qa/seed.py
-      - run: python qa/crawl.py ${{ matrix.mode }} ${{ matrix.shard }} 4 35 --dump
+      - run: python qa/crawl.py ${{ matrix.mode }} ${{ matrix.shard }} 6 30
       - if: always()
         run: grep -n -A25 "Traceback" /tmp/api.log | head -120 || true
