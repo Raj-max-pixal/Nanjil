@@ -92,4 +92,6 @@ push_limiter = RateLimiter("push", limit=30, window_seconds=3600)
 problem_limiter = RateLimiter("problem", limit=10, window_seconds=3600)
 problem_comment_limiter = RateLimiter("problem_comment", limit=40, window_seconds=3600)
 event_limiter = RateLimiter("event", limit=10, window_seconds=3600)
-ALL_LIMITERS = [event_limiter, problem_limiter, problem_comment_limiter, push_limiter, salon_booking_limiter, salon_edit_limiter, vault_limiter, spot_photo_limiter, city_person_limiter, place_submission_limiter, login_limiter, register_limiter, refresh_limiter, report_limiter, verification_limiter]
+board_limiter = RateLimiter("board", limit=10, window_seconds=3600)
+board_reply_limiter = RateLimiter("board_reply", limit=20, window_seconds=3600)
+ALL_LIMITERS = [board_limiter, board_reply_limiter, event_limiter, problem_limiter, problem_comment_limiter, push_limiter, salon_booking_limiter, salon_edit_limiter, vault_limiter, spot_photo_limiter, city_person_limiter, place_submission_limiter, login_limiter, register_limiter, refresh_limiter, report_limiter, verification_limiter]

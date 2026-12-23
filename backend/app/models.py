@@ -797,3 +797,54 @@ class EventGoingRecord(Base):
 
     event_id: Mapped[str] = mapped_column(ForeignKey("city_events.id", ondelete="CASCADE"), primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True)
+
+
+class BoardPostRecord(Base):
+    """Something lost, something found, or a request for blood."""
+
+    __tablename__ = "board_posts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    author_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(8), index=True)
+    # Lost and found: phone, wallet, documents... Empty for blood.
+    category: Mapped[str] = mapped_column(String(16), default="")
+    title: Mapped[str] = mapped_column(String(100), default="")
+    details: Mapped[str] = mapped_column(String(800), default="")
+    town: Mapped[str] = mapped_column(String(80))
+    # Where it was lost or found, or the hospital.
+    place: Mapped[str] = mapped_column(String(160))
+    # The day it was lost or found, or the day blood is needed by.
+    day: Mapped[date] = mapped_column(Date)
+    blood_group: Mapped[str] = mapped_column(String(3), default="")
+    units: Mapped[int] = mapped_column(Integer, default=0)
+    # Blood only: shown to people who offer to give.
+    phone: Mapped[str] = mapped_column(String(15), default="")
+    photo_url: Mapped[str | None] = mapped_column(String(200))
+    closed: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Empty while public. "reported" waits for a moderator; "removed" is final.
+    hidden: Mapped[str] = mapped_column(String(10), default="")
+    alerted: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class BoardReplyRecord(Base):
+    """A private answer. Only the person who posted reads it."""
+
+    __tablename__ = "board_replies"
+
+    post_id: Mapped[str] = mapped_column(ForeignKey("board_posts.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True)
+    note: Mapped[str] = mapped_column(String(500), default="")
+    phone: Mapped[str] = mapped_column(String(15))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class BloodDonorRecord(Base):
+    """Someone who asked to hear when their blood group is needed. Never listed to others."""
+
+    __tablename__ = "blood_donors"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True)
+    blood_group: Mapped[str] = mapped_column(String(3), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

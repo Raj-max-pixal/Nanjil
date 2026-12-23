@@ -553,6 +553,56 @@ class ApiClient {
       _authorized('POST', '/admin/problem-flags/$kind/$id',
           body: {'remove': remove});
 
+  // Lost and found, blood ---------------------------------------------------
+  Future<List<Map<String, dynamic>>> getBoard({bool blood = false, bool mine = false}) async {
+    if (mine) return _authorizedList('/board/mine');
+    final path = blood ? '/board?kind=blood' : '/board';
+    return await hasSessionSafe() ? _authorizedList(path) : _getList(path);
+  }
+
+  Future<Map<String, dynamic>> getBoardPost(String id) async =>
+      await hasSessionSafe()
+          ? _authorized('GET', '/board/$id')
+          : _request('GET', '/board/$id');
+
+  Future<Map<String, dynamic>> addToBoard(Map<String, dynamic> post) =>
+      _authorized('POST', '/board', body: post);
+
+  Future<Map<String, dynamic>> answerBoardPost(String id, String note, String phone) =>
+      _authorized('POST', '/board/$id/reply', body: {'note': note, 'phone': phone});
+
+  Future<Map<String, dynamic>> takeBackAnswer(String id) =>
+      _authorized('DELETE', '/board/$id/reply');
+
+  Future<Map<String, dynamic>> closeBoardPost(String id) =>
+      _authorized('POST', '/board/$id/close');
+
+  Future<void> deleteBoardPost(String id) => _authorized('DELETE', '/board/$id');
+
+  Future<void> flagBoardPost(String id, String reason) =>
+      _authorized('POST', '/board/$id/flag', body: {'reason': reason});
+
+  Future<List<Map<String, dynamic>>> getBoardFlags() =>
+      _authorizedList('/admin/board-flags');
+
+  Future<void> decideBoardFlag(String id, bool remove) =>
+      _authorized('POST', '/admin/board-flags/$id', body: {'remove': remove});
+
+  Future<Map<String, dynamic>> bloodDonor() => _authorized('GET', '/blood-donor');
+
+  Future<Map<String, dynamic>> setBloodDonor(String? group) => group == null
+      ? _authorized('DELETE', '/blood-donor')
+      : _authorized('PUT', '/blood-donor',
+          body: {'blood_group': group, 'adult': true});
+
+  // Deleting the account -----------------------------------------------------
+  Future<Map<String, dynamic>> beforeDeletingAccount() =>
+      _authorized('GET', '/users/me/deletion');
+
+  Future<void> deleteMyAccount(String username, String password) =>
+      _authorized('POST', '/users/me/deletion',
+          body: {'username': username, 'password': password});
+
   /// Photos come back as a path on the API server.
   static String? absolute(String? url) => url != null && url.startsWith('/')
       ? Uri.parse(instance.baseUrl).resolve(url).toString()

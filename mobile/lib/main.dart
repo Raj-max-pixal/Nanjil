@@ -32,6 +32,7 @@ import 'near_me.dart';
 import 'notices.dart';
 import 'photo_data.dart';
 import 'platform/web_tools.dart' show cleanAddressBar;
+import 'board.dart';
 import 'problems.dart';
 import 'profile_screen.dart';
 import 'saved_places.dart';
@@ -602,7 +603,10 @@ class _AppShellState extends State<AppShell> {
     // Opened from an alert or a shared link.
     final problem = Uri.base.queryParameters['problem'];
     final event = Uri.base.queryParameters['event'];
-    final go = problem != null
+    final board = Uri.base.queryParameters['board'];
+    final go = board != null
+        ? 'board-$board'
+        : problem != null
         ? 'problem-$problem'
         : event != null
             ? 'event-$event'
@@ -1006,6 +1010,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               const EventsSection(),
                               const SizedBox(height: 12),
                               const ProblemsSection(),
+                              const SizedBox(height: 12),
+                              const BoardSection(),
                               const SizedBox(height: 12),
                               const _HubRibbon(),
                               const SizedBox(height: 12),
@@ -2271,7 +2277,7 @@ class KumariHubScreen extends StatelessWidget {
   static const explore = [
     _HubFeature('Kumari Jobs', 'Local jobs and internships', Icons.work_outline,
         Color(0xFF7C3AED), false),
-    _HubFeature('Blood Connect', 'Consent-based donor network',
+    _HubFeature('Blood Connect', 'Ask for blood or join as a donor',
         Icons.bloodtype_outlined, Color(0xFFDC2626), false),
     _HubFeature('Education Hub', 'Scholarships, exams and courses',
         Icons.school_outlined, Color(0xFF2563EB), false),
@@ -2283,7 +2289,7 @@ class KumariHubScreen extends StatelessWidget {
         Icons.storefront_outlined, Color(0xFFEA580C), false),
     _HubFeature('District Alerts', 'Verified weather and safety updates',
         Icons.warning_amber_rounded, Color(0xFFD97706), false),
-    _HubFeature('Lost & Found', 'Secure local recovery notices',
+    _HubFeature('Lost & Found', 'Phones, wallets, keys and pets',
         Icons.search_rounded, Color(0xFF475569), false),
     _HubFeature('Plan my day', 'A route through real places near you',
         Icons.route_rounded, Color(0xFF7C3AED), false),
@@ -2335,6 +2341,8 @@ class KumariHubScreen extends StatelessWidget {
       'Stays and vehicle rental' => const TravelScreen(),
       'Home food' => const HomeFoodScreen(),
       'City problems' => const ProblemsScreen(),
+      'Blood Connect' => const BoardScreen(blood: true),
+      'Lost & Found' => const BoardScreen(),
       'Festivals and events' => const EventsScreen(),
       'Salons and stylists' => const SalonsScreen(),
       'Put me on the map' => const JoinCityScreen(),
@@ -2687,6 +2695,12 @@ final _appPages = <SearchItem>[
   SearchItem('City problems', 'See, support, comment and share', Icons.forum_rounded,
       (c) => _go(c, const ProblemsScreen()),
       words: 'problem problems complaint complain issue public city நகர பிரச்சனைகள் புகார்கள் പ്രശ്നങ്ങൾ', weight: 13),
+  SearchItem('Blood needed', 'Ask for blood or join as a donor', Icons.bloodtype_rounded,
+      (c) => _go(c, const BoardScreen(blood: true)),
+      words: 'blood donor donate donation bank unit இரத்தம் ரத்தம் கொடையாளர் രക്തം രക്തദാനം', weight: 18),
+  SearchItem('Lost and found', 'Phones, wallets, keys, bags and pets', Icons.travel_explore_rounded,
+      (c) => _go(c, const BoardScreen()),
+      words: 'lost found missing wallet phone keys bag தொலைந்தது கிடைத்தது காணவில்லை നഷ്ടപ്പെട്ടു', weight: 14),
   SearchItem('Report a problem', 'Road, water, garbage, streetlight', Icons.campaign_rounded,
       (c) => _go(c, const ReportScreen()),
       words: 'complaint reports pothole drainage electricity broken புகார் குடிநீர் தண்ணீர் சாலை குப்பை தெருவிளக்கு மின்சாரம் பிரச்சனை പരാതി വെള്ളം റോഡ് മാലിന്യം', weight: 15),
@@ -2787,11 +2801,6 @@ class _HubFeatureDetailScreen extends StatelessWidget {
         'Kumari Mobility' => [
             ('Transit matrix', 'Distance, time and bus numbers', Icons.grid_on_rounded, (c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const TransitMatrixScreen()))),
             ('Trains, buses and tickets', 'Official booking and live status', Icons.directions_bus_outlined, (c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const TransitScreen()))),
-          ],
-        'Blood Connect' => [
-            ('Check blood availability', 'e-RaktKosh, Ministry of Health', Icons.bloodtype_outlined, (c) => openLink('https://eraktkosh.mohfw.gov.in/')),
-            ('Hospitals near you', 'Directory with maps', Icons.local_hospital_outlined, (c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const DirectoryScreen('hospital')))),
-            ('Emergency numbers', 'Call 108 for an ambulance', Icons.sos_rounded, (c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const HelplinesScreen()))),
           ],
         'Education Hub' => [
             ('Scholarships', 'National Scholarship Portal', Icons.workspace_premium_outlined, (c) => openLink('https://scholarships.gov.in/')),
