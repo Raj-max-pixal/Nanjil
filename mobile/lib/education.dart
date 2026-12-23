@@ -11,6 +11,7 @@ import 'spot_detail_screen.dart' show openLink;
 import 'ui/auth_prompt.dart';
 
 const _green = Color(0xFF0B4F3F);
+const _blue = Color(0xFF1B3F8B);
 const _small = TextStyle(fontSize: 13.5, height: 1.45, color: salonMuted);
 
 /// Boards and kinds of college. The key is what the server keeps.
@@ -95,8 +96,10 @@ class EduFactsBox extends StatelessWidget {
 }
 
 class EducationScreen extends StatefulWidget {
+  /// "school" or "college". Each has a page of its own.
+  final String kind;
   final List<Salon>? places;
-  const EducationScreen({super.key, this.places});
+  const EducationScreen(this.kind, {super.key, this.places});
   @override
   State<EducationScreen> createState() => _EducationScreenState();
 }
@@ -104,7 +107,9 @@ class EducationScreen extends StatefulWidget {
 class _EducationScreenState extends State<EducationScreen> {
   late List<Salon>? _all = widget.places;
   bool _failed = false;
-  String _kind = '', _stream = '', _q = '';
+  String get _kind => widget.kind;
+  bool get _school => _kind == 'school';
+  String _stream = '', _q = '';
   LatLng? _here;
   final _picked = <String>{};
 
@@ -131,7 +136,7 @@ class _EducationScreenState extends State<EducationScreen> {
 
   Future<void> _add() async {
     if (await ensureSignedIn(context) && mounted) {
-      _go(EditSalonScreen(null, kind: _kind.isEmpty ? 'school' : _kind));
+      _go(EditSalonScreen(null, kind: _kind));
     }
   }
 
@@ -139,7 +144,7 @@ class _EducationScreenState extends State<EducationScreen> {
     final q = _q.toLowerCase();
     final rows = [
       for (final s in _all ?? const <Salon>[])
-        if ((_kind.isEmpty || s.kind == _kind) &&
+        if (s.kind == _kind &&
             (_stream.isEmpty || s.stream == _stream) &&
             '${s.name} ${s.area} ${s.address} ${streamName(s.kind, s.stream)} ${s.eduItems.values.join(' ')}'
                 .toLowerCase()
@@ -195,7 +200,7 @@ class _EducationScreenState extends State<EducationScreen> {
           final shown = _shown;
           final picked = [for (final s in _all ?? const <Salon>[]) if (_picked.contains(s.id)) s];
           return SalonPage(
-            title: tr('Schools and colleges', 'பள்ளிகள், கல்லூரிகள்'),
+            title: _school ? tr('Schools', 'பள்ளிகள்') : tr('Colleges', 'கல்லூரிகள்'),
             onRefresh: _load,
             bottom: picked.length < 2
                 ? null
@@ -209,20 +214,23 @@ class _EducationScreenState extends State<EducationScreen> {
                   ),
             children: [
               SalonBox(
-                color: _green,
+                color: _school ? _blue : _green,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(tr('Choose with facts, not adverts', 'விளம்பரம் அல்ல, உண்மை பார்த்துத் தேர்வு செய்யுங்கள்'),
                       style: const TextStyle(color: Colors.white, fontSize: 23, height: 1.2, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 6),
                   Text(
-                      tr('Grades, fees, results and placements, with the source of each. In 2026 our district came third in Tamil Nadu in Class 12: 97.63% passed, and 120 schools had everyone pass.',
-                          'தரம், கட்டணம், தேர்ச்சி, வேலைவாய்ப்பு, ஆதாரத்துடன். 2026 பிளஸ் 2 தேர்வில் நம் மாவட்டம் தமிழ்நாட்டில் மூன்றாம் இடம்: 97.63% தேர்ச்சி; 120 பள்ளிகள் முழுத் தேர்ச்சி.'),
+                      !_school
+                          ? tr('Grades, courses, fees and placements, with the source of each. Compare up to three.',
+                              'தரம், பாடப்பிரிவுகள், கட்டணம், வேலைவாய்ப்பு, ஆதாரத்துடன். மூன்று வரை ஒப்பிடலாம்.')
+                          : tr('Results, fees, classes and facilities, with the source of each. In 2026 our district came third in Tamil Nadu in Class 12: 97.63% passed, and 120 schools had everyone pass.',
+                          'தேர்ச்சி, கட்டணம், வகுப்புகள், வசதிகள், ஆதாரத்துடன். 2026 பிளஸ் 2 தேர்வில் நம் மாவட்டம் தமிழ்நாட்டில் மூன்றாம் இடம்: 97.63% தேர்ச்சி; 120 பள்ளிகள் முழுத் தேர்ச்சி.'),
                       style: const TextStyle(color: Color(0xFFD5E9E1), fontSize: 14, height: 1.45)),
                   const SizedBox(height: 14),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     FilledButton(
                         style: FilledButton.styleFrom(backgroundColor: salonLime, foregroundColor: salonInk),
-                        onPressed: () => _go(const BeforeYouJoinScreen()),
+                        onPressed: () => _go(BeforeYouJoinScreen(_kind)),
                         child: Text(tr('Before you join', 'சேரும் முன்'))),
                     OutlinedButton(
                         style: OutlinedButton.styleFrom(
@@ -230,7 +238,7 @@ class _EducationScreenState extends State<EducationScreen> {
                             foregroundColor: Colors.white,
                             side: const BorderSide(color: Colors.white54)),
                         onPressed: _add,
-                        child: Text(tr('Add my school or college', 'என் பள்ளி, கல்லூரியைச் சேர்'))),
+                        child: Text(_school ? tr('Add my school', 'என் பள்ளியைச் சேர்') : tr('Add my college', 'என் கல்லூரியைச் சேர்'))),
                   ]),
                 ]),
               ),
@@ -241,26 +249,14 @@ class _EducationScreenState extends State<EducationScreen> {
                       hintText: tr('Name, course, town…', 'பெயர், பாடம், ஊர்…'))),
               const SizedBox(height: 10),
               Wrap(spacing: 7, runSpacing: 7, children: [
-                for (final k in [
-                  ('', tr('All', 'அனைத்தும்')),
-                  ('school', tr('Schools', 'பள்ளிகள்')),
-                  ('college', tr('Colleges', 'கல்லூரிகள்')),
-                ])
-                  salonChip(k.$2, _kind == k.$1, () => setState(() {
-                        _kind = k.$1;
-                        _stream = '';
-                      })),
+                salonChip(tr('All', 'அனைத்தும்'), _stream.isEmpty,
+                    () => setState(() => _stream = '')),
+                for (final x in streams[_kind]!.keys)
+                  if ((_all ?? const <Salon>[]).any((s) => s.kind == _kind && s.stream == x))
+                    salonChip(streamName(_kind, x), _stream == x,
+                        () => setState(() => _stream = x)),
                 NearMeChip(here: _here, onChanged: (v) => setState(() => _here = v)),
               ]),
-              if (_kind.isNotEmpty) ...[
-                const SizedBox(height: 7),
-                Wrap(spacing: 7, runSpacing: 7, children: [
-                  for (final x in streams[_kind]!.keys)
-                    if ((_all ?? const []).any((s) => s.kind == _kind && s.stream == x))
-                      salonChip(streamName(_kind, x), _stream == x,
-                          () => setState(() => _stream = _stream == x ? '' : x)),
-                ]),
-              ],
               const SizedBox(height: 12),
               if (_failed)
                 EmptyNote(
@@ -275,13 +271,24 @@ class _EducationScreenState extends State<EducationScreen> {
                 EmptyNote(
                     icon: Icons.school_outlined,
                     title: tr('Nothing matches', 'பொருந்தவில்லை'),
-                    body: tr('Try another word, or add the school yourself.', 'வேறு சொல்லை முயலவும், அல்லது நீங்களே சேர்க்கவும்.'),
-                    actions: [(tr('Add a school or college', 'பள்ளி, கல்லூரி சேர்'), _add)])
+                    body: tr('Try another word, or add it yourself.', 'வேறு சொல்லை முயலவும், அல்லது நீங்களே சேர்க்கவும்.'),
+                    actions: [(_school ? tr('Add a school', 'பள்ளி சேர்') : tr('Add a college', 'கல்லூரி சேர்'), _add)])
               else
                 for (final s in shown) _card(s),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                    onPressed: () => Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => EducationScreen(_school ? 'college' : 'school'))),
+                    child: Text(_school
+                        ? tr('Looking for a college? See Colleges', 'கல்லூரி தேடுகிறீர்களா? கல்லூரிகள் பக்கம்')
+                        : tr('Looking for a school? See Schools', 'பள்ளி தேடுகிறீர்களா? பள்ளிகள் பக்கம்'))),
+              ),
               Text(
-                  tr('This is a starting list, not all the schools and colleges here. The order is by name and is not a ranking. We take no money to list anyone.',
-                      'இது தொடக்கப் பட்டியல்; அனைத்துப் பள்ளி, கல்லூரிகளும் இல்லை. பெயர் வரிசை மட்டுமே, தரவரிசை அல்ல. பட்டியலிட யாரிடமும் பணம் பெறுவதில்லை.'),
+                  tr('This is a starting list, not every ${_school ? 'school' : 'college'} here. The order is by name and is not a ranking. We take no money to list anyone.',
+                      'இது தொடக்கப் பட்டியல்; அனைத்தும் இதில் இல்லை. பெயர் வரிசை மட்டுமே, தரவரிசை அல்ல. பட்டியலிட யாரிடமும் பணம் பெறுவதில்லை.'),
                   style: const TextStyle(fontSize: 12.5, height: 1.5, color: salonMuted)),
             ],
           );
@@ -319,7 +326,7 @@ class CompareScreen extends StatelessWidget {
                     ],
                   ]),
                 ),
-            Text(
+            if (places.first.kind == 'college') Text(
                 tr('Colleges count placements in different ways, so compare the share of students placed, not only the highest pay.',
                     'கல்லூரிகள் வேலைவாய்ப்பை வெவ்வேறு முறையில் கணக்கிடுகின்றன. அதிகபட்ச சம்பளத்தை மட்டும் அல்ல, எத்தனை பேருக்கு வேலை கிடைத்தது என்பதை ஒப்பிடவும்.'),
                 style: _small),
@@ -328,30 +335,34 @@ class CompareScreen extends StatelessWidget {
       );
 }
 
-const _ask = <(String, String)>[
-  ('The full fee for every year in writing: tuition, bus, hostel, food, exam and uniform.', 'ஒவ்வொரு ஆண்டின் முழுக் கட்டணம் எழுத்தில்: கல்வி, பேருந்து, விடுதி, உணவு, தேர்வு, சீருடை.'),
-  ('How many of last year\'s students were placed, out of how many, and the middle salary.', 'கடந்த ஆண்டு எத்தனை பேரில் எத்தனை பேருக்கு வேலை, நடுத்தரச் சம்பளம் எவ்வளவு.'),
-  ('The NAAC and NBA certificate, with the date it ends, for your own course.', 'உங்கள் பாடப்பிரிவுக்கான NAAC, NBA சான்றிதழும் அதன் முடிவுத் தேதியும்.'),
-  ('Board exam pass results for the last three years.', 'கடந்த மூன்று ஆண்டுத் தேர்ச்சி விவரம்.'),
-  ('How many teachers there are for your class, and whether they stay.', 'உங்கள் வகுப்புக்கு எத்தனை ஆசிரியர்கள், தொடர்ந்து இருக்கிறார்களா.'),
-  ('What you get back if you leave, and when they return your certificates.', 'விலகினால் எவ்வளவு திரும்பக் கிடைக்கும், சான்றிதழ்கள் எப்போது கிடைக்கும்.'),
-  ('Who to call about ragging, bullying or safety.', 'ராகிங், துன்புறுத்தல், பாதுகாப்பு பற்றி யாரை அழைப்பது.'),
+/// The last value says who a question is for: "school", "college" or both.
+const _ask = <(String, String, String)>[
+  ('The full fee for every year in writing: tuition, bus, hostel, food, exam and uniform.', 'ஒவ்வொரு ஆண்டின் முழுக் கட்டணம் எழுத்தில்: கல்வி, பேருந்து, விடுதி, உணவு, தேர்வு, சீருடை.', ''),
+  ('How many of last year\'s students were placed, out of how many, and the middle salary.', 'கடந்த ஆண்டு எத்தனை பேரில் எத்தனை பேருக்கு வேலை, நடுத்தரச் சம்பளம் எவ்வளவு.', 'college'),
+  ('The NAAC and NBA certificate, with the date it ends, for your own course.', 'உங்கள் பாடப்பிரிவுக்கான NAAC, NBA சான்றிதழும் அதன் முடிவுத் தேதியும்.', 'college'),
+  ('Board exam pass results for the last three years.', 'கடந்த மூன்று ஆண்டுத் தேர்ச்சி விவரம்.', 'school'),
+  ('Which board it follows, and which subject groups it has in Class 11 and 12.', 'எந்தப் பாடத்திட்டம், 11, 12-ஆம் வகுப்பில் எந்தப் பிரிவுகள் உள்ளன.', 'school'),
+  ('How the bus is run: attendant, speed and who hands over your child.', 'பேருந்தில் உதவியாளர், வேகம், குழந்தையை யார் ஒப்படைப்பார்.', 'school'),
+  ('How many teachers there are for your class, and whether they stay.', 'உங்கள் வகுப்புக்கு எத்தனை ஆசிரியர்கள், தொடர்ந்து இருக்கிறார்களா.', ''),
+  ('What you get back if you leave, and when they return your certificates.', 'விலகினால் எவ்வளவு திரும்பக் கிடைக்கும், சான்றிதழ்கள் எப்போது கிடைக்கும்.', ''),
+  ('Who to call about ragging, bullying or safety.', 'ராகிங், துன்புறுத்தல், பாதுகாப்பு பற்றி யாரை அழைப்பது.', ''),
 ];
 
-const _official = <(String, String, String)>[
-  ('Engineering counselling (TNEA)', 'பொறியியல் கலந்தாய்வு (TNEA)', 'https://www.tneaonline.org'),
-  ('NAAC grades', 'NAAC தரம்', 'https://www.naac.gov.in'),
-  ('National rankings (NIRF)', 'தேசியத் தரவரிசை (NIRF)', 'https://www.nirfindia.org'),
-  ('Tamil Nadu board results', 'தேர்வு முடிவுகள்', 'https://tnresults.nic.in'),
-  ('Scholarships', 'உதவித்தொகை', 'https://scholarships.gov.in/'),
-  ('Naan Mudhalvan free skill courses', 'நான் முதல்வன் இலவசப் பயிற்சி', 'https://www.naanmudhalvan.tn.gov.in'),
-  ('Jobs and career guidance', 'வேலை, வழிகாட்டல்', 'https://www.ncs.gov.in/'),
-  ('Anti-ragging complaints', 'ராகிங் புகார்', 'https://www.antiragging.in'),
+const _official = <(String, String, String, String)>[
+  ('Engineering counselling (TNEA)', 'பொறியியல் கலந்தாய்வு (TNEA)', 'https://www.tneaonline.org', 'college'),
+  ('NAAC grades', 'NAAC தரம்', 'https://www.naac.gov.in', 'college'),
+  ('National rankings (NIRF)', 'தேசியத் தரவரிசை (NIRF)', 'https://www.nirfindia.org', 'college'),
+  ('Tamil Nadu board results', 'தேர்வு முடிவுகள்', 'https://tnresults.nic.in', 'school'),
+  ('Scholarships', 'உதவித்தொகை', 'https://scholarships.gov.in/', ''),
+  ('Naan Mudhalvan free skill courses', 'நான் முதல்வன் இலவசப் பயிற்சி', 'https://www.naanmudhalvan.tn.gov.in', ''),
+  ('Jobs and career guidance', 'வேலை, வழிகாட்டல்', 'https://www.ncs.gov.in/', 'college'),
+  ('Anti-ragging complaints', 'ராகிங் புகார்', 'https://www.antiragging.in', 'college'),
 ];
 
 /// Questions to ask, and the official sites that answer some of them.
 class BeforeYouJoinScreen extends StatelessWidget {
-  const BeforeYouJoinScreen({super.key});
+  final String kind;
+  const BeforeYouJoinScreen(this.kind, {super.key});
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
         valueListenable: tamilOn,
@@ -361,7 +372,7 @@ class BeforeYouJoinScreen extends StatelessWidget {
             SalonBox(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 SalonHead(tr('Ask these', 'இவற்றைக் கேளுங்கள்')),
-                for (final (i, x) in _ask.indexed)
+                for (final (i, x) in _ask.where((x) => x.$3.isEmpty || x.$3 == kind).indexed)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -373,7 +384,7 @@ class BeforeYouJoinScreen extends StatelessWidget {
                   ),
               ]),
             ),
-            SalonBox(
+            if (kind == 'college') SalonBox(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 SalonHead(tr('What the words mean', 'சொற்களின் பொருள்')),
                 for (final x in [
@@ -396,7 +407,7 @@ class BeforeYouJoinScreen extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 SalonHead(tr('Official sites', 'அதிகாரப்பூர்வ தளங்கள்')),
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final x in _official)
+                  for (final x in _official.where((x) => x.$4.isEmpty || x.$4 == kind))
                     OutlinedButton(onPressed: () => openLink(x.$3), child: Text(tr(x.$1, x.$2))),
                 ]),
               ]),
@@ -406,35 +417,45 @@ class BeforeYouJoinScreen extends StatelessWidget {
       );
 }
 
-/// Home shortcut to schools and colleges.
+/// Home cards: one for schools, one for colleges.
 class EducationSection extends StatelessWidget {
   const EducationSection({super.key});
+
+  Widget _card(BuildContext context, String kind, Color color, IconData icon, String title, String text) =>
+      Material(
+        color: color,
+        borderRadius: BorderRadius.circular(26),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(26),
+          onTap: () => Navigator.push(
+              context, MaterialPageRoute(builder: (_) => EducationScreen(kind))),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(children: [
+              Icon(icon, color: salonLime, size: 34),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title,
+                      style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                  Text(text, style: const TextStyle(color: Color(0xFFDDE8F2), fontSize: 13.5, height: 1.4)),
+                ]),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white70),
+            ]),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
         valueListenable: tamilOn,
-        builder: (context, _, __) => Material(
-          color: _green,
-          borderRadius: BorderRadius.circular(30),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(30),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EducationScreen())),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Row(children: [
-                const Icon(Icons.school_rounded, color: salonLime, size: 36),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(tr('Schools and colleges', 'பள்ளிகள், கல்லூரிகள்'),
-                        style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-                    Text(tr('Fees, results, placements and reviews', 'கட்டணம், தேர்ச்சி, வேலைவாய்ப்பு, விமர்சனம்'),
-                        style: const TextStyle(color: Color(0xFFD5E9E1), fontSize: 14, height: 1.4)),
-                  ]),
-                ),
-                const Icon(Icons.chevron_right_rounded, color: Colors.white70),
-              ]),
-            ),
-          ),
-        ),
+        builder: (context, _, __) => Column(children: [
+          _card(context, 'school', _blue, Icons.backpack_rounded, tr('Schools', 'பள்ளிகள்'),
+              tr('Results, fees, classes and reviews', 'தேர்ச்சி, கட்டணம், வகுப்புகள், விமர்சனம்')),
+          const SizedBox(height: 10),
+          _card(context, 'college', _green, Icons.school_rounded, tr('Colleges', 'கல்லூரிகள்'),
+              tr('Engineering, arts and medical: grades and placements', 'பொறியியல், கலை, மருத்துவம்: தரம், வேலைவாய்ப்பு')),
+        ]),
       );
 }
