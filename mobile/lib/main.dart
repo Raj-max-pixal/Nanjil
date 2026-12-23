@@ -39,6 +39,7 @@ import 'education.dart';
 import 'everyday.dart';
 import 'prices.dart';
 import 'problems.dart';
+import 'sea.dart';
 import 'profiles.dart';
 import 'profile_screen.dart';
 import 'saved_places.dart';
@@ -1047,6 +1048,7 @@ class HomeCategories extends StatelessWidget {
         ('Pixel map', 'பிக்சல் வரைபடம்', Icons.grid_view_rounded, const Color(0xFF0F766E), (c) => const PixelMapOpener()),
         ('Hospitals', 'மருத்துவமனைகள்', Icons.local_hospital_rounded, const Color(0xFFBE123C), (c) => const ShopsScreen(kind: 'hospital')),
         ('Parks & play', 'பூங்கா, விளையாட்டு', Icons.park_rounded, const Color(0xFF15803D), (c) => const ShopsScreen(kind: 'park')),
+        ('Sea & rain', 'கடல், மழை', Icons.waves_rounded, const Color(0xFF0E7490), (c) => const SeaScreen()),
         ('Charity', 'தர்மம்', Icons.volunteer_activism_rounded, const Color(0xFF14532D), (c) => const CharityScreen()),
         ('Green Kumari', 'பசுமைக் குமரி', Icons.park_rounded, const Color(0xFF3F6212), (c) => const GreenScreen()),
         ('Emergency help, 24/7', 'அவசர உதவி', Icons.sos_rounded, const Color(0xFFDC2626), (c) => const HelplinesScreen()),
@@ -2122,6 +2124,8 @@ class KumariHubScreen extends StatelessWidget {
         Icons.local_hospital_rounded, Color(0xFFBE123C), false),
     _HubFeature('Parks & play', 'Children\'s parks, grounds and places to relax',
         Icons.park_rounded, Color(0xFF15803D), false),
+    _HubFeature('Sea & rain', 'Waves, wind and rain for the harbours',
+        Icons.waves_rounded, Color(0xFF0E7490), false),
     _HubFeature('Charity', 'Give function food to those who need it',
         Icons.volunteer_activism_rounded, Color(0xFF14532D), false),
     _HubFeature('Home food', 'Buy from neighbours, or cook and earn',
@@ -2161,6 +2165,7 @@ class KumariHubScreen extends StatelessWidget {
       'Home food' => const HomeFoodScreen(),
       'City problems' => const ProblemsScreen(),
       'Charity' => const CharityScreen(),
+      'Sea & rain' => const SeaScreen(),
       'Hospitals' => const ShopsScreen(kind: 'hospital'),
       'Parks & play' => const ShopsScreen(kind: 'park'),
       'Games' => const ShopsScreen(kind: 'games'),

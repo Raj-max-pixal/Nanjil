@@ -31,6 +31,8 @@ import 'package:namma_kumari/charity.dart';
 import 'package:namma_kumari/green.dart';
 import 'package:namma_kumari/prices.dart';
 import 'package:namma_kumari/profiles.dart';
+import 'package:namma_kumari/sea.dart';
+import 'package:namma_kumari/share_location.dart';
 import 'package:namma_kumari/problems.dart';
 import 'package:namma_kumari/profile_screen.dart';
 import 'package:namma_kumari/salon_booking.dart';
@@ -1114,6 +1116,24 @@ void main() {
     }))));
     expect(find.byIcon(Icons.verified), findsOneWidget);
     expect(find.text('1200'), findsOneWidget);
+    await tester.binding.setSurfaceSize(null);
+  });
+
+
+  testWidgets('shows the sea forecast with a caution, and a location message', (tester) async {
+    final days = seaDays({
+      'daily': {'wave_height_max': [1.4]}
+    }, {
+      'daily': {'time': ['2026-12-23', '2026-12-24'], 'wind_speed_10m_max': [18, 20], 'precipitation_sum': [0, 3.5], 'precipitation_probability_max': [10, null]}
+    });
+    expect(days.length, 2);
+    expect(days[1].wave, isNull);
+    await tester.binding.setSurfaceSize(const Size(340, 2400));
+    await tester.pumpWidget(MaterialApp(home: SeaScreen(loaded: days)));
+    await tester.pump();
+    expect(find.textContaining('not a warning service'), findsOneWidget);
+    expect(find.textContaining('1.4 m'), findsOneWidget);
+    expect(locationMessage(8.1777, 77.4344), contains('?q=8.177700,77.434400'));
     await tester.binding.setSurfaceSize(null);
   });
 
