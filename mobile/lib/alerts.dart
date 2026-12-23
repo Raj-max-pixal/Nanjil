@@ -5,6 +5,7 @@ import 'core/api_client.dart';
 import 'events.dart';
 import 'notices.dart';
 import 'platform/web_tools.dart';
+import 'board.dart';
 import 'problems.dart';
 import 'salon_booking.dart';
 import 'salon_owner.dart';
@@ -23,7 +24,14 @@ Future<void> openAlertPage(BuildContext context, String go) async {
         MaterialPageRoute(builder: (_) => EventScreen(go.substring(6))));
     return;
   }
+  if (go.startsWith('board-') && go != 'board-mine' && go != 'board-review') {
+    await Navigator.push(context,
+        MaterialPageRoute(builder: (_) => BoardPostScreen(go.substring(6))));
+    return;
+  }
   final screen = switch (go) {
+    'board-mine' => const BoardScreen(mine: true),
+    'board-review' => const ReviewBoardScreen(),
     'bookings' => const MySalonBookingsScreen(),
     'desk' => const SalonDeskScreen(),
     'review' => const ReviewSalonsScreen(),

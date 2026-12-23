@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:namma_kumari/local_economy.dart';
 import 'package:namma_kumari/alerts.dart';
+import 'package:namma_kumari/board.dart';
 import 'package:namma_kumari/city_guide.dart';
 import 'package:namma_kumari/city_prefs.dart';
 import 'package:namma_kumari/community_photos.dart';
@@ -15,6 +16,7 @@ import 'package:namma_kumari/compose.dart';
 import 'package:namma_kumari/core/api_client.dart';
 import 'package:namma_kumari/dams.dart';
 import 'package:namma_kumari/day_planner.dart';
+import 'package:namma_kumari/delete_account.dart';
 import 'package:namma_kumari/documents.dart';
 import 'package:namma_kumari/events.dart';
 import 'package:namma_kumari/gov_services.dart';
@@ -789,6 +791,80 @@ void main() {
     expect(guess.ics, contains('DTEND;VALUE=DATE:${on(70).replaceAll('-', '')}'));
     expect(Uri.parse(later.googleLink).queryParameters['dates'],
         '${on(40)}/${on(41)}'.replaceAll('-', ''));
+  });
+
+  testWidgets('lost, found and blood posts keep numbers private', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    addTearDown(() => tamilOn.value = false);
+    BoardPost post(String id, String kind,
+            {bool mine = false, bool replied = false, bool closed = false, String hidden = ''}) =>
+        BoardPost.fromJson({
+          'id': id, 'kind': kind, 'category': kind == 'blood' ? '' : 'wallet',
+          'title': kind == 'blood' ? '' : 'Brown leather wallet with a long broken zip',
+          'details': 'Near the temple car on the east street, close to the tank.', 'town': 'Suchindram',
+          'place': 'Government Medical College Hospital, Asaripallam', 'day': isoDay(istNow()),
+          'blood_group': kind == 'blood' ? 'AB+' : '', 'units': kind == 'blood' ? 2 : 0, 'photo_url': null,
+          'closed': closed, 'ended': false, 'hidden': hidden, 'mine': mine, 'replied': replied, 'replies': 1,
+          'created_at': '2026-12-23T04:20:00Z', 'alerted': mine ? 3 : null,
+          'contact_name': replied && kind == 'blood' ? 'Maria' : '',
+          'contact_phone': replied && kind == 'blood' ? '9876500001' : '',
+          'answers': [
+            if (mine) {'name': 'Kumar', 'note': 'I can come this evening', 'phone': '9876500002', 'created_at': '2026-12-23T05:20:00Z'}
+          ],
+        });
+    final lost = post('l', 'lost'), found = post('f', 'found', mine: true);
+    final blood = post('b', 'blood'), offered = post('o', 'blood', replied: true);
+    final asked = post('m', 'blood', mine: true), over = post('c', 'lost', mine: true, closed: true);
+    for (final tamil in [true, false]) {
+      tamilOn.value = tamil;
+      for (final width in [340.0, 1000.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 3200));
+        for (final page in [
+          BoardScreen(posts: [lost, found, over]),
+          BoardScreen(blood: true, posts: [blood, offered, asked]),
+          const BoardScreen(posts: []),
+          for (final p in [lost, found, blood, offered, asked, over, post('h', 'found', mine: true, hidden: 'reported')])
+            BoardPostScreen(p.id, loaded: p),
+          for (final k in ['lost', 'found', 'blood']) NewBoardPostScreen(k),
+          const Scaffold(body: BoardSection()),
+          for (final open in [0, 2])
+            DeleteAccountScreen('raj', before: {'needs_password': true, 'open_bookings': open, 'staff': false}),
+        ]) {
+          await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+      }
+    }
+    await tester.binding.setSurfaceSize(const Size(420, 3200));
+    Future<void> show(Widget page) async {
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
+      await tester.pump();
+    }
+
+    await show(BoardPostScreen('b', loaded: blood));
+    expect(find.text('I can give'), findsOneWidget);
+    expect(find.textContaining('98765'), findsNothing);
+    await tester.tap(find.text('I can give'));
+    await tester.pump();
+    expect(find.text('Enter your 10-digit mobile number.'), findsOneWidget);
+    await show(BoardPostScreen('o', loaded: offered));
+    expect(find.text('Call 9876500001'), findsOneWidget);
+    await show(BoardPostScreen('m', loaded: asked));
+    expect(find.text('We alerted 3 donors with AB+.'), findsOneWidget);
+    expect(find.text('Call 9876500002'), findsOneWidget);
+    expect(tenDigits('+91 98765-00002'), '9876500002');
+    await show(const DeleteAccountScreen('raj',
+        before: {'needs_password': true, 'open_bookings': 0, 'staff': false}));
+    FilledButton button() => tester.widget(find.widgetWithText(FilledButton, 'Delete my account'));
+    expect(button().onPressed, isNull);
+    await tester.enterText(find.byType(TextField).first, '@Raj');
+    await tester.enterText(find.byType(TextField).last, 'secret');
+    await tester.pump();
+    expect(button().onPressed, isNotNull);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete my account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Keep my account'), findsOneWidget);
   });
 
   testWidgets('documents ask guests to sign in', (tester) async {

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'city_prefs.dart';
+import 'board.dart';
 import 'compose.dart';
+import 'delete_account.dart';
 import 'documents.dart';
 import 'community_photos.dart';
 import 'core/api_client.dart';
@@ -278,6 +280,10 @@ class _MineState extends State<_Mine> {
               OutlinedButton(
                   onPressed: () => _go(const ReviewEventsScreen()),
                   child: Text(tr('Review events', 'நிகழ்ச்சிகளை ஆய்வு செய்க'))),
+            if (ApiClient.instance.canModerate)
+              OutlinedButton(
+                  onPressed: () => _go(const ReviewBoardScreen()),
+                  child: Text(tr('Review lost, found and blood', 'தொலைந்தவை, இரத்தப் பதிவுகளை ஆய்வு செய்க'))),
           ]),
           const SizedBox(height: 18),
           Material(
@@ -304,7 +310,11 @@ class _MineState extends State<_Mine> {
               _row(Icons.text_fields_rounded,
                   tr('Text size and contrast', 'எழுத்து அளவு, வண்ணம்'),
                   () => showReadingSettings(context)),
+              _row(Icons.travel_explore_rounded, tr('My lost, found and blood posts', 'என் தொலைந்தவை, இரத்தப் பதிவுகள்'),
+                  () => _go(const BoardScreen(mine: true))),
               _row(Icons.logout_rounded, tr('Log out', 'வெளியேறு'), _logout),
+              _row(Icons.person_remove_outlined, tr('Delete my account', 'என் கணக்கை நீக்கு'),
+                  () => _go(DeleteAccountScreen(u.username))),
             ]),
           ),
           const SizedBox(height: 22),

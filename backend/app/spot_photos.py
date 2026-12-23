@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .events_catalog import EVENTS
-from .models import CityEventRecord, ComplaintRecord, PostRecord, SalonRecord, SalonServiceRecord, SpotPhotoRecord
+from .models import BoardPostRecord, CityEventRecord, ComplaintRecord, PostRecord, SalonRecord, SalonServiceRecord, SpotPhotoRecord
 from .trust import add_audit
 
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
@@ -113,7 +113,7 @@ def schema(r: SpotPhotoRecord) -> SpotPhoto:
 FESTIVALS = frozenset(e["id"].rsplit("-", 1)[0] for e in EVENTS)
 
 # A salon can have many photos: "salon:<id>". One photo can belong to a post or a problem report: "post:<id>", "report:<id>".
-TARGETS = {"post": (PostRecord, "author_id", "image_url"), "report": (ComplaintRecord, "reporter_id", "photo_url"),
+TARGETS = {"board": (BoardPostRecord, "author_id", "photo_url"), "post": (PostRecord, "author_id", "image_url"), "report": (ComplaintRecord, "reporter_id", "photo_url"),
            "event": (CityEventRecord, "submitted_by", "photo_url")}
 
 

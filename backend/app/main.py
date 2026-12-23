@@ -17,6 +17,8 @@ from .import_osm import import_places
 from .oauth import router as oauth_router
 from .salons import router as salons_router, seed_salons
 from .alerts import router as alerts_router
+from .account import router as account_router
+from .board import purge as purge_board, router as board_router
 from .dams import router as dams_router
 from .events import router as events_router, seed_events
 from .problems import no_phone_number, router as problems_router
@@ -34,6 +36,7 @@ async def lifespan(_: FastAPI):
         secure_accounts(session)
         seed_salons(session)
         seed_events(session)
+        purge_board(session)
     yield
 
 app = FastAPI(title="Namma Kumari API", version="0.2.0", description="Community, civic and local services platform for Kanyakumari.", lifespan=lifespan)
@@ -61,6 +64,8 @@ app.include_router(salons_router)
 app.include_router(alerts_router)
 app.include_router(problems_router)
 app.include_router(events_router)
+app.include_router(board_router)
+app.include_router(account_router)
 
 
 def _error(code: int, key: str, message: str) -> HTTPException:
