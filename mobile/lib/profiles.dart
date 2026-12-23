@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'city_prefs.dart';
 import 'core/api_client.dart';
+import 'friends.dart' show ChatScreen;
 import 'salons.dart' show SalonBox, SalonPage, salonError, salonMuted, saySalon;
 import 'ui/auth_prompt.dart';
 import 'theme.dart';
@@ -238,6 +239,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 width: double.infinity,
                 child: FilledButton(onPressed: _follow, child: Text(_profile!['followed_by_viewer'] == true ? tr('Following', 'பின்தொடர்கிறீர்கள்') : tr('Follow', 'பின்தொடர்'))),
               ),
+            if (_profile!['mine'] != true && _profile!['followed_by_viewer'] == true)
+              TextButton.icon(
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(widget.userId, '${(_profile!['user'] as Map)['name']}'))),
+                  icon: const Icon(Icons.chat_bubble_outline_rounded),
+                  label: Text(tr('Message', 'செய்தி அனுப்பு'))),
             const SizedBox(height: 12),
             if (_posts.isEmpty) Text(tr('No posts yet.', 'இன்னும் பதிவுகள் இல்லை.'), style: _small) else PostGrid(_posts),
           ],

@@ -3597,14 +3597,16 @@ const _campuses = [
 ];
 
 class ServicesScreen extends StatefulWidget {
-  const ServicesScreen({super.key});
+  /// Which kind of worker to show first: 0 is all.
+  final int start;
+  const ServicesScreen({super.key, this.start = 0});
   @override
   State<ServicesScreen> createState() => _ServicesScreenState();
 }
 
 class _ServicesScreenState extends State<ServicesScreen> {
   final search = TextEditingController();
-  int selected = 0;
+  late int selected = widget.start;
   bool loading = true;
   final categories = const [
     'All',
@@ -4021,6 +4023,24 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('My service bookings')),
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Book a worker', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final (i, kind) in const [(1, 'Electrician'), (2, 'Plumber'), (3, 'Cleaning'), (4, 'AC repair'), (5, 'Mechanic'), (0, 'All workers')])
+                  ActionChip(
+                      label: Text(kind),
+                      onPressed: () async {
+                        await Navigator.push(context, MaterialPageRoute(builder: (_) => ServicesScreen(start: i)));
+                        if (mounted) await _load();
+                      }),
+              ]),
+            ]),
+          ),
+        ),
         body: RefreshIndicator(
           onRefresh: _load,
           child: loading

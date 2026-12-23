@@ -313,7 +313,7 @@ class SalonBox extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Material(
-          color: color,
+          color: paint(color),
           borderRadius: BorderRadius.circular(24),
           child: Container(
               width: double.infinity,

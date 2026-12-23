@@ -23,6 +23,8 @@ from .models import (
     PlantedTreeRecord,
     PlasticPledgeRecord,
     UserProfileRecord,
+    ChatMessageRecord,
+    PresenceRecord,
     SalonBookingRecord,
     SalonRecord,
     SalonServiceRecord,
@@ -85,6 +87,8 @@ def erase(session: Session, user_id: str) -> None:
     session.execute(delete(PlantedTreeRecord).where(PlantedTreeRecord.user_id == user_id))
     session.execute(delete(PlasticPledgeRecord).where(PlasticPledgeRecord.user_id == user_id))
     session.execute(delete(UserProfileRecord).where(UserProfileRecord.user_id == user_id))
+    session.execute(delete(ChatMessageRecord).where(or_(ChatMessageRecord.sender_id == user_id, ChatMessageRecord.recipient_id == user_id)))
+    session.execute(delete(PresenceRecord).where(PresenceRecord.user_id == user_id))
     # A shop they added goes with its items, orders and photos. One that was already
     # listed here goes back to its listing, and keeps the reviews others wrote.
     for salon in session.scalars(select(SalonRecord).where(SalonRecord.owner_id == user_id)).all():
