@@ -1,4 +1,4 @@
-# People of Kumari (3D district map)
+# Kumari People (3D district map)
 
 A stylised 3D map of Kanyakumari district at `/city/` (CesiumJS from a CDN, no Cesium Ion token).
 

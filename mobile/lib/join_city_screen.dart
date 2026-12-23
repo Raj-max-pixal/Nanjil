@@ -18,7 +18,7 @@ const cityTowns = [
   'Kuzhithurai',
 ];
 
-/// Opens the 3D "People of Kumari" map.
+/// Opens the 3D "Kumari People" map.
 Future<void> openCityMap() {
   final uri = kIsWeb
       ? Uri.base.resolve('city/index.html')

@@ -1,4 +1,4 @@
-/* People of Kumari: stylised 3D district map (CesiumJS).
+/* Kumari People: stylised 3D district map (CesiumJS).
  * No Cesium Ion token is needed: flat terrain, free OSM/CARTO basemap, and
  * buildings generated from the app's own place directory. */
 (function () {

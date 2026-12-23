@@ -1,4 +1,4 @@
-"""People of Kumari: opt-in pins on the 3D district map.
+"""Kumari People: opt-in pins on the 3D district map.
 
 Privacy by design: a person chooses a *town*, never an address. The pin is
 placed deterministically a few hundred metres from that town's centre, so the

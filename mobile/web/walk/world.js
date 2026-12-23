@@ -1,4 +1,4 @@
-/* People of Kumari: a stylised, walkable 3D Nagercoil.
+/* Kumari People: a stylised, walkable 3D Nagercoil.
  * Real OpenStreetMap data (buildings, roads, parks, shops) from OpenFreeMap vector tiles,
  * drawn in a hand-made low-poly style with Three.js. Approved community members stand
  * in the streets as characters. Nothing about a person is invented. */
@@ -392,8 +392,8 @@ pad.addEventListener('pointerdown', (e) => { padOn = true; pad.setPointerCapture
 pad.addEventListener('pointermove', (e) => { if (padOn) movePad(e); });
 pad.addEventListener('pointerup', () => { padOn = false; stick.x = stick.y = 0; knob.style.transform = ''; });
 $('invite').addEventListener('click', () => {
-  const url = location.origin + '/?join=1', text = 'I am putting myself on the People of Kumari map. Join the city of Nagercoil and Kanyakumari:';
-  if (navigator.share) { navigator.share({ title: 'People of Kumari', text, url }).catch(() => {}); return; }
+  const url = location.origin + '/?join=1', text = 'I am putting myself on the Kumari People map. Join the city of Nagercoil and Kanyakumari:';
+  if (navigator.share) { navigator.share({ title: 'Kumari People', text, url }).catch(() => {}); return; }
   window.open('https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(url), '_blank', 'noopener');
 });
 $('meet').addEventListener('click', () => tryMeet());
