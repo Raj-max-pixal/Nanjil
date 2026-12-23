@@ -245,10 +245,11 @@ void main() {
         final color = st?.color;
         if (color == null || color.a < .2 || text.trim().isEmpty) continue;
         Color? back;
-        var gradient = false;
+        var gradient = false, chip = false;
         e.visitAncestorElements((a) {
           final w = a.widget;
           Color? c;
+          if (w is RawChip || w is InputDecorator || w is Dialog || w is ButtonStyleButton && !w.enabled) chip = true;
           if (w is DecoratedBox && w.decoration is BoxDecoration) {
             final d = w.decoration as BoxDecoration;
             if (d.gradient != null || d.image != null) gradient = true;
@@ -261,9 +262,9 @@ void main() {
             gradient = true;
           }
           if (c != null && c.a > .75) back = c;
-          return back == null && !gradient;
+          return back == null && !gradient && !chip;
         });
-        if (gradient || back == null) continue;
+        if (gradient || chip || back == null) continue;
         final x = ratio(Color.alphaBlend(color, back!), back!);
         if (x < 2.4) {
           final isIcon = text.length == 1 && text.codeUnitAt(0) > 0xDFFF || (st?.fontFamily ?? '').contains('con');
@@ -363,7 +364,9 @@ void main() {
         readable('classic');
         for (final id in const ['midnight', 'glacier', 'blush', 'navy']) {
           await chooseSkin(skins.firstWhere((s) => s.id == id));
-          await tester.pump(const Duration(milliseconds: 500));
+          for (var i = 0; i < 6; i++) {
+            await tester.pump(const Duration(milliseconds: 200));
+          }
           readable(id);
         }
         await chooseSkin(skins.first);

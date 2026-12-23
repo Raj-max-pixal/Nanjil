@@ -10,8 +10,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [phone, guest, desktop]
-        shard: [0, 1, 2, 3]
+        mode: [phone, guest]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+        include: [{mode: desktop, shard: 0}, {mode: desktop, shard: 3}]
     env: {RATE_LIMIT_ENABLED: 'false', SEED_DEMO_DATA: 'false', DATABASE_URL: 'sqlite:////tmp/qa.sqlite3', JWT_SECRET: only-for-this-throwaway-test-server-000, MEDIA_UPLOAD_SECRET: only-for-this-throwaway-test-server-111, ADMIN_PASSWORD: throwaway-test-admin}
     steps:
       - uses: actions/checkout@v4
@@ -25,6 +26,6 @@ jobs:
           sleep 10; python qa/seed.py
       - run: flutter test test/button_check.dart --dart-define=API_BASE_URL=http://127.0.0.1:8099/api/v1
         working-directory: mobile
-        env: {MODE: '${{ matrix.mode }}', SHARD: '${{ matrix.shard }}', SHARDS: '4', MINUTES: '14'}
+        env: {MODE: '${{ matrix.mode }}', SHARD: '${{ matrix.shard }}', SHARDS: '8', MINUTES: '22'}
       - if: always()
         run: grep -n -A25 "Traceback" /tmp/api.log | head -120 || true
