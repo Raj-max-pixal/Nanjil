@@ -14,6 +14,7 @@ import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
 import 'travel.dart' show ItemPhoto;
 import 'ui/auth_prompt.dart';
+import 'theme.dart';
 
 /// Kinds of shop, in the order people look for them.
 const shopKinds = <String, (String, String, IconData)>{
@@ -161,7 +162,7 @@ class _ShopsScreenState extends State<ShopsScreen> {
                       Wrap(spacing: 8, runSpacing: 8, children: [
                         FilledButton.icon(
                             style: FilledButton.styleFrom(
-                                backgroundColor: salonLime,
+                                backgroundColor: brand(salonLime),
                                 foregroundColor: salonInk),
                             onPressed: () =>
                                 _signedIn(const MySalonBookingsScreen()),
@@ -267,7 +268,7 @@ class _ShopsScreenState extends State<ShopsScreen> {
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Text(
                       tr('${shown.length} places, nearest first', '${shown.length} இடங்கள், அருகிலுள்ளது முதலில்'),
-                      style: const TextStyle(fontSize: 13.5, color: salonMuted)),
+                      style: TextStyle(fontSize: 13.5, color: fore(salonMuted))),
                 ),
                 for (final s in shown)
                   SalonCard(s, distance: salonDistance(s, _from), onBack: _load),
@@ -455,8 +456,8 @@ class _OrderScreenState extends State<OrderScreen> {
                         style: const TextStyle(
                             fontSize: 22, fontWeight: FontWeight.w900)),
                     Text(_shop.address,
-                        style: const TextStyle(
-                            fontSize: 14, height: 1.45, color: salonMuted)),
+                        style: TextStyle(
+                            fontSize: 14, height: 1.45, color: fore(salonMuted))),
                     const SizedBox(height: 16),
                     if (_shop.services.length > 10) ...[
                       TextField(
@@ -492,7 +493,7 @@ class _OrderScreenState extends State<OrderScreen> {
                       Text(
                           tr('No time left on this day. Choose another.',
                               'இந்த நாளில் நேரம் இல்லை. வேறு நாளைத் தேர்ந்தெடுக்கவும்.'),
-                          style: const TextStyle(color: salonMuted))
+                          style: TextStyle(color: fore(salonMuted)))
                     else
                       Align(
                         alignment: Alignment.centerLeft,
@@ -538,17 +539,17 @@ class _OrderScreenState extends State<OrderScreen> {
                             'பெயர், எண், ஆர்டர் இந்தச் சமைப்பவருக்கு மட்டுமே செல்லும். அவர் ஏற்றதும் முகவரி, எண் கிடைக்கும். வாங்கும்போது பணம் செலுத்தலாம்.')
                         : tr('Your name, number and order go to this shop only. You pay when you collect. The shop may call you if something is out of stock.',
                             'பெயர், எண், ஆர்டர் இந்தக் கடைக்கு மட்டுமே செல்லும். வாங்கும்போது பணம் செலுத்தலாம். பொருள் இல்லையெனில் கடை அழைக்கலாம்.'),
-                        style: const TextStyle(
-                            fontSize: 13, height: 1.45, color: salonMuted)),
+                        style: TextStyle(
+                            fontSize: 13, height: 1.45, color: fore(salonMuted))),
                     const SizedBox(height: 14),
                     if (_error.isNotEmpty)
                       Padding(
                           padding: const EdgeInsets.only(bottom: 10),
                           child: Text(_error,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFFB91C1C)))),
+                                  color: fore(Color(0xFFB91C1C))))),
                     FilledButton(
                         onPressed: _busy ? null : _send,
                         child: Text(_busy
@@ -585,11 +586,11 @@ class _OrderScreenState extends State<OrderScreen> {
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
             Text(
                 '₹${v.price}${v.stock == null ? '' : ' · ${v.stock == 0 ? tr('Sold out', 'தீர்ந்தது') : tr('${v.stock} left', '${v.stock} உள்ளது')}'}',
-                style: const TextStyle(fontSize: 14, color: salonMuted)),
+                style: TextStyle(fontSize: 14, color: fore(salonMuted))),
             if (v.details.isNotEmpty)
               Text(v.details,
-                  style: const TextStyle(
-                      fontSize: 13, height: 1.4, color: salonMuted)),
+                  style: TextStyle(
+                      fontSize: 13, height: 1.4, color: fore(salonMuted))),
           ]),
         ),
         if (n > 0) ...[
@@ -647,8 +648,8 @@ class _AskShopScreenState extends State<AskShopScreen> {
               child: Text(
                   tr('This shop has not joined Namma Kumari yet, so it cannot get orders from the app. Write your list, then call or message them.',
                       'இந்தக் கடை இன்னும் நம்ம குமரியில் இணையவில்லை; ஆப் ஆர்டர் அவர்களுக்குச் செல்லாது. பட்டியலை எழுதி அழைக்கவும் அல்லது செய்தி அனுப்பவும்.'),
-                  style: const TextStyle(
-                      fontSize: 14, height: 1.5, color: Color(0xFF4A3200))),
+                  style: TextStyle(
+                      fontSize: 14, height: 1.5, color: fore(Color(0xFF4A3200)))),
             ),
             TextField(
                 controller: _list,

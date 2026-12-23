@@ -4,6 +4,7 @@ import 'city_prefs.dart';
 import 'spot_detail_screen.dart';
 import 'tourism_data.dart';
 import 'transit_data.dart';
+import 'theme.dart';
 
 const _ink = Color(0xFF17121F);
 const _muted = Color(0xFF5B5468);
@@ -27,7 +28,7 @@ class _TransitMatrixScreenState extends State<TransitMatrixScreen> {
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
         valueListenable: tamilOn,
         builder: (context, _, __) => Scaffold(
-          backgroundColor: const Color(0xFFF6F4FA),
+          backgroundColor: paint(Color(0xFFF6F4FA)),
           appBar: AppBar(
               title: Text(tr('Transit matrix', 'போக்குவரத்து அட்டவணை')),
               actions: const [
@@ -113,7 +114,7 @@ class _TransitMatrixScreenState extends State<TransitMatrixScreen> {
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Material(
-            color: i == _to ? _ink : Colors.white,
+            color: i == _to ? _ink : paint(Colors.white),
             borderRadius: BorderRadius.circular(18),
             child: InkWell(
               borderRadius: BorderRadius.circular(18),
@@ -127,7 +128,7 @@ class _TransitMatrixScreenState extends State<TransitMatrixScreen> {
                             style: TextStyle(
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.w800,
-                                color: i == _to ? Colors.white : _ink))),
+                                color: i == _to ? Colors.white : fore(_ink)))),
                     Text('${roadKm[_from][i]} km · ${roadMin[_from][i]} min',
                         style: TextStyle(
                             fontSize: 14,
@@ -142,7 +143,7 @@ class _TransitMatrixScreenState extends State<TransitMatrixScreen> {
                         minHeight: 5,
                         backgroundColor: i == _to
                             ? const Color(0xFF3A3150)
-                            : const Color(0xFFEDE7F8),
+                            : paint(Color(0xFFEDE7F8)),
                         color: i == _to ? _lime : const Color(0xFF7C3AED)),
                   ),
                 ]),
@@ -160,7 +161,7 @@ class _TransitMatrixScreenState extends State<TransitMatrixScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-          color: Colors.white, borderRadius: BorderRadius.circular(24)),
+          color: paint(Colors.white), borderRadius: BorderRadius.circular(24)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _pick(tr('From', 'எங்கிருந்து'), _from, (v) => _from = v),
         Align(
@@ -192,7 +193,7 @@ class _TransitMatrixScreenState extends State<TransitMatrixScreen> {
               child: Text(
                   tr('Both have a railway station: ${a.station} and ${b.station}. Check that a train stops at both.',
                       'இரண்டிலும் ரயில் நிலையம் உள்ளது: ${a.station}, ${b.station}. இரண்டிலும் ரயில் நிற்கிறதா எனப் பார்க்கவும்.'),
-                  style: const TextStyle(fontSize: 13, color: _muted)),
+                  style: TextStyle(fontSize: 13, color: fore(_muted))),
             ),
           const SizedBox(height: 14),
           Wrap(spacing: 8, runSpacing: 8, children: [
@@ -269,7 +270,7 @@ class _TransitMatrixScreenState extends State<TransitMatrixScreen> {
       cell: (r, c) {
         final v = spotBuses[ids[r]]![c];
         return Container(
-          color: v.isEmpty ? Colors.white : const Color(0xFFEDE7FB),
+          color: v.isEmpty ? paint(Colors.white) : paint(Color(0xFFEDE7FB)),
           padding: const EdgeInsets.symmetric(horizontal: 8),
           alignment: Alignment.center,
           child: Text(v.isEmpty ? '–' : v,
@@ -279,7 +280,7 @@ class _TransitMatrixScreenState extends State<TransitMatrixScreen> {
               style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: v.isEmpty ? _muted : _ink)),
+                  color: v.isEmpty ? _muted : fore(_ink))),
         );
       },
     );
@@ -317,7 +318,7 @@ class _GridState extends State<_Grid> {
   Widget _head(String t, {bool dark = false, VoidCallback? onTap}) => InkWell(
         onTap: onTap,
         child: Container(
-          color: dark ? _ink : Colors.white,
+          color: dark ? _ink : paint(Colors.white),
           padding: const EdgeInsets.symmetric(horizontal: 10),
           alignment: Alignment.centerLeft,
           child: Text(t,
@@ -327,7 +328,7 @@ class _GridState extends State<_Grid> {
                   fontSize: 12.5,
                   height: 1.2,
                   fontWeight: FontWeight.w800,
-                  color: dark ? Colors.white : _ink)),
+                  color: dark ? Colors.white : fore(_ink))),
         ),
       );
 
@@ -338,15 +339,15 @@ class _GridState extends State<_Grid> {
     Widget box(double width, Widget child) => Container(
         width: width,
         height: h,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
             border: Border(
-                right: BorderSide(color: Color(0xFFE6E0F0)),
-                bottom: BorderSide(color: Color(0xFFE6E0F0)))),
+                right: BorderSide(color: paint(Color(0xFFE6E0F0))),
+                bottom: BorderSide(color: paint(Color(0xFFE6E0F0))))),
         child: child);
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
       child: ColoredBox(
-        color: Colors.white,
+        color: paint(Colors.white),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Column(children: [
             box(118 * k, _head(widget.corner, dark: true)),

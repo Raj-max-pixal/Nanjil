@@ -14,6 +14,7 @@ import 'salon_booking.dart';
 import 'salons.dart';
 import 'shops.dart';
 import 'spot_detail_screen.dart' show openLink;
+import 'theme.dart';
 
 Future<String?> _askReason(BuildContext context, List<String> reasons) =>
     showDialog<String>(
@@ -115,12 +116,12 @@ class _ClaimSalonScreenState extends State<ClaimSalonScreen> {
                           hintText: tr('Example: I am the owner. Call the shop number and ask for Kumar.',
                               'எ.கா: நான் உரிமையாளர். கடை எண்ணுக்கு அழைத்து குமார் எனக் கேட்கவும்.'))),
                   Text(tr('Only moderators see this.', 'இதை மதிப்பாய்வாளர்கள் மட்டுமே பார்ப்பார்கள்.'),
-                      style: const TextStyle(fontSize: 13, color: salonMuted)),
+                      style: TextStyle(fontSize: 13, color: fore(salonMuted))),
                   if (_error.isNotEmpty)
                     Padding(
                         padding: const EdgeInsets.only(top: 10),
                         child: Text(_error,
-                            style: const TextStyle(color: Color(0xFFB91C1C)))),
+                            style: TextStyle(color: fore(Color(0xFFB91C1C))))),
                   const SizedBox(height: 14),
                   FilledButton(
                       onPressed: _busy ? null : _send,
@@ -234,10 +235,10 @@ class _SalonDeskScreenState extends State<SalonDeskScreen> {
                                 '${c['salon_name']}: உங்கள் கோரிக்கை சரிபார்க்கப்படுகிறது.')
                             : tr('${c['salon_name']}: not approved. ${c['review_note']}',
                                 '${c['salon_name']}: ஏற்கப்படவில்லை. ${c['review_note']}'),
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 14.5,
                             height: 1.45,
-                            color: Color(0xFF4A3200))),
+                            color: fore(Color(0xFF4A3200)))),
                   ),
                 for (final s in salons) ..._desk(s),
                 if (salons.isEmpty)
@@ -311,7 +312,7 @@ class _SalonDeskScreenState extends State<SalonDeskScreen> {
           Wrap(spacing: 8, runSpacing: 8, children: [
             FilledButton.icon(
                 style: FilledButton.styleFrom(
-                    backgroundColor: salonLime, foregroundColor: salonInk),
+                    backgroundColor: brand(salonLime), foregroundColor: salonInk),
                 onPressed: () => _edit(s),
                 icon: const Icon(Icons.edit_rounded, size: 18),
                 label: Text(tr('Prices, hours, details', 'விலை, நேரம், விவரம்'))),
@@ -717,8 +718,8 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
               Text(
                   tr('Your address and phone number stay hidden. A customer sees them only after you accept their order.',
                       'உங்கள் முகவரியும் எண்ணும் மறைவாக இருக்கும். நீங்கள் ஆர்டரை ஏற்ற பிறகே அந்த வாடிக்கையாளர் பார்ப்பார்.'),
-                  style: const TextStyle(
-                      fontSize: 13.5, height: 1.45, color: salonMuted)),
+                  style: TextStyle(
+                      fontSize: 13.5, height: 1.45, color: fore(salonMuted))),
               const SizedBox(height: 12),
               _field(_fssai, tr('FSSAI number, 14 digits', 'FSSAI எண், 14 இலக்கம்'),
                   max: 14, type: TextInputType.number),
@@ -743,7 +744,7 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
               Text(
                   tr('Write only what you can show on paper. People see that you wrote it yourself. Leave out names of students.',
                       'ஆவணத்துடன் நிரூபிக்கக் கூடியதை மட்டும் எழுதவும். நீங்களே எழுதியது எனத் தெரியும். மாணவர் பெயர் வேண்டாம்.'),
-                  style: const TextStyle(fontSize: 13.5, height: 1.45, color: salonMuted)),
+                  style: TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted))),
               const SizedBox(height: 10),
               for (final f in eduFacts.entries)
                 _field(_facts[f.key]!, tr(f.value.$1, f.value.$2), max: 600, lines: 2),
@@ -789,15 +790,15 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
                               point: _point!,
                               width: 44,
                               height: 44,
-                              child: const Icon(Icons.location_on_rounded,
-                                  size: 44, color: Color(0xFFC2185B))),
+                              child: Icon(Icons.location_on_rounded,
+                                  size: 44, color: fore(Color(0xFFC2185B)))),
                         ]),
                     ],
                   ),
                 ),
               ),
-              const Text('© OpenStreetMap contributors',
-                  style: TextStyle(fontSize: 11.5, color: salonMuted)),
+              Text('© OpenStreetMap contributors',
+                  style: TextStyle(fontSize: 11.5, color: fore(salonMuted))),
             ],
             const SizedBox(height: 20),
             SalonHead(_rent
@@ -880,10 +881,10 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
               Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(_error,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFFB91C1C)))),
+                          color: fore(Color(0xFFB91C1C))))),
             FilledButton(
                 onPressed: _busy ? null : _save,
                 child: Text(_busy
@@ -940,7 +941,7 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
               alignment: Alignment.centerLeft,
               child: Text(tr('Save first, then you can add its photo here.',
                   'முதலில் சேமிக்கவும்; பிறகு இங்கே படம் சேர்க்கலாம்.'),
-                  style: const TextStyle(fontSize: 13, color: salonMuted)),
+                  style: TextStyle(fontSize: 13, color: fore(salonMuted))),
             ),
           Row(children: [
             Expanded(
@@ -1032,7 +1033,7 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
           padding: const EdgeInsets.only(top: 6),
           child: Text(tr('That day has passed. Choose a new day to sell it again.',
               'அந்த நாள் முடிந்தது. மீண்டும் விற்கப் புதிய நாளைத் தேர்ந்தெடுக்கவும்.'),
-              style: const TextStyle(fontSize: 13, color: Color(0xFFA3300B))),
+              style: TextStyle(fontSize: 13, color: fore(Color(0xFFA3300B)))),
         ),
       const SizedBox(height: 12),
       _field(r.stock, tr('Portions left to sell', 'விற்க உள்ள பங்குகள்'),
@@ -1049,7 +1050,7 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
               style: const TextStyle(fontWeight: FontWeight.w800))),
       Expanded(
         child: d == null
-            ? Text(tr('Closed', 'விடுமுறை'), style: const TextStyle(color: salonMuted))
+            ? Text(tr('Closed', 'விடுமுறை'), style: TextStyle(color: fore(salonMuted)))
             : Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
                 TextButton(
                     onPressed: () => _pickTime(i, true),
@@ -1166,11 +1167,11 @@ class _ReviewSalonsScreenState extends State<ReviewSalonsScreen> {
                   '${c['salon_phone']}'.isEmpty
                       ? 'There is no listed number. Visit it, or check another way, before you approve.'
                       : 'Call the listed number, ${c['salon_phone']}, and ask if this person owns it. Do not rely on the number they gave.',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 13.5,
                       height: 1.45,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF8A3208))),
+                      color: fore(Color(0xFF8A3208)))),
               const SizedBox(height: 10),
               if ('${c['salon_phone']}'.isNotEmpty)
                 TextButton.icon(
@@ -1187,11 +1188,11 @@ class _ReviewSalonsScreenState extends State<ReviewSalonsScreen> {
               if (s.isHome) ...[
                 Text(
                     'FSSAI number: ${s.fssai.isEmpty ? 'none given' : s.fssai}\nCheck it on the official site first. The name and address must match this person.',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13.5,
                         height: 1.45,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF8A3208))),
+                        color: fore(Color(0xFF8A3208)))),
                 TextButton(
                     onPressed: () => openLink(foodSafetySite),
                     child: const Text('Open the official site (FoSCoS)')),

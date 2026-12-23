@@ -56,8 +56,14 @@ import 'ui/auth_prompt.dart';
 import 'ui/gen_z.dart';
 import 'ui/photo_ui.dart';
 import 'voice_screen.dart';
+import 'theme.dart';
 
-void main() => runApp(const NammaKumariApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Read the chosen theme first, but never hold the app back for it.
+  await loadSkin().timeout(const Duration(milliseconds: 600), onTimeout: () {});
+  runApp(const NammaKumariApp());
+}
 
 const green = Color(0xFF7C3AED);
 const deepGreen = Color(0xFF4C1D95);
@@ -75,23 +81,31 @@ const walkUrl = 'https://namma-kumari-web-2kf8.onrender.com/walk/index.html?lat=
 class NammaKumariApp extends StatelessWidget {
   const NammaKumariApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => ValueListenableBuilder<Skin>(
+        valueListenable: skin,
+        builder: (context, s, _) => _app(s),
+      );
+
+  Widget _app(Skin s) => MaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'Namma Kumari',
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
-            seedColor: green,
-            primary: green,
+            seedColor: brand(green),
+            brightness: s.dark ? Brightness.dark : Brightness.light,
+            primary: brand(green),
             secondary: pulse,
             tertiary: aqua,
-            surface: const Color(0xFFFFFBFF),
-            onSurface: ink,
+            surface: s.classic ? const Color(0xFFFFFBFF) : s.card,
+            onSurface: s.ink,
+            onSurfaceVariant: s.classic ? null : s.muted,
           ),
           scaffoldBackgroundColor: Colors.transparent,
           useMaterial3: true,
           visualDensity: VisualDensity.compact,
           textTheme: GoogleFonts.plusJakartaSansTextTheme(
-              ThemeData(brightness: Brightness.light).textTheme),
+              ThemeData(brightness: s.dark ? Brightness.dark : Brightness.light).textTheme)
+              .apply(bodyColor: s.classic ? null : s.ink, displayColor: s.classic ? null : s.ink),
           pageTransitionsTheme: const PageTransitionsTheme(builders: {
             TargetPlatform.android: CupertinoPageTransitionsBuilder(),
             TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
@@ -99,50 +113,50 @@ class NammaKumariApp extends StatelessWidget {
             TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
             TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
           }),
-          appBarTheme: const AppBarTheme(
-            backgroundColor: Color(0xD9FFFFFF),
+          appBarTheme: AppBarTheme(
+            backgroundColor: paint(Color(0xD9FFFFFF)),
             surfaceTintColor: Colors.transparent,
-            foregroundColor: ink,
+            foregroundColor: fore(ink),
             elevation: 0,
             scrolledUnderElevation: 0,
             titleTextStyle: TextStyle(
-                color: ink,
+                color: fore(ink),
                 fontSize: 20,
                 fontWeight: FontWeight.w900,
                 letterSpacing: -.6),
           ),
-          cardTheme: const CardThemeData(
+          cardTheme: CardThemeData(
             elevation: 0,
             color: Colors.white,
             surfaceTintColor: Colors.transparent,
             margin: EdgeInsets.zero,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.all(Radius.circular(24)),
-              side: BorderSide(color: Color(0xFFEBE5F5), width: 1),
+              side: BorderSide(color: paint(Color(0xFFEBE5F5)), width: 1),
             ),
           ),
-          inputDecorationTheme: const InputDecorationTheme(
+          inputDecorationTheme: InputDecorationTheme(
             filled: true,
-            fillColor: Colors.white,
+            fillColor: paint(Colors.white),
             isDense: true,
             contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.all(Radius.circular(18)),
-              borderSide: BorderSide(color: Color(0xFFE5DEF2)),
+              borderSide: BorderSide(color: paint(Color(0xFFE5DEF2))),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.all(Radius.circular(18)),
-              borderSide: BorderSide(color: Color(0xFFE5DEF2)),
+              borderSide: BorderSide(color: paint(Color(0xFFE5DEF2))),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.all(Radius.circular(18)),
-              borderSide: BorderSide(color: ink, width: 1.6),
+              borderSide: BorderSide(color: fore(ink), width: 1.6),
             ),
           ),
           filledButtonTheme: FilledButtonThemeData(
             style: FilledButton.styleFrom(
-              backgroundColor: ink,
-              foregroundColor: lime,
+              backgroundColor: s.classic ? ink : s.primary,
+              foregroundColor: s.classic ? lime : (s.dark ? s.bg : Colors.white),
               minimumSize: const Size(48, 48),
               padding: const EdgeInsets.symmetric(horizontal: 22),
               elevation: 0,
@@ -154,40 +168,40 @@ class NammaKumariApp extends StatelessWidget {
           ),
           textButtonTheme: TextButtonThemeData(
             style: TextButton.styleFrom(
-              foregroundColor: green,
+              foregroundColor: fore(green),
               textStyle: GoogleFonts.plusJakartaSans(
                   fontWeight: FontWeight.w800, fontSize: 13),
             ),
           ),
           outlinedButtonTheme: OutlinedButtonThemeData(
             style: OutlinedButton.styleFrom(
-              foregroundColor: ink,
-              backgroundColor: Colors.white,
+              foregroundColor: fore(ink),
+              backgroundColor: paint(Colors.white),
               minimumSize: const Size(48, 48),
               textStyle: GoogleFonts.plusJakartaSans(
                   fontWeight: FontWeight.w800, fontSize: 14),
-              side: const BorderSide(color: ink, width: 1.4),
+              side: BorderSide(color: fore(ink), width: 1.4),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(24)),
             ),
           ),
           chipTheme: ChipThemeData(
-            backgroundColor: const Color(0xFFF1ECFA),
+            backgroundColor: paint(Color(0xFFF1ECFA)),
             selectedColor: ink,
             side: BorderSide.none,
             // The system font: chips are measured before a web font arrives.
-            labelStyle: const TextStyle(
+            labelStyle: TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 12,
-                color: Color(0xFF4B4458)),
+                color: fore(const Color(0xFF4B4458))),
             secondaryLabelStyle: const TextStyle(
                 color: lime, fontWeight: FontWeight.w800, fontSize: 12),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             shape: const StadiumBorder(),
           ),
-          bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-            backgroundColor: Color(0xCCFFFFFF),
-            selectedItemColor: green,
+          bottomNavigationBarTheme: BottomNavigationBarThemeData(
+            backgroundColor: paint(Color(0xCCFFFFFF)),
+            selectedItemColor: brand(green),
             unselectedItemColor: Color(0xFF8C8498),
             elevation: 8,
           ),
@@ -198,16 +212,16 @@ class NammaKumariApp extends StatelessWidget {
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.all(Radius.circular(14))),
           ),
-          bottomSheetTheme: const BottomSheetThemeData(
-            backgroundColor: Color(0xE6FFFFFF),
+          bottomSheetTheme: BottomSheetThemeData(
+            backgroundColor: paint(Color(0xE6FFFFFF)),
             modalBackgroundColor: Color(0xE6FFFFFF),
             surfaceTintColor: Colors.transparent,
             showDragHandle: true,
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.vertical(top: Radius.circular(34))),
           ),
-          dialogTheme: const DialogThemeData(
-            backgroundColor: Color(0xEFFFFFFF),
+          dialogTheme: DialogThemeData(
+            backgroundColor: paint(Color(0xEFFFFFFF)),
             surfaceTintColor: Colors.transparent,
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.all(Radius.circular(26))),
@@ -274,7 +288,7 @@ class AuroraGlassSurface extends StatelessWidget {
                       alpha: effectiveTint.a * (highContrast ? .96 : .72)),
                 ],
               ),
-              border: Border.all(color: const Color(0xBFFFFFFF), width: 1.1),
+              border: Border.all(color: paint(Color(0xBFFFFFFF)), width: 1.1),
               boxShadow: const [
                 BoxShadow(
                     color: Color(0x164C1D95),
@@ -351,7 +365,7 @@ class _AuroraGlassButtonState extends State<AuroraGlassButton> {
                   Text(widget.label,
                       style: TextStyle(
                           color:
-                              widget.onPressed == null ? Colors.black26 : ink,
+                              widget.onPressed == null ? Colors.black26 : fore(ink),
                           fontSize: widget.compact ? 9 : 11,
                           fontWeight: FontWeight.w800,
                           letterSpacing: .1)),
@@ -374,12 +388,12 @@ class AuthGate extends StatelessWidget {
       future: ApiClient.instance.restoreSession(),
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Scaffold(
+          return Scaffold(
               body: Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
             CircleAvatar(
                 radius: 31,
-                backgroundColor: green,
+                backgroundColor: brand(green),
                 child: Text('ந',
                     style: TextStyle(
                         color: Colors.white,
@@ -940,7 +954,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
             filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
             child: ColoredBox(
                 color:
-                    dark ? const Color(0x8F101016) : const Color(0xAFFFFFFF)),
+                    dark ? const Color(0x8F101016) : paint(Color(0xAFFFFFFF))),
           ),
         ),
         elevation: 0,
@@ -1102,7 +1116,7 @@ class PixelMapOpener extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.grid_view_rounded, size: 56, color: Color(0xFF0F766E)),
+              Icon(Icons.grid_view_rounded, size: 56, color: fore(Color(0xFF0F766E))),
               const SizedBox(height: 14),
               Text(tr('The district as a pixel-art city map. Search places, turn it, and pin your memories.',
                   'மாவட்டம் பிக்சல் ஓவிய வரைபடமாக. இடங்களைத் தேடுங்கள், திருப்புங்கள், நினைவுகளைக் குறியுங்கள்.'),
@@ -1195,7 +1209,7 @@ class CategoryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFFF7F4FF),
+        backgroundColor: paint(Color(0xFFF7F4FF)),
         appBar: AppBar(
             title: Text(switch (which) {
           'explore' => tr('Explore', 'சுற்றிப் பார்'),
@@ -1261,9 +1275,9 @@ class _GenZTopBar extends StatelessWidget {
                   height: 46,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: paint(Colors.white),
                     borderRadius: BorderRadius.circular(23),
-                    border: Border.all(color: const Color(0xFFE9E3F5)),
+                    border: Border.all(color: paint(Color(0xFFE9E3F5))),
                     boxShadow: const [
                       BoxShadow(
                           color: Color(0x143A1D7A),
@@ -1272,7 +1286,7 @@ class _GenZTopBar extends StatelessWidget {
                     ],
                   ),
                   child: Row(children: [
-                    const Icon(Iconsax.search_normal, size: 18, color: ink),
+                    Icon(Iconsax.search_normal, size: 18, color: fore(ink)),
                     const SizedBox(width: 10),
                     Expanded(
                       child: TextField(
@@ -1289,9 +1303,9 @@ class _GenZTopBar extends StatelessWidget {
                           hintText: compact
                               ? 'Search Kumari'
                               : 'Search people, places, services, jobs',
-                          hintStyle: const TextStyle(
+                          hintStyle: TextStyle(
                               fontSize: 14,
-                              color: Color(0xFF8C8498),
+                              color: fore(Color(0xFF8C8498)),
                               fontWeight: FontWeight.w500),
                         ),
                       ),
@@ -1300,7 +1314,7 @@ class _GenZTopBar extends StatelessWidget {
                         tooltip: 'Search by voice',
                         visualDensity: VisualDensity.compact,
                         onPressed: () => openVoice(context),
-                        icon: const Icon(Icons.mic_rounded, size: 21, color: green)),
+                        icon: Icon(Icons.mic_rounded, size: 21, color: fore(green))),
                   ]),
                 ),
               ),
@@ -1311,11 +1325,11 @@ class _GenZTopBar extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                 decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: paint(Colors.white),
                     borderRadius: BorderRadius.circular(23),
-                    border: Border.all(color: const Color(0xFFE9E3F5))),
-                child: const Row(children: [
-                  Icon(Iconsax.location, color: green, size: 16),
+                    border: Border.all(color: paint(Color(0xFFE9E3F5)))),
+                child: Row(children: [
+                  Icon(Iconsax.location, color: fore(green), size: 16),
                   SizedBox(width: 6),
                   Text('Kanyakumari',
                       style:
@@ -1324,7 +1338,10 @@ class _GenZTopBar extends StatelessWidget {
                 ]),
               ),
             const NoticeBell(),
-            const UserDot(size: 38),
+            InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
+                child: const UserDot(size: 38)),
           ]),
         ),
       );
@@ -1396,7 +1413,7 @@ class _HeroButton extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-              color: filled ? Colors.white : Colors.white.withValues(alpha: .16),
+              color: filled ? paint(Colors.white) : paint(Colors.white.withValues(alpha: .16)),
               borderRadius: BorderRadius.circular(22),
               border: Border.all(color: Colors.white38)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1507,7 +1524,7 @@ class _GenZFeedState extends State<_GenZFeed> {
                         decoration: BoxDecoration(
                           color: widget.selected == i
                               ? ink
-                              : const Color(0xFFF1ECFA),
+                              : paint(Color(0xFFF1ECFA)),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(widget.tabs[i],
@@ -1569,7 +1586,7 @@ void _sharePost(BuildContext context, PostSummary post) {
     builder: (sheet) => SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         ListTile(
-            leading: const Icon(Icons.chat_rounded, color: Color(0xFF15803D)),
+            leading: Icon(Icons.chat_rounded, color: fore(Color(0xFF15803D))),
             title: const Text('Share on WhatsApp'),
             onTap: () {
               Navigator.pop(sheet);
@@ -1714,8 +1731,8 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
   @override
   Widget build(BuildContext context) => Container(
         decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: const Color(0xFFEBE5F5)),
+            color: paint(Colors.white),
+            border: Border.all(color: paint(Color(0xFFEBE5F5))),
             boxShadow: const [
               BoxShadow(
                   color: Color(0x0F3A1D7A),
@@ -1758,8 +1775,8 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
                     Text(
                         '${widget.post.category} · ${widget.post.location ?? widget.post.authorLocality} · $relativeTime',
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Color(0xFF8C8498),
+                        style: TextStyle(
+                            color: fore(Color(0xFF8C8498)),
                             fontSize: 12,
                             fontWeight: FontWeight.w600)),
                   ])),
@@ -1770,7 +1787,7 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(
-                        color: following ? const Color(0xFFF1ECFA) : ink,
+                        color: following ? paint(Color(0xFFF1ECFA)) : ink,
                         borderRadius: BorderRadius.circular(18)),
                     child: Text(following ? 'Following' : 'Follow',
                         style: TextStyle(
@@ -1800,7 +1817,7 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
                         child: Image.network(widget.post.imageUrl!,
                             fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) =>
-                                const ColoredBox(color: Color(0xFFF1ECFA))))),
+                                ColoredBox(color: paint(Color(0xFFF1ECFA)))))),
               ),
             ),
           ),
@@ -2014,7 +2031,10 @@ class HomeSideRail extends StatelessWidget {
                   )),
               const Spacer(),
               Row(children: [
-                const UserDot(size: 30),
+                InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
+                child: const UserDot(size: 30)),
                 const SizedBox(width: 10),
                 Text(ApiClient.instance.currentUser?.fullName ?? 'Guest',
                     style:
@@ -2238,7 +2258,7 @@ class KumariHubScreen extends StatelessWidget {
                         end: Alignment.bottomRight,
                         colors: [Color(0xE617121F), Color(0xD94C1D95)],
                       ),
-                      border: Border.all(color: const Color(0x66FFFFFF)),
+                      border: Border.all(color: paint(Color(0x66FFFFFF))),
                       boxShadow: const [
                         BoxShadow(
                             color: Color(0x337C3AED),
@@ -2286,10 +2306,10 @@ class KumariHubScreen extends StatelessWidget {
                             prefixIcon: const Icon(Icons.search),
                             suffixIcon: IconButton(
                               onPressed: () => openVoice(context),
-                              icon: const Icon(Icons.mic_rounded,
-                                  color: Color(0xFF7C3AED)),
+                              icon: Icon(Icons.mic_rounded,
+                                  color: fore(Color(0xFF7C3AED))),
                             ),
-                            fillColor: const Color(0xCFFFFFFF),
+                            fillColor: paint(Color(0xCFFFFFFF)),
                           ),
                         ),
                       ],
@@ -2320,12 +2340,12 @@ class KumariHubScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                        color: const Color(0xFFFFF7E8),
+                        color: paint(Color(0xFFFFF7E8)),
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0xFFFFD89B))),
-                    child: const Row(children: [
+                        border: Border.all(color: paint(Color(0xFFFFD89B)))),
+                    child: Row(children: [
                       Icon(Icons.verified_user_outlined,
-                          color: Color(0xFFB45309)),
+                          color: fore(Color(0xFFB45309))),
                       SizedBox(width: 11),
                       Expanded(
                           child: Text(
@@ -2333,7 +2353,7 @@ class KumariHubScreen extends StatelessWidget {
                               style: TextStyle(
                                   fontSize: 11.5,
                                   height: 1.4,
-                                  color: Color(0xFF7C4A08)))),
+                                  color: fore(Color(0xFF7C4A08))))),
                     ]),
                   ),
                 ],
@@ -2368,7 +2388,7 @@ class _HubSectionTitle extends StatelessWidget {
           Text(subtitle,
               style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
         ])),
-        const Icon(Icons.arrow_forward_rounded, size: 18, color: green),
+        Icon(Icons.arrow_forward_rounded, size: 18, color: fore(green)),
       ]);
 }
 
@@ -2463,7 +2483,7 @@ class _PulsePreview extends StatelessWidget {
             tint: const Color(0xA8FFFFFF),
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Row(children: [
+              Row(children: [
                 Icon(Icons.monitor_heart_outlined, color: pulse),
                 SizedBox(width: 8),
                 Expanded(
@@ -2472,7 +2492,7 @@ class _PulsePreview extends StatelessWidget {
                             fontSize: 15, fontWeight: FontWeight.w900))),
                 Text('OPEN',
                     style: TextStyle(
-                        color: green,
+                        color: fore(green),
                         fontSize: 10,
                         fontWeight: FontWeight.w900)),
               ]),
@@ -2773,14 +2793,14 @@ class Story extends StatelessWidget {
                 size: 62,
                 active: !isMine,
                 child: CircleAvatar(
-                    backgroundColor: const Color(0xFFEDE9FE),
+                    backgroundColor: paint(Color(0xFFEDE9FE)),
                     backgroundImage:
                         assetPath == null ? null : AssetImage(assetPath!),
                     child: assetPath == null
                         ? Text(initials,
                             style: TextStyle(
                                 fontSize: initials.length > 2 ? 19 : 14,
-                                color: green,
+                                color: fore(green),
                                 fontWeight: FontWeight.w800))
                         : null),
               ),
@@ -2794,7 +2814,7 @@ class Story extends StatelessWidget {
                         decoration: BoxDecoration(
                             color: const Color(0xFF0095F6),
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2)),
+                            border: Border.all(color: paint(Colors.white), width: 2)),
                         child: const Icon(Icons.add,
                             size: 13, color: Colors.white)))
             ]),
@@ -2805,7 +2825,7 @@ class Story extends StatelessWidget {
               style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: dark ? Colors.white : ink),
+                  color: dark ? Colors.white : fore(ink)),
             ),
           ],
         ),
@@ -3069,7 +3089,7 @@ class RentalsScreen extends StatelessWidget {
                           padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
                           child:
                               Column(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(item.$5, size: 55, color: green),
+                            Icon(item.$5, size: 55, color: fore(green)),
                             const SizedBox(height: 10),
                             Text(item.$1,
                                 style: const TextStyle(
@@ -3078,8 +3098,8 @@ class RentalsScreen extends StatelessWidget {
                                 style: const TextStyle(color: Colors.black54)),
                             const SizedBox(height: 8),
                             Text(item.$3,
-                                style: const TextStyle(
-                                    color: green,
+                                style: TextStyle(
+                                    color: fore(green),
                                     fontSize: 16,
                                     fontWeight: FontWeight.w800)),
                             const SizedBox(height: 14),
@@ -3095,9 +3115,9 @@ class RentalsScreen extends StatelessWidget {
                               width: 82,
                               height: 72,
                               decoration: BoxDecoration(
-                                  color: const Color(0xFFE6F0EB),
+                                  color: paint(Color(0xFFE6F0EB)),
                                   borderRadius: BorderRadius.circular(12)),
-                              child: Icon(item.$5, size: 36, color: green)),
+                              child: Icon(item.$5, size: 36, color: fore(green))),
                           const SizedBox(width: 11),
                           Expanded(
                               child: Column(
@@ -3112,8 +3132,8 @@ class RentalsScreen extends StatelessWidget {
                                         fontSize: 11.5, color: Colors.black54)),
                                 const SizedBox(height: 5),
                                 Text(item.$3,
-                                    style: const TextStyle(
-                                        color: green,
+                                    style: TextStyle(
+                                        color: fore(green),
                                         fontSize: 12,
                                         fontWeight: FontWeight.w800)),
                                 Text(item.$4,
@@ -3179,17 +3199,17 @@ class _NewsCard extends StatelessWidget {
                 width: 68,
                 height: 68,
                 decoration: BoxDecoration(
-                    color: const Color(0xFFE6F0EB),
+                    color: paint(Color(0xFFE6F0EB)),
                     borderRadius: BorderRadius.circular(10)),
-                child: Icon(icon, color: green, size: 30)),
+                child: Icon(icon, color: fore(green), size: 30)),
             const SizedBox(width: 11),
             Expanded(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                   Text(category.toUpperCase(),
-                      style: const TextStyle(
-                          color: green,
+                      style: TextStyle(
+                          color: fore(green),
                           fontSize: 10,
                           fontWeight: FontWeight.w900)),
                   const SizedBox(height: 3),
@@ -3223,7 +3243,7 @@ class ExploreScreen extends StatelessWidget {
             title: Container(
                 height: 38,
                 decoration: BoxDecoration(
-                    color: const Color(0xFFF1F1F1),
+                    color: paint(Color(0xFFF1F1F1)),
                     borderRadius: BorderRadius.circular(10)),
                 child: const TextField(
                     decoration: InputDecoration(
@@ -3297,7 +3317,7 @@ class ExploreChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xFFDDDDDD)),
+          border: Border.all(color: paint(Color(0xFFDDDDDD))),
           borderRadius: BorderRadius.circular(9)),
       child: Text(label,
           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)));
@@ -3785,15 +3805,15 @@ class _ProviderCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     Wrap(spacing: 8, runSpacing: 3, children: [
                       Text('★ ${provider.rating}',
-                          style: const TextStyle(
-                              color: Color(0xFFD97706),
+                          style: TextStyle(
+                              color: fore(Color(0xFFD97706)),
                               fontSize: 11,
                               fontWeight: FontWeight.w800)),
                       Text('${provider.jobsCompleted} jobs',
                           style: const TextStyle(fontSize: 11)),
                       Text(provider.availability,
-                          style: const TextStyle(
-                              color: Color(0xFF059669),
+                          style: TextStyle(
+                              color: fore(Color(0xFF059669)),
                               fontSize: 11,
                               fontWeight: FontWeight.w700)),
                     ]),
@@ -3804,8 +3824,8 @@ class _ProviderCard extends StatelessWidget {
                     provider.startingPrice == null
                         ? 'Quote'
                         : '₹${provider.startingPrice}+',
-                    style: const TextStyle(
-                        color: green,
+                    style: TextStyle(
+                        color: fore(green),
                         fontSize: 12,
                         fontWeight: FontWeight.w900)),
                 const SizedBox(height: 8),
@@ -3864,9 +3884,9 @@ class _ProviderBookingSheetState extends State<_ProviderBookingSheet> {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              const CircleAvatar(
+              CircleAvatar(
                   backgroundColor: Color(0x1F7C3AED),
-                  child: Icon(Icons.handyman_outlined, color: green)),
+                  child: Icon(Icons.handyman_outlined, color: fore(green))),
               const SizedBox(width: 10),
               Expanded(
                   child: Column(
@@ -4001,16 +4021,16 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
               ? const Center(child: CircularProgressIndicator())
               : error != null
                   ? ListView(padding: const EdgeInsets.all(28), children: [
-                      const Icon(Icons.lock_outline, size: 42, color: green),
+                      Icon(Icons.lock_outline, size: 42, color: fore(green)),
                       const SizedBox(height: 12),
                       Text(error!, textAlign: TextAlign.center),
                     ])
                   : bookings.isEmpty
                       ? ListView(
                           padding: const EdgeInsets.all(28),
-                          children: const [
+                          children: [
                               Icon(Iconsax.calendar_remove,
-                                  size: 46, color: green),
+                                  size: 46, color: fore(green)),
                               SizedBox(height: 12),
                               Text('No service bookings yet.',
                                   textAlign: TextAlign.center),
@@ -4066,8 +4086,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                     if (booking.quotedPrice != null) ...[
                                       const SizedBox(height: 7),
                                       Text('Quote: ₹${booking.quotedPrice}',
-                                          style: const TextStyle(
-                                              color: green,
+                                          style: TextStyle(
+                                              color: fore(green),
                                               fontWeight: FontWeight.w800)),
                                     ],
                                     if (cancellable) ...[
@@ -4134,7 +4154,7 @@ class _WorkScreenState extends State<WorkScreen> {
         : listings.where((item) => item.type == filters[selected]).toList();
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0x96FFFFFF),
+        backgroundColor: paint(Color(0x96FFFFFF)),
         surfaceTintColor: Colors.transparent,
         title: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -4228,9 +4248,9 @@ class _WorkCard extends StatelessWidget {
   Widget build(BuildContext context) => Card(
         margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         elevation: 0,
-        color: const Color(0xA8FFFFFF),
+        color: paint(Color(0xA8FFFFFF)),
         shape: RoundedRectangleBorder(
-            side: const BorderSide(color: Color(0xBFFFFFFF), width: 1.1),
+            side: BorderSide(color: paint(Color(0xBFFFFFFF)), width: 1.1),
             borderRadius: BorderRadius.circular(14)),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -4250,8 +4270,8 @@ class _WorkCard extends StatelessWidget {
                         const TextStyle(color: Colors.black54, fontSize: 12)),
                 const SizedBox(height: 10),
                 Text(item.pay,
-                    style: const TextStyle(
-                        color: green, fontWeight: FontWeight.w800)),
+                    style: TextStyle(
+                        color: fore(green), fontWeight: FontWeight.w800)),
                 if (item.description.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Text(item.description,
@@ -4266,7 +4286,7 @@ class _WorkCard extends StatelessWidget {
             child: Row(children: [
               CircleAvatar(
                   radius: 23,
-                  backgroundColor: const Color(0xFFE7F1EC),
+                  backgroundColor: paint(Color(0xFFE7F1EC)),
                   foregroundColor: green,
                   child: Icon(item.icon)),
               const SizedBox(width: 10),
@@ -4282,9 +4302,9 @@ class _WorkCard extends StatelessWidget {
                             fontSize: 11, color: Colors.black54)),
                     const SizedBox(height: 5),
                     Text(item.pay,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 11.5,
-                            color: green,
+                            color: fore(green),
                             fontWeight: FontWeight.w700)),
                   ])),
               Chip(
@@ -4385,40 +4405,40 @@ class _MapScreenState extends State<MapScreen> {
           return Scaffold(
             backgroundColor: Colors.transparent,
             appBar: AppBar(
-              backgroundColor: const Color(0x9EFFFFFF),
+              backgroundColor: paint(Color(0x9EFFFFFF)),
               foregroundColor: ink,
-              title: const Row(children: [
+              title: Row(children: [
                 Icon(Iconsax.map_1, color: pulse),
                 SizedBox(width: 9),
                 Text('Kumari Guide',
-                    style: TextStyle(color: ink, fontWeight: FontWeight.w900)),
+                    style: TextStyle(color: fore(ink), fontWeight: FontWeight.w900)),
               ]),
               actions: [
                 SizedBox(
                   width: 260,
                   child: TextField(
                     onChanged: (value) => setState(() => query = value),
-                    style: const TextStyle(color: ink),
-                    decoration: const InputDecoration(
+                    style: TextStyle(color: fore(ink)),
+                    decoration: InputDecoration(
                         hintText: 'Search places in Kumari',
                         hintStyle: TextStyle(color: Colors.black45),
                         prefixIcon:
                             Icon(Iconsax.search_normal, color: Colors.black54),
-                        fillColor: Color(0xA8FFFFFF)),
+                        fillColor: paint(Color(0xA8FFFFFF))),
                   ),
                 ),
                 IconButton(
                     tooltip: 'Add a place',
                     onPressed: _openAdd,
-                    icon: const Icon(Icons.add_location_alt_outlined,
-                        color: ink)),
+                    icon: Icon(Icons.add_location_alt_outlined,
+                        color: fore(ink))),
                 const SizedBox(width: 14),
               ],
             ),
             body: Column(children: [
               Container(
                 height: 52,
-                color: const Color(0x73FFFFFF),
+                color: paint(Color(0x73FFFFFF)),
                 child: ListView.separated(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 18, vertical: 7),
@@ -4445,8 +4465,8 @@ class _MapScreenState extends State<MapScreen> {
                               filter == 0
                                   ? 'Top places around you'
                                   : filters[filter],
-                              style: const TextStyle(
-                                  color: ink,
+                              style: TextStyle(
+                                  color: fore(ink),
                                   fontSize: 17,
                                   fontWeight: FontWeight.w900)),
                           const Spacer(),
@@ -4548,17 +4568,17 @@ class _MapScreenState extends State<MapScreen> {
                 margin: const EdgeInsets.fromLTRB(12, 4, 12, 12),
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE9F1E7),
+                  color: paint(Color(0xFFE9F1E7)),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFD6E2D2)),
+                  border: Border.all(color: paint(Color(0xFFD6E2D2))),
                 ),
                 child: LayoutBuilder(builder: (_, constraints) {
                   return Stack(children: [
-                    const Positioned(
+                    Positioned(
                         right: -38,
                         bottom: -20,
                         child: CircleAvatar(
-                            radius: 112, backgroundColor: Color(0xFFBCE1E8))),
+                            radius: 112, backgroundColor: paint(Color(0xFFBCE1E8)))),
                     Positioned(
                       left: -20,
                       top: 135,
@@ -4567,7 +4587,7 @@ class _MapScreenState extends State<MapScreen> {
                         child: Container(
                             width: constraints.maxWidth + 55,
                             height: 8,
-                            color: Colors.white.withValues(alpha: .9)),
+                            color: paint(Colors.white.withValues(alpha: .9))),
                       ),
                     ),
                     Positioned(
@@ -4578,19 +4598,19 @@ class _MapScreenState extends State<MapScreen> {
                         child: Container(
                             width: 8,
                             height: 340,
-                            color: Colors.white.withValues(alpha: .85)),
+                            color: paint(Colors.white.withValues(alpha: .85))),
                       ),
                     ),
-                    const Positioned(
+                    Positioned(
                       left: 12,
                       bottom: 10,
                       child: Row(children: [
-                        Icon(Icons.waves, size: 15, color: Color(0xFF32879A)),
+                        Icon(Icons.waves, size: 15, color: fore(Color(0xFF32879A))),
                         SizedBox(width: 4),
                         Text('INDIAN OCEAN',
                             style: TextStyle(
                                 fontSize: 10,
-                                color: Color(0xFF32879A),
+                                color: fore(Color(0xFF32879A)),
                                 fontWeight: FontWeight.w800)),
                       ]),
                     ),
@@ -4607,7 +4627,7 @@ class _MapScreenState extends State<MapScreen> {
                                   color: filter == 0 ? green : deepGreen,
                                   shape: BoxShape.circle,
                                   border:
-                                      Border.all(color: Colors.white, width: 3),
+                                      Border.all(color: paint(Colors.white), width: 3),
                                   boxShadow: const [
                                     BoxShadow(
                                         color: Colors.black26, blurRadius: 6)
@@ -4621,7 +4641,7 @@ class _MapScreenState extends State<MapScreen> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 5, vertical: 2),
                                 decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: paint(Colors.white),
                                     borderRadius: BorderRadius.circular(5)),
                                 child: Text(place.name,
                                     overflow: TextOverflow.ellipsis,
@@ -4713,7 +4733,7 @@ class _MapGuideCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 7, vertical: 3),
                           decoration: BoxDecoration(
-                              color: green,
+                              color: brand(green),
                               borderRadius: BorderRadius.circular(10)),
                           child: Text(place.category.toUpperCase(),
                               style: const TextStyle(
@@ -4825,7 +4845,7 @@ class _LiveMapCanvasState extends State<_LiveMapCanvas> {
                               color: const Color(0xFF2563EB),
                               shape: BoxShape.circle,
                               border:
-                                  Border.all(color: Colors.white, width: 4))),
+                                  Border.all(color: paint(Colors.white), width: 4))),
                     )),
               ]),
             RichAttributionWidget(
@@ -4940,7 +4960,7 @@ class _PlacePins extends StatelessWidget {
           children: [
             for (final p in group)
               ListTile(
-                  leading: Icon(p.icon, color: green),
+                  leading: Icon(p.icon, color: fore(green)),
                   title: Text(p.name,
                       style: const TextStyle(fontWeight: FontWeight.w800)),
                   subtitle: Text('${p.category} · ${p.area}'),
@@ -4975,9 +4995,9 @@ class _PlacePins extends StatelessWidget {
               child: Container(
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                    color: group.length == 1 ? green : lime,
+                    color: group.length == 1 ? green : brand(lime),
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 3)),
+                    border: Border.all(color: paint(Colors.white), width: 3)),
                 child: group.length == 1
                     ? Icon(group.first.icon, color: Colors.white, size: 19)
                     : Text('${group.length}',
@@ -5056,7 +5076,7 @@ class _DesktopMapCanvas extends StatelessWidget {
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(colors: [pulse, green]),
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 3),
+                        border: Border.all(color: paint(Colors.white), width: 3),
                         boxShadow: const [
                           BoxShadow(color: Colors.black45, blurRadius: 10)
                         ],
@@ -5146,8 +5166,8 @@ class _PlaceResultCard extends StatelessWidget {
                     ? PhotoFill(place.photo, size: 330)
                     : place.assetPath == null
                     ? Container(
-                        color: const Color(0xFFE3EFEA),
-                        child: Icon(place.icon, color: green, size: 30))
+                        color: paint(Color(0xFFE3EFEA)),
+                        child: Icon(place.icon, color: fore(green), size: 30))
                     : Image.asset(place.assetPath!, fit: BoxFit.cover),
               ),
             ),
@@ -5171,8 +5191,8 @@ class _PlaceResultCard extends StatelessWidget {
                       ],
                       const SizedBox(width: 10),
                       Text(place.price,
-                          style: const TextStyle(
-                              color: green,
+                          style: TextStyle(
+                              color: fore(green),
                               fontSize: 11.5,
                               fontWeight: FontWeight.w800)),
                     ])
@@ -5309,7 +5329,7 @@ class _PlaceMetric extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Expanded(
         child: Column(children: [
-          Icon(icon, size: 19, color: green),
+          Icon(icon, size: 19, color: fore(green)),
           const SizedBox(height: 4),
           Text(value,
               textAlign: TextAlign.center,
@@ -5530,9 +5550,9 @@ class ServiceCard extends StatelessWidget {
   Widget build(BuildContext context) => Card(
         child: ListTile(
           contentPadding: const EdgeInsets.all(12),
-          leading: const CircleAvatar(
+          leading: CircleAvatar(
             radius: 25,
-            backgroundColor: Color(0xFFF3E9DF),
+            backgroundColor: paint(Color(0xFFF3E9DF)),
             foregroundColor: Colors.brown,
             child: Icon(Icons.handyman),
           ),
@@ -5574,13 +5594,13 @@ class PlaceCard extends StatelessWidget {
             children: [
               Container(
                 width: 105,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFE3F0ED),
+                decoration: BoxDecoration(
+                  color: paint(Color(0xFFE3F0ED)),
                   borderRadius:
                       BorderRadius.horizontal(left: Radius.circular(18)),
                 ),
-                child: const Center(
-                  child: Icon(Icons.landscape, size: 38, color: green),
+                child: Center(
+                  child: Icon(Icons.landscape, size: 38, color: fore(green)),
                 ),
               ),
               Expanded(
@@ -5606,9 +5626,9 @@ class PlaceCard extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         distance,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: green,
+                          color: fore(green),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -5740,7 +5760,7 @@ class ReelItem extends StatelessWidget {
                 const SizedBox(height: 14),
                 FilledButton.icon(
                     style: FilledButton.styleFrom(
-                        backgroundColor: lime, foregroundColor: ink),
+                        backgroundColor: brand(lime), foregroundColor: ink),
                     onPressed: () => Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -5788,10 +5808,10 @@ class MessageTile extends StatelessWidget {
         child: ListTile(
           contentPadding: const EdgeInsets.all(12),
           leading: CircleAvatar(
-            backgroundColor: const Color(0xFFE4F1EC),
+            backgroundColor: paint(Color(0xFFE4F1EC)),
             child: Text(
               name[0],
-              style: const TextStyle(color: green, fontWeight: FontWeight.bold),
+              style: TextStyle(color: fore(green), fontWeight: FontWeight.bold),
             ),
           ),
           title: Text(
@@ -5816,8 +5836,8 @@ class MessageTile extends StatelessWidget {
                   margin: const EdgeInsets.only(top: 6),
                   width: 7,
                   height: 7,
-                  decoration: const BoxDecoration(
-                    color: green,
+                  decoration: BoxDecoration(
+                    color: brand(green),
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -5842,7 +5862,7 @@ class _Action extends StatelessWidget {
         onTap: onTap,
         contentPadding: const EdgeInsets.symmetric(vertical: 5),
         leading: CircleAvatar(
-          backgroundColor: const Color(0xFFE2F2EC),
+          backgroundColor: paint(Color(0xFFE2F2EC)),
           foregroundColor: green,
           child: Icon(icon),
         ),

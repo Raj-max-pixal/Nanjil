@@ -17,6 +17,7 @@ import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
 import 'travel.dart';
 import 'ui/auth_prompt.dart';
+import 'theme.dart';
 
 const salonInk = Color(0xFF17121F);
 const salonMuted = Color(0xFF5B5468);
@@ -339,7 +340,7 @@ Widget salonChip(String label, bool on, VoidCallback? tap) => ChoiceChip(
       labelStyle: TextStyle(
           fontSize: 13.5,
           fontWeight: FontWeight.w800,
-          color: on ? salonLime : const Color(0xFF4B4458)),
+          color: on ? salonLime : fore(const Color(0xFF4B4458))),
       onSelected: tap == null ? null : (_) => tap(),
     );
 
@@ -389,7 +390,7 @@ class SalonStars extends StatelessWidget {
                         ? Icons.star_half_rounded
                         : Icons.star_outline_rounded,
                 size: size,
-                color: const Color(0xFFB45309)),
+                color: fore(Color(0xFFB45309))),
         ]),
       );
 }
@@ -406,13 +407,13 @@ class _OpenTag extends StatelessWidget {
     final open = s.openAt(istNow());
     if (open == null) {
       return Text(s.hoursNote.isEmpty ? tr('Hours not known', 'நேரம் தெரியவில்லை') : s.hoursNote,
-          style: const TextStyle(fontSize: 13, color: salonMuted));
+          style: TextStyle(fontSize: 13, color: fore(salonMuted)));
     }
     return Text(open ? tr('Open now', 'திறந்துள்ளது') : tr('Closed now', 'மூடப்பட்டுள்ளது'),
         style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w800,
-            color: open ? const Color(0xFF0B6B3A) : const Color(0xFFA3300B)));
+            color: open ? fore(Color(0xFF0B6B3A)) : fore(Color(0xFFA3300B))));
   }
 }
 
@@ -534,7 +535,7 @@ class _SalonsScreenState extends State<SalonsScreen> {
                       Wrap(spacing: 8, runSpacing: 8, children: [
                         FilledButton.icon(
                             style: FilledButton.styleFrom(
-                                backgroundColor: salonLime,
+                                backgroundColor: brand(salonLime),
                                 foregroundColor: salonInk),
                             onPressed: () =>
                                 _signedIn(const MySalonBookingsScreen()),
@@ -653,7 +654,7 @@ class SalonCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: Colors.white,
+        color: paint(Colors.white),
         borderRadius: BorderRadius.circular(24),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -691,8 +692,8 @@ class SalonCard extends StatelessWidget {
                                 s.isShop
                                     ? '${kindName(s.kind)} · ${s.address.isEmpty || s.address.length > 48 ? s.area : s.address}$km'
                                     : '${s.area}$km',
-                                style: const TextStyle(
-                                    fontSize: 13.5, color: salonMuted)),
+                                style: TextStyle(
+                                    fontSize: 13.5, color: fore(salonMuted))),
                             const SizedBox(height: 5),
                             Wrap(
                                 spacing: 10,
@@ -705,7 +706,7 @@ class SalonCard extends StatelessWidget {
                                             ? Icons.star_outline_rounded
                                             : Icons.star_rounded,
                                         size: 17,
-                                        color: const Color(0xFFB45309)),
+                                        color: fore(Color(0xFFB45309))),
                                     const SizedBox(width: 3),
                                     Flexible(
                                         child: Text(_ratingText(s),
@@ -866,7 +867,7 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
             child: Text(
                 tr('Share your own photos of the campus and its events, and write the event and year. No close-ups of children.',
                     'வளாகம், நிகழ்ச்சிகளின் உங்கள் சொந்தப் படங்களைப் பகிருங்கள்; நிகழ்ச்சி, ஆண்டு எழுதுங்கள். குழந்தைகளின் முகம் தெரியும் நெருக்கப் படங்கள் வேண்டாம்.'),
-                style: const TextStyle(fontSize: 13, height: 1.45, color: salonMuted)),
+                style: TextStyle(fontSize: 13, height: 1.45, color: fore(salonMuted))),
           ),
         const SizedBox(height: 14),
         Text(s.name,
@@ -970,7 +971,7 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
     Future<void> add() => openSharePhoto(context, spotId: 'salon:${s.id}');
     final button = FilledButton.icon(
         style: FilledButton.styleFrom(
-            backgroundColor: salonLime, foregroundColor: salonInk),
+            backgroundColor: brand(salonLime), foregroundColor: salonInk),
         onPressed: add,
         icon: const Icon(Icons.add_a_photo_rounded, size: 18),
         label: Text(tr('Add a photo', 'படம் சேர்')));
@@ -1044,8 +1045,8 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
                         'விலைகள் இன்னும் இல்லை. உரிமையாளர் இணைந்த பின் சேர்க்கலாம்.')
                     : tr('This salon has not shared its prices here yet. Ask when you call.',
                     'விலைகள் இன்னும் சேர்க்கப்படவில்லை. அழைக்கும்போது கேட்கவும்.'),
-                style: const TextStyle(
-                    fontSize: 14, height: 1.45, color: salonMuted)),
+                style: TextStyle(
+                    fontSize: 14, height: 1.45, color: fore(salonMuted))),
           for (final v in _allPrices ? s.services : s.services.take(12))
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
@@ -1063,16 +1064,16 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
                             v.minutes == 0
                                 ? '₹${v.price}'
                                 : '₹${v.price} · ${tr('${v.minutes} min', '${v.minutes} நிமிடம்')}',
-                            style: const TextStyle(
-                                fontSize: 13.5, color: salonMuted)),
+                            style: TextStyle(
+                                fontSize: 13.5, color: fore(salonMuted))),
                         if (v.details.isNotEmpty || v.forDay != null)
                           Text(
                               [
                                 if (v.forDay != null) niceDay(v.forDay!),
                                 if (v.details.isNotEmpty) v.details,
                               ].join('. '),
-                              style: const TextStyle(
-                                  fontSize: 13, height: 1.4, color: salonMuted)),
+                              style: TextStyle(
+                                  fontSize: 13, height: 1.4, color: fore(salonMuted))),
                       ]),
                 ),
                 if (s.isRent ? s.canAsk : s.bookable && !s.isShop)
@@ -1103,7 +1104,7 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
                       'இன்னும் தெரியவில்லை. செல்லும் முன் கேட்கவும்.')
                   : tr('${s.hoursNote}. Closing time is not published.',
                       '${s.hoursNote}. மூடும் நேரம் வெளியிடப்படவில்லை.'),
-              style: const TextStyle(fontSize: 14, color: salonMuted))
+              style: TextStyle(fontSize: 14, color: fore(salonMuted)))
         else
           for (var i = 0; i < 7; i++)
             Padding(
@@ -1167,16 +1168,16 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
                           point: LatLng(s.lat!, s.lng!),
                           width: 44,
                           height: 44,
-                          child: const Icon(Icons.location_on_rounded,
-                              size: 44, color: Color(0xFFC2185B))),
+                          child: Icon(Icons.location_on_rounded,
+                              size: 44, color: fore(Color(0xFFC2185B)))),
                     ]),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 6),
-            const Text('© OpenStreetMap contributors',
-                style: TextStyle(fontSize: 11.5, color: salonMuted)),
+            Text('© OpenStreetMap contributors',
+                style: TextStyle(fontSize: 11.5, color: fore(salonMuted))),
           ],
           const SizedBox(height: 8),
           if (!s.isHome)
@@ -1196,7 +1197,7 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
           Text(
               tr('No reviews yet. Been here? Be the first.',
                   'இன்னும் விமர்சனம் இல்லை. சென்றதுண்டா? முதலில் எழுதுங்கள்.'),
-              style: const TextStyle(fontSize: 14, color: salonMuted)),
+              style: TextStyle(fontSize: 14, color: fore(salonMuted))),
         for (final r in s.reviews)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1211,21 +1212,21 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
                     SalonStars(r.rating.toDouble(), size: 15),
                     if (reviewRoles[r.role] case final role?)
                       Text(tr(role.$1, role.$2),
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF0B4F3F))),
+                              color: fore(Color(0xFF0B4F3F)))),
                     if (r.bookedHere)
                       Text(tr('Used the app here', 'ஆப் மூலம் வந்தவர்'),
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF0B6B3A))),
+                              color: fore(Color(0xFF0B6B3A)))),
                   ]),
               if (r.body.isNotEmpty)
                 Text(r.body, style: const TextStyle(fontSize: 14, height: 1.45)),
               Text(niceDay(r.at.toLocal()),
-                  style: const TextStyle(fontSize: 12.5, color: salonMuted)),
+                  style: TextStyle(fontSize: 12.5, color: fore(salonMuted))),
               if (r.mine)
                 TextButton(
                     onPressed: () => _removeReview(s),
@@ -1344,7 +1345,7 @@ class _ReviewSheetState extends State<_ReviewSheet> {
                   icon: Icon(
                       i <= _stars ? Icons.star_rounded : Icons.star_outline_rounded,
                       size: 32,
-                      color: const Color(0xFFB45309))),
+                      color: fore(Color(0xFFB45309)))),
           ]),
           if (widget.salon.isEducation)
             Padding(
@@ -1370,14 +1371,14 @@ class _ReviewSheetState extends State<_ReviewSheet> {
               child: Text(
                   tr('Write about teaching, cost and care. Do not name teachers or students.',
                       'கற்பித்தல், செலவு, கவனிப்பு பற்றி எழுதவும். ஆசிரியர், மாணவர் பெயர் வேண்டாம்.'),
-                  style: const TextStyle(fontSize: 12.5, color: salonMuted)),
+                  style: TextStyle(fontSize: 12.5, color: fore(salonMuted))),
             ),
           Text(tr('Your name is shown with your review.', 'உங்கள் பெயர் விமர்சனத்துடன் காட்டப்படும்.'),
-              style: const TextStyle(fontSize: 12.5, color: salonMuted)),
+              style: TextStyle(fontSize: 12.5, color: fore(salonMuted))),
           if (_error.isNotEmpty)
             Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(_error, style: const TextStyle(color: Color(0xFFB91C1C)))),
+                child: Text(_error, style: TextStyle(color: fore(Color(0xFFB91C1C))))),
           const SizedBox(height: 14),
           FilledButton(
               onPressed: _busy ? null : _send,
@@ -1406,7 +1407,7 @@ class SalonsBanner extends StatelessWidget {
                 Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                        color: salonLime,
+                        color: brand(salonLime),
                         borderRadius: BorderRadius.circular(18)),
                     child: const Icon(Icons.content_cut_rounded,
                         size: 26, color: salonInk)),

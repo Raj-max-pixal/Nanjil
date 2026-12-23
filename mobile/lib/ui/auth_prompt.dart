@@ -7,6 +7,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api_client.dart';
+import '../theme.dart';
 
 /// Lets a visitor explore first. Two seconds after the app opens a sign-in
 /// sheet slides up. It can be skipped, and it comes back every
@@ -226,8 +227,8 @@ class _AuthSheetState extends State<AuthSheet> {
                   for (final p in on)
                     OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: _ink,
+                            backgroundColor: paint(Colors.white),
+                            foregroundColor: fore(_ink),
                             side: BorderSide.none,
                             minimumSize: const Size(48, 46)),
                         onPressed: loading ? null : () => _social(p),
@@ -245,18 +246,18 @@ class _AuthSheetState extends State<AuthSheet> {
         prefixIcon: Icon(icon, size: 19, color: const Color(0xB3FFFFFF)),
         suffixIcon: suffix,
         filled: true,
-        fillColor: const Color(0x14FFFFFF),
+        fillColor: paint(Color(0x14FFFFFF)),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
         border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: Color(0x1FFFFFFF))),
+            borderSide: BorderSide(color: paint(Color(0x1FFFFFFF)))),
         enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: Color(0x1FFFFFFF))),
+            borderSide: BorderSide(color: paint(Color(0x1FFFFFFF)))),
         focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: _lime, width: 1.4)),
+            borderSide: BorderSide(color: brand(_lime), width: 1.4)),
       );
 
   Widget _tab(String label, bool active, VoidCallback onTap) => Expanded(
@@ -267,7 +268,7 @@ class _AuthSheetState extends State<AuthSheet> {
             duration: const Duration(milliseconds: 220),
             padding: const EdgeInsets.symmetric(vertical: 11),
             decoration: BoxDecoration(
-              color: active ? Colors.white : Colors.transparent,
+              color: active ? paint(Colors.white) : Colors.transparent,
               borderRadius: BorderRadius.circular(13),
             ),
             child: Text(label,
@@ -292,13 +293,13 @@ class _AuthSheetState extends State<AuthSheet> {
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
             child: Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [Color(0xF2201046), Color(0xF20E0B16)],
                 ),
-                border: Border(top: BorderSide(color: Color(0x33FFFFFF))),
+                border: Border(top: BorderSide(color: paint(Color(0x33FFFFFF)))),
               ),
               padding: EdgeInsets.fromLTRB(22, 10, 22, 20 + bottom),
               child: SingleChildScrollView(
@@ -307,7 +308,7 @@ class _AuthSheetState extends State<AuthSheet> {
                       width: 42,
                       height: 4,
                       decoration: BoxDecoration(
-                          color: const Color(0x40FFFFFF),
+                          color: paint(Color(0x40FFFFFF)),
                           borderRadius: BorderRadius.circular(9))),
                   const SizedBox(height: 18),
                   Row(children: [
@@ -357,7 +358,7 @@ class _AuthSheetState extends State<AuthSheet> {
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                        color: const Color(0x14FFFFFF),
+                        color: paint(Color(0x14FFFFFF)),
                         borderRadius: BorderRadius.circular(17)),
                     child: Row(children: [
                       _tab('Sign in', !join, () => setState(() {
@@ -432,11 +433,11 @@ class _AuthSheetState extends State<AuthSheet> {
                         margin: const EdgeInsets.only(top: 12),
                         padding: const EdgeInsets.all(13),
                         decoration: BoxDecoration(
-                            color: const Color(0xFFFFE4E6),
+                            color: paint(Color(0xFFFFE4E6)),
                             borderRadius: BorderRadius.circular(14)),
                         child: Text(error,
-                            style: const TextStyle(
-                                color: Color(0xFF9F1239),
+                            style: TextStyle(
+                                color: fore(Color(0xFF9F1239)),
                                 fontSize: 14,
                                 height: 1.35,
                                 fontWeight: FontWeight.w700)),

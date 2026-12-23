@@ -13,6 +13,7 @@ import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
 import 'travel.dart';
 import 'ui/auth_prompt.dart';
+import 'theme.dart';
 
 const foodSafetySite = 'https://foscos.fssai.gov.in/';
 
@@ -152,7 +153,7 @@ class _HomeFoodScreenState extends State<HomeFoodScreen> {
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     FilledButton.icon(
                         style: FilledButton.styleFrom(
-                            backgroundColor: salonLime, foregroundColor: salonInk),
+                            backgroundColor: brand(salonLime), foregroundColor: salonInk),
                         onPressed: () => _signedIn(const SellFoodScreen()),
                         icon: const Icon(Icons.soup_kitchen_rounded, size: 18),
                         label: Text(tr('Sell my home food', 'என் சமையலை விற்க'))),
@@ -265,11 +266,11 @@ class _HomeFoodScreenState extends State<HomeFoodScreen> {
                       fontSize: 17.5, height: 1.25, fontWeight: FontWeight.w900)),
               Text(
                   '${d.cook} · ${d.area}${km < 200 ? tr(', about ${km.round()} km', ', சுமார் ${km.round()} கி.மீ.') : ''}',
-                  style: const TextStyle(fontSize: 13.5, color: salonMuted)),
+                  style: TextStyle(fontSize: 13.5, color: fore(salonMuted))),
               if (d.reviewCount > 0)
                 Text('★ ${d.rating} (${d.reviewCount})',
-                    style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFFB45309))),
+                    style: TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w800, color: fore(Color(0xFFB45309)))),
             ]),
           ),
           const SizedBox(width: 8),
@@ -407,7 +408,7 @@ class HomeFoodBanner extends StatelessWidget {
                 Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                        color: salonLime,
+                        color: brand(salonLime),
                         borderRadius: BorderRadius.circular(18)),
                     child: const Icon(Icons.soup_kitchen_rounded,
                         size: 26, color: salonInk)),

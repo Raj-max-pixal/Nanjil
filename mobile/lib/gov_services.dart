@@ -7,6 +7,7 @@ import 'documents.dart';
 import 'helplines_screen.dart';
 import 'spot_detail_screen.dart' show openLink;
 import 'ui/photo_ui.dart' show NightPanel, night, nightCard;
+import 'theme.dart';
 
 const _bg = Color(0xFFF6F4FA);
 const _muted = Color(0xFF5B5468);
@@ -229,8 +230,8 @@ class _GovServicesScreenState extends State<GovServicesScreen> {
                     Text(
                         tr('These buttons open official government sites. This app is not a government app, never asks for your OTP or Aadhaar number, and takes no payment. Links checked on 22 Dec 2026.',
                             'இவை அரசின் அதிகாரப்பூர்வ தளங்களைத் திறக்கும். இது அரசு செயலி அல்ல; OTP அல்லது ஆதார் எண்ணைக் கேட்காது; பணம் பெறாது. சரிபார்த்த நாள்: 22 டிச 2026.'),
-                        style: const TextStyle(
-                            fontSize: 12.5, height: 1.5, color: _muted)),
+                        style: TextStyle(
+                            fontSize: 12.5, height: 1.5, color: fore(_muted))),
                   ],
                 ),
               ),
@@ -259,10 +260,10 @@ class _ServiceCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-            color: Colors.white, borderRadius: BorderRadius.circular(20)),
+            color: paint(Colors.white), borderRadius: BorderRadius.circular(20)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Icon(s.icon, color: const Color(0xFF7C3AED), size: 26),
+            Icon(s.icon, color: fore(Color(0xFF7C3AED)), size: 26),
             const SizedBox(width: 12),
             Expanded(
                 child: Text(tr(s.title, s.titleTa),
@@ -291,7 +292,7 @@ class _ServiceCard extends StatelessWidget {
           ]),
           const SizedBox(height: 8),
           Text(Uri.parse(s.links.first.url).host,
-              style: const TextStyle(fontSize: 12, color: _muted)),
+              style: TextStyle(fontSize: 12, color: fore(_muted))),
         ]),
       );
 }
@@ -344,7 +345,7 @@ class _ComplaintWriterState extends State<_ComplaintWriter> {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-            color: const Color(0xFFEDE7FB),
+            color: paint(Color(0xFFEDE7FB)),
             borderRadius: BorderRadius.circular(20)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(tr('Write my complaint', 'என் புகாரை எழுத உதவி'),
@@ -375,7 +376,7 @@ class _ComplaintWriterState extends State<_ComplaintWriter> {
           Text(
               tr('This only prepares the text. You file it yourself on the official site.',
                   'இது உரையை மட்டும் தயாரிக்கும். அதிகாரப்பூர்வ தளத்தில் நீங்களே பதிவு செய்ய வேண்டும்.'),
-              style: const TextStyle(fontSize: 12, color: _muted)),
+              style: TextStyle(fontSize: 12, color: fore(_muted))),
         ]),
       );
 }
@@ -433,7 +434,7 @@ class DigiLockerCard extends StatelessWidget {
         FilledButton.icon(
             onPressed: () => openLink('https://www.digilocker.gov.in/'),
             style: FilledButton.styleFrom(
-                backgroundColor: _lime, foregroundColor: night),
+                backgroundColor: brand(_lime), foregroundColor: night),
             icon: const Icon(Icons.lock_open_rounded, size: 18),
             label: Text(tr('Open DigiLocker', 'டிஜிலாக்கர் திறக்க'))),
         const SizedBox(height: 8),
@@ -490,7 +491,7 @@ class SosBar extends StatelessWidget {
       );
 
   Widget _num(String label, String n, [bool main = false]) => Material(
-        color: main ? Colors.white : const Color(0xFFB01919),
+        color: main ? paint(Colors.white) : const Color(0xFFB01919),
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),

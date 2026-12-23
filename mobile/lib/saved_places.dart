@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'core/api_client.dart';
 import 'empty_state.dart';
 import 'search.dart';
+import 'theme.dart';
 
 /// Ids of places saved on this device.
 final savedPlaces = ValueNotifier<Set<String>>({});
@@ -80,7 +81,7 @@ class _SavedPlacesScreenState extends State<SavedPlacesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFFF6F4FA),
+        backgroundColor: paint(Color(0xFFF6F4FA)),
         appBar: AppBar(title: const Text('Saved places')),
         body: ValueListenableBuilder<Set<String>>(
           valueListenable: savedPlaces,

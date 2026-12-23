@@ -20,6 +20,7 @@ import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
 import 'ui/photo_ui.dart' show PhotoFill, openPhoto;
 import 'ui/auth_prompt.dart';
+import 'theme.dart';
 
 const _site = 'https://namma-kumari-web-2kf8.onrender.com';
 const _plum = Color(0xFF5B1A6E);
@@ -196,7 +197,7 @@ class EventCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Material(
-          color: Colors.white,
+          color: paint(Colors.white),
           borderRadius: BorderRadius.circular(24),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -233,9 +234,9 @@ class EventCard extends StatelessWidget {
                             fontWeight: FontWeight.w900,
                             decoration: e.cancelled ? TextDecoration.lineThrough : null)),
                     const SizedBox(height: 3),
-                    Text(e.where, style: const TextStyle(fontSize: 13.5, color: salonMuted)),
+                    Text(e.where, style: TextStyle(fontSize: 13.5, color: fore(salonMuted))),
                     if (e.several || e.time.isNotEmpty)
-                      Text(e.when, style: const TextStyle(fontSize: 13.5, color: salonMuted)),
+                      Text(e.when, style: TextStyle(fontSize: 13.5, color: fore(salonMuted))),
                     const SizedBox(height: 6),
                     EventTags(e),
                   ]),
@@ -377,7 +378,7 @@ class _EventsScreenState extends State<EventsScreen> {
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     FilledButton.icon(
                         style: FilledButton.styleFrom(
-                            backgroundColor: salonLime, foregroundColor: salonInk),
+                            backgroundColor: brand(salonLime), foregroundColor: salonInk),
                         onPressed: _add,
                         icon: const Icon(Icons.add_rounded, size: 18),
                         label: Text(tr('Add an event', 'நிகழ்ச்சியைச் சேர்'))),
@@ -601,7 +602,7 @@ class _EventScreenState extends State<EventScreen> {
             if (live)
               FilledButton.icon(
                   style: FilledButton.styleFrom(
-                      backgroundColor: e.iGo ? salonInk : salonLime,
+                      backgroundColor: e.iGo ? salonInk : brand(salonLime),
                       foregroundColor: e.iGo ? salonLime : salonInk),
                   onPressed: _busy ? null : () => _go(e),
                   icon: Icon(e.iGo ? Icons.check_circle_rounded : Icons.celebration_rounded, size: 18),
@@ -762,7 +763,7 @@ class _PastPhotosState extends State<PastPhotos> {
             if (caption.isNotEmpty)
               Text(caption,
                   style: const TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w800)),
-            Text(credit, style: const TextStyle(fontSize: 12.5, color: salonMuted)),
+            Text(credit, style: TextStyle(fontSize: 12.5, color: fore(salonMuted))),
           ]),
         ),
       );
@@ -781,7 +782,7 @@ class _PastPhotosState extends State<PastPhotos> {
             child: Text(
                 tr('We have no festival photos yet. Did you take some in an earlier year? Be the first to share.',
                     'இன்னும் திருவிழாப் படங்கள் இல்லை. முந்தைய ஆண்டில் எடுத்தீர்களா? முதலில் பகிருங்கள்.'),
-                style: const TextStyle(fontSize: 14, height: 1.45, color: salonMuted)),
+                style: TextStyle(fontSize: 14, height: 1.45, color: fore(salonMuted))),
           ),
         if (_shared.isNotEmpty || free.isNotEmpty) ...[
           SingleChildScrollView(
@@ -793,7 +794,7 @@ class _PastPhotosState extends State<PastPhotos> {
                         fit: BoxFit.cover,
                         semanticLabel: p.caption,
                         errorBuilder: (_, __, ___) =>
-                            const ColoredBox(color: Color(0xFFE6DFF6))),
+                            ColoredBox(color: paint(Color(0xFFE6DFF6)))),
                     p.caption,
                     tr('Photo: ${p.name}', 'படம்: ${p.name}'),
                     () => _open(p)),
@@ -810,7 +811,7 @@ class _PastPhotosState extends State<PastPhotos> {
             label: Text(tr('Add your photo from any year', 'எந்த ஆண்டின் படத்தையும் சேர்'))),
         const SizedBox(height: 6),
         Text(tr('Share only photos you took. Each one is checked before it shows.', 'நீங்கள் எடுத்த படங்களை மட்டும் பகிரவும். ஒவ்வொன்றும் சரிபார்த்த பின் தோன்றும்.'),
-            style: const TextStyle(fontSize: 13, height: 1.4, color: salonMuted)),
+            style: TextStyle(fontSize: 13, height: 1.4, color: fore(salonMuted))),
       ]),
     );
   }
@@ -976,13 +977,13 @@ class _AddEventScreenState extends State<AddEventScreen> {
                     })),
             const SizedBox(height: 12),
             Text(tr('A moderator checks every event before it is public.', 'ஒவ்வொரு நிகழ்ச்சியும் பொதுவில் வரும் முன் சரிபார்க்கப்படும்.'),
-                style: const TextStyle(fontSize: 13, color: salonMuted)),
+                style: TextStyle(fontSize: 13, color: fore(salonMuted))),
             if (_error.isNotEmpty)
               Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: Text(_error,
-                      style: const TextStyle(
-                          fontSize: 14.5, fontWeight: FontWeight.w700, color: Color(0xFFB91C1C)))),
+                      style: TextStyle(
+                          fontSize: 14.5, fontWeight: FontWeight.w700, color: fore(Color(0xFFB91C1C))))),
             const SizedBox(height: 14),
             FilledButton(
                 onPressed: _busy ? null : _send,
@@ -1068,9 +1069,9 @@ class _ReviewEventsScreenState extends State<ReviewEventsScreen> {
                     '${eventKind(e.kind)}\n${e.when}\n${e.where}${e.price.isEmpty ? '' : '\n${e.price}'}${e.phone.isEmpty ? '' : '\n${e.phone}'}${e.link.isEmpty ? '' : '\n${e.link}'}\n\n${e.summary}',
                     style: const TextStyle(fontSize: 14.5, height: 1.5)),
                 const SizedBox(height: 8),
-                const Text('Call the organiser or check the link before you approve.',
+                Text('Call the organiser or check the link before you approve.',
                     style: TextStyle(
-                        fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF8A3208))),
+                        fontSize: 13.5, fontWeight: FontWeight.w700, color: fore(Color(0xFF8A3208)))),
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   FilledButton(onPressed: () => _decide(e, true), child: const Text('Approve')),
@@ -1139,7 +1140,7 @@ class _EventsSectionState extends State<EventsSection> {
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     FilledButton(
                         style: FilledButton.styleFrom(
-                            backgroundColor: salonLime, foregroundColor: salonInk),
+                            backgroundColor: brand(salonLime), foregroundColor: salonInk),
                         onPressed: () => Navigator.push(context,
                             MaterialPageRoute(builder: (_) => const EventsScreen())),
                         child: Text(tr('See all events', 'அனைத்தும் பார்'))),

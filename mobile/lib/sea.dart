@@ -6,8 +6,9 @@ import 'package:http/http.dart' as http;
 import 'city_prefs.dart';
 import 'salons.dart' show SalonBox, SalonHead, SalonPage, salonChip, salonMuted;
 import 'spot_detail_screen.dart' show openLink;
+import 'theme.dart';
 
-const _small = TextStyle(fontSize: 13.5, height: 1.45, color: salonMuted);
+TextStyle get _small => TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
 
 /// Points just off each harbour, so the sea model has water under them.
 const _harbours = <(String, String, double, double)>[

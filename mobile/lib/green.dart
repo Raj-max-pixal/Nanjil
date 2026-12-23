@@ -8,9 +8,10 @@ import 'salons.dart' show SalonBox, SalonHead, SalonPage, salonChip, salonError,
 import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
 import 'ui/auth_prompt.dart';
+import 'theme.dart';
 
 const _leaf = Color(0xFF166534);
-const _small = TextStyle(fontSize: 13.5, height: 1.45, color: salonMuted);
+TextStyle get _small => TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
 const _manjappai = 'https://tnpcb.gov.in/meendummanjappai/';
 
 /// The key is what the server keeps: English name, Tamil name, a planting tip in both.

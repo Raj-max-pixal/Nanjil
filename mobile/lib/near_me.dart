@@ -3,6 +3,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'city_prefs.dart';
+import 'theme.dart';
 
 /// Asks for the location once. Returns null and says why if there is none.
 Future<LatLng?> findMe(BuildContext context) async {
@@ -58,7 +59,7 @@ class _NearMeChipState extends State<NearMeChip> {
             size: 17,
             color: widget.here != null
                 ? const Color(0xFFC8FF4D)
-                : const Color(0xFF4B4458)),
+                : fore(Color(0xFF4B4458))),
         label: Text(_busy
             ? tr('Finding you…', 'தேடுகிறது…')
             : tr('Near me', 'என் அருகில்')),
@@ -69,7 +70,7 @@ class _NearMeChipState extends State<NearMeChip> {
             fontWeight: FontWeight.w800,
             color: widget.here != null
                 ? const Color(0xFFC8FF4D)
-                : const Color(0xFF4B4458)),
+                : fore(Color(0xFF4B4458))),
         onSelected: _busy ? null : _tap,
       );
 }

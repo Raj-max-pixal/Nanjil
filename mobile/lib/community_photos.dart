@@ -6,6 +6,7 @@ import 'city_prefs.dart';
 import 'core/api_client.dart';
 import 'tourism_data.dart';
 import 'ui/auth_prompt.dart';
+import 'theme.dart';
 
 const _lime = Color(0xFFC8FF4D);
 const _night = Color(0xFF0B0A14);
@@ -159,7 +160,7 @@ class _SharePhotoScreenState extends State<SharePhotoScreen> {
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
         valueListenable: tamilOn,
         builder: (context, _, __) => Scaffold(
-          backgroundColor: const Color(0xFFF6F4FA),
+          backgroundColor: paint(Color(0xFFF6F4FA)),
           appBar: AppBar(
               title: Text(tr('Share your photo', 'உங்கள் படத்தைப் பகிர்க')),
               actions: const [
@@ -174,7 +175,7 @@ class _SharePhotoScreenState extends State<SharePhotoScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
                 children: [
                   Material(
-                    color: const Color(0xFFE6DFF6),
+                    color: paint(Color(0xFFE6DFF6)),
                     borderRadius: BorderRadius.circular(26),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
@@ -187,8 +188,8 @@ class _SharePhotoScreenState extends State<SharePhotoScreen> {
                             : Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                    const Icon(Icons.add_a_photo_rounded,
-                                        size: 42, color: Color(0xFF4C1D95)),
+                                    Icon(Icons.add_a_photo_rounded,
+                                        size: 42, color: fore(Color(0xFF4C1D95))),
                                     const SizedBox(height: 10),
                                     Text(tr('Choose a photo', 'படத்தைத் தேர்ந்தெடுக்க'),
                                         style: const TextStyle(
@@ -256,7 +257,7 @@ class _SharePhotoScreenState extends State<SharePhotoScreen> {
                   Text(
                       tr('We remove the location hidden inside the photo file.',
                           'படக் கோப்பில் மறைந்துள்ள இருப்பிடத் தகவல் நீக்கப்படும்.'),
-                      style: const TextStyle(fontSize: 12.5, color: _muted)),
+                      style: TextStyle(fontSize: 12.5, color: fore(_muted))),
                   const SizedBox(height: 26),
                   Text(tr('My photos', 'என் படங்கள்'),
                       style: const TextStyle(
@@ -272,7 +273,7 @@ class _SharePhotoScreenState extends State<SharePhotoScreen> {
                         return Text(
                             tr('Photos you send appear here with their status.',
                                 'நீங்கள் அனுப்பும் படங்களும் அவற்றின் நிலையும் இங்கே தோன்றும்.'),
-                            style: const TextStyle(color: _muted));
+                            style: TextStyle(color: fore(_muted)));
                       }
                       return Column(children: [
                         for (final p in list)
@@ -327,7 +328,7 @@ class ReviewPhotosButton extends StatelessWidget {
           style: OutlinedButton.styleFrom(
               backgroundColor: Colors.transparent,
               foregroundColor: Colors.white,
-              side: const BorderSide(color: _lime)),
+              side: BorderSide(color: brand(_lime))),
           onPressed: () => Navigator.push(context,
               MaterialPageRoute(builder: (_) => const ReviewPhotosScreen())),
           icon: const Icon(Icons.fact_check_outlined, size: 18),
@@ -396,7 +397,7 @@ class _ReviewPhotosScreenState extends State<ReviewPhotosScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFFF6F4FA),
+        backgroundColor: paint(Color(0xFFF6F4FA)),
         appBar: AppBar(title: const Text('Review photos')),
         body: FutureBuilder<List<List<CommunityPhoto>>>(
           future: _data,
@@ -443,7 +444,7 @@ class _ReviewPhotosScreenState extends State<ReviewPhotosScreen> {
       margin: const EdgeInsets.only(bottom: 14),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-          color: Colors.white, borderRadius: BorderRadius.circular(22)),
+          color: paint(Colors.white), borderRadius: BorderRadius.circular(22)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SizedBox(
           height: waiting ? 320 : 170,
@@ -470,7 +471,7 @@ class _ReviewPhotosScreenState extends State<ReviewPhotosScreen> {
             Text(_spotName(p.spotId),
                 style:
                     const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-            Text('By ${p.name}', style: const TextStyle(color: _muted)),
+            Text('By ${p.name}', style: TextStyle(color: fore(_muted))),
             if (p.caption.isNotEmpty) Text(p.caption),
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -649,7 +650,7 @@ class SpotCommunityPhotos extends StatelessWidget {
             Text(
                 tr('Been here? Be the first to share a photo.',
                     'இங்கு வந்துள்ளீர்களா? முதல் படத்தை நீங்களே பகிருங்கள்.'),
-                style: const TextStyle(color: _muted))
+                style: TextStyle(color: fore(_muted)))
           else
             SizedBox(
               height: 170,

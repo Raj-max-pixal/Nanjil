@@ -7,6 +7,7 @@ import '../community_photos.dart';
 import '../photo_data.dart';
 import '../spot_detail_screen.dart' show SpotDetailScreen, openLink;
 import '../tourism_data.dart';
+import '../theme.dart';
 
 const night = Color(0xFF0B0A14);
 const nightCard = Color(0xFF171528);
@@ -392,7 +393,7 @@ class _PhotoGalleryState extends State<PhotoGallery> {
                       border: Border.all(
                           width: 3,
                           color: k == _i
-                              ? const Color(0xFF7C3AED)
+                              ? brand(Color(0xFF7C3AED))
                               : Colors.transparent)),
                   child: PhotoFill(widget.photos[k], size: 330),
                 ),
@@ -403,7 +404,7 @@ class _PhotoGalleryState extends State<PhotoGallery> {
       TextButton(
         onPressed: () => openLink(p.page),
         style: TextButton.styleFrom(
-            padding: EdgeInsets.zero, foregroundColor: const Color(0xFF5B5468)),
+            padding: EdgeInsets.zero, foregroundColor: fore(Color(0xFF5B5468))),
         child: Text('${tr('Photo', 'படம்')}: ${p.credit}',
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
       ),
@@ -604,7 +605,7 @@ class TicketCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 13, vertical: 9),
                           decoration: BoxDecoration(
-                              color: _lime,
+                              color: brand(_lime),
                               borderRadius: BorderRadius.circular(99)),
                           child: Text(tr(t.action, t.actionTa),
                               style: const TextStyle(
@@ -838,7 +839,7 @@ class PhotoWall extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: onShare,
                     style: FilledButton.styleFrom(
-                        backgroundColor: _lime, foregroundColor: night),
+                        backgroundColor: brand(_lime), foregroundColor: night),
                     icon: const Icon(Icons.add_a_photo_outlined, size: 18),
                     label: Text(tr('Share your photo', 'உங்கள் படத்தைப் பகிர்க')),
                   ),

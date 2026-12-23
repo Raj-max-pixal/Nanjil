@@ -16,6 +16,7 @@ import 'transit_data.dart';
 import 'transit_matrix.dart';
 import 'ui/auth_prompt.dart' show ensureSignedIn;
 import 'ui/photo_ui.dart' show NightPanel, nightCard;
+import 'theme.dart';
 
 const _ink = Color(0xFF17121F);
 const _muted = Color(0xFF5B5468);
@@ -73,7 +74,7 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
         valueListenable: tamilOn,
         builder: (context, _, __) => Scaffold(
-          backgroundColor: const Color(0xFFF6F4FA),
+          backgroundColor: paint(Color(0xFFF6F4FA)),
           appBar: AppBar(
               title: Text(tr('Local economy', 'உள்ளூர் பொருளாதாரம்')),
               actions: const [
@@ -169,7 +170,7 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
       Padding(
         padding: const EdgeInsets.only(bottom: 9),
         child: Material(
-          color: Colors.white,
+          color: paint(Colors.white),
           borderRadius: BorderRadius.circular(18),
           child: InkWell(
             borderRadius: BorderRadius.circular(18),
@@ -177,7 +178,7 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Row(children: [
-                Icon(icon, color: _violet),
+                Icon(icon, color: fore(_violet)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -188,8 +189,8 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
                                 fontSize: 15, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 2),
                         Text(sub,
-                            style: const TextStyle(
-                                fontSize: 13, height: 1.45, color: _muted)),
+                            style: TextStyle(
+                                fontSize: 13, height: 1.45, color: fore(_muted))),
                       ]),
                 ),
                 ...actions,
@@ -223,7 +224,7 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
           const SizedBox(height: 14),
           FilledButton(
               style: FilledButton.styleFrom(
-                  backgroundColor: _lime, foregroundColor: _ink),
+                  backgroundColor: brand(_lime), foregroundColor: _ink),
               onPressed: go,
               child: Text(button)),
         ]),
@@ -234,7 +235,7 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
         child: Text(
             tr('Places © OpenStreetMap contributors. This is not a full list, and distances are straight-line. Check that a place is open before you go.',
                 'இடங்கள் © OpenStreetMap பங்களிப்பாளர்கள். இது முழுப் பட்டியல் அல்ல; தூரம் நேர்கோட்டில். செல்லும் முன் திறந்துள்ளதா எனப் பார்க்கவும்.'),
-            style: const TextStyle(fontSize: 12.5, height: 1.5, color: _muted)),
+            style: TextStyle(fontSize: 12.5, height: 1.5, color: fore(_muted))),
       );
 
   List<Widget> _shop() {
@@ -354,7 +355,7 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
             IconButton(
                 tooltip: tr('Call', 'அழைக்க'),
                 onPressed: () => dial(h.$1.phone),
-                icon: const Icon(Icons.call_rounded, color: _ink)),
+                icon: Icon(Icons.call_rounded, color: fore(_ink))),
           _mapButton(h.$1.lat, h.$1.lng),
         ]),
       Align(
@@ -418,7 +419,7 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
               IconButton(
                   tooltip: tr('Call', 'அழைக்க'),
                   onPressed: () => dial('+914652260008'),
-                  icon: const Icon(Icons.call_rounded, color: _ink)),
+                  icon: Icon(Icons.call_rounded, color: fore(_ink))),
             ]),
         _head(tr('Find work or staff', 'வேலை அல்லது பணியாளர்')),
         _row(
@@ -439,7 +440,7 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
         Text(
             tr('Scheme rules and amounts change, so check them on the official site.',
                 'திட்ட விதிகளும் தொகைகளும் மாறும்; அதிகாரப்பூர்வ தளத்தில் பார்க்கவும்.'),
-            style: const TextStyle(fontSize: 12.5, color: _muted)),
+            style: TextStyle(fontSize: 12.5, color: fore(_muted))),
       ];
 }
 
@@ -609,7 +610,7 @@ class _TransitSectionState extends State<TransitSection> {
                               fontWeight: FontWeight.w800)),
                       FilledButton.icon(
                           style: FilledButton.styleFrom(
-                              backgroundColor: _lime, foregroundColor: _ink),
+                              backgroundColor: brand(_lime), foregroundColor: _ink),
                           onPressed: _open,
                           icon: const Icon(Icons.grid_on_rounded, size: 18),
                           label: Text(tr('Open the matrix', 'அட்டவணையைத் திற'))),

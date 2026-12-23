@@ -6,8 +6,9 @@ import 'salons.dart'
     show SalonBox, SalonDetailScreen, SalonHead, SalonPage, salonChip, salonError, salonInk, salonLime, salonMuted, saySalon;
 import 'shops.dart';
 import 'spot_detail_screen.dart' show openLink;
+import 'theme.dart';
 
-const _small = TextStyle(fontSize: 13.5, height: 1.45, color: salonMuted);
+TextStyle get _small => TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
 
 const _suggest = {
   'food': ['Biryani', 'Meals', 'Parotta', 'Dosa', 'Idli', 'Fish', 'Cake'],
@@ -113,7 +114,7 @@ class _PricesScreenState extends State<PricesScreen> {
                           Text('${_rows![i]['shop']} · ${_rows![i]['area']}', style: _small),
                           if (i == 0)
                             Text(tr('Lowest listed price', 'பட்டியலில் குறைந்த விலை'),
-                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: salonInk)),
+                                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: fore(salonInk))),
                         ]),
                       ),
                       Text('₹${_rows![i]['price']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
@@ -129,7 +130,7 @@ class _PricesScreenState extends State<PricesScreen> {
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final (name, base) in _apps[widget.group]!)
                   FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: salonLime, foregroundColor: salonInk),
+                      style: FilledButton.styleFrom(backgroundColor: brand(salonLime), foregroundColor: salonInk),
                       onPressed: () => openLink(_link(base, _asked)),
                       child: Text(name)),
               ]),
@@ -202,7 +203,7 @@ class MoviesScreen extends StatelessWidget {
                 const SizedBox(height: 14),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: salonLime, foregroundColor: salonInk),
+                      style: FilledButton.styleFrom(backgroundColor: brand(salonLime), foregroundColor: salonInk),
                       onPressed: () => openLink(_district),
                       child: Text(tr('Today\'s shows (District)', 'இன்றைய காட்சிகள் (District)'))),
                   OutlinedButton(

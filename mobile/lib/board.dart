@@ -16,11 +16,12 @@ import 'salons.dart'
 import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
 import 'ui/auth_prompt.dart';
+import 'theme.dart';
 
 const _site = 'https://namma-kumari-web-2kf8.onrender.com';
 const _blood = Color(0xFF8F1230);
 const _slate = Color(0xFF1F3A4D);
-const _small = TextStyle(fontSize: 13.5, height: 1.45, color: salonMuted);
+TextStyle get _small => TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
 
 const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
@@ -140,7 +141,7 @@ class _Body extends StatelessWidget {
             height: 52,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-                color: p.isBlood ? _blood : const Color(0xFFDCE9F0),
+                color: p.isBlood ? _blood : paint(Color(0xFFDCE9F0)),
                 borderRadius: BorderRadius.circular(16)),
             child: p.isBlood
                 ? Text(p.group,
@@ -179,7 +180,7 @@ class _Body extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(p.state,
-                style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF8A1C1C))),
+                style: TextStyle(fontWeight: FontWeight.w800, color: fore(Color(0xFF8A1C1C)))),
           ),
       ]);
 }
@@ -283,7 +284,7 @@ class _BoardScreenState extends State<BoardScreen> {
                     for (final k in blood ? ['blood'] : ['lost', 'found'])
                       FilledButton(
                           style: FilledButton.styleFrom(
-                              backgroundColor: salonLime, foregroundColor: salonInk),
+                              backgroundColor: brand(salonLime), foregroundColor: salonInk),
                           onPressed: () => _go(NewBoardPostScreen(k)),
                           child: Text(switch (k) {
                             'lost' => tr('I lost something', 'என்னுடையது தொலைந்தது'),
@@ -372,7 +373,7 @@ class _BoardScreenState extends State<BoardScreen> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Material(
-                      color: Colors.white,
+                      color: paint(Colors.white),
                       borderRadius: BorderRadius.circular(24),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(24),
@@ -991,7 +992,7 @@ class _NewBoardPostScreenState extends State<NewBoardPostScreen> {
                   child: Text(
                       tr('Cover the name, number and face before you add a photo of a card.',
                           'அட்டையின் படம் சேர்க்கும் முன் பெயர், எண், முகத்தை மறைக்கவும்.'),
-                      style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF8A1C1C))),
+                      style: TextStyle(fontWeight: FontWeight.w800, color: fore(Color(0xFF8A1C1C)))),
                 ),
               PhotoBox(
                   bytes: _photo,

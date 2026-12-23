@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'theme.dart';
 
 /// App-wide reading preferences. They last until the app is closed.
 final tamilOn = ValueNotifier<bool>(false);
@@ -56,7 +57,7 @@ class LangToggle extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1ECFA),
+                color: paint(Color(0xFFF1ECFA)),
                 borderRadius: BorderRadius.circular(99),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -78,7 +79,7 @@ class LangToggle extends StatelessWidget {
             style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w800,
-                color: on ? const Color(0xFFC8FF4D) : const Color(0xFF4B4458))),
+                color: on ? const Color(0xFFC8FF4D) : fore(Color(0xFF4B4458)))),
       );
 }
 

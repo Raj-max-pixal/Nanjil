@@ -11,6 +11,7 @@ import 'spot_detail_screen.dart';
 import 'tourism_data.dart';
 import 'tourism_screen.dart';
 import 'ui/photo_ui.dart';
+import 'theme.dart';
 
 const _ink = Color(0xFF17121F);
 const _muted = Color(0xFF5B5468);
@@ -292,7 +293,7 @@ class DamTank extends StatelessWidget {
         child: Container(
           width: width,
           height: height,
-          color: const Color(0xFFE4EDF8),
+          color: paint(Color(0xFFE4EDF8)),
           child: Stack(alignment: Alignment.center, children: [
             Positioned.fill(
               child: TweenAnimationBuilder<double>(
@@ -307,7 +308,7 @@ class DamTank extends StatelessWidget {
                 style: TextStyle(
                     fontSize: width * .27,
                     fontWeight: FontWeight.w900,
-                    color: _ink)),
+                    color: fore(_ink))),
           ]),
         ),
       ),
@@ -383,7 +384,7 @@ class _DamsScreenState extends State<DamsScreen> with _DamLoader {
         builder: (context, _, __) {
           final r = report;
           return Scaffold(
-            backgroundColor: const Color(0xFFF6F4FA),
+            backgroundColor: paint(Color(0xFFF6F4FA)),
             appBar: AppBar(
                 title: Text(tr('Dam water levels', 'அணைகளின் நீர்மட்டம்')),
                 actions: const [
@@ -446,7 +447,7 @@ class _DamsScreenState extends State<DamsScreen> with _DamLoader {
   Widget _waiting() => Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-            color: Colors.white, borderRadius: BorderRadius.circular(24)),
+            color: paint(Colors.white), borderRadius: BorderRadius.circular(24)),
         child: Row(children: [
           const SizedBox(
               width: 26,
@@ -506,7 +507,7 @@ class _DamsScreenState extends State<DamsScreen> with _DamLoader {
             const SizedBox(height: 12),
             FilledButton.icon(
                 style: FilledButton.styleFrom(
-                    backgroundColor: _lime, foregroundColor: _ink),
+                    backgroundColor: brand(_lime), foregroundColor: _ink),
                 onPressed: () => _share(r),
                 icon: const Icon(Icons.share_rounded, size: 18),
                 label: Text(tr('Share on WhatsApp', 'வாட்ஸ்அப்பில் பகிர்'))),
@@ -526,7 +527,7 @@ class _DamCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = level?.latest;
     return Material(
-      color: Colors.white,
+      color: paint(Colors.white),
       borderRadius: BorderRadius.circular(24),
       child: InkWell(
         borderRadius: BorderRadius.circular(24),
@@ -555,8 +556,8 @@ class _DamCard extends StatelessWidget {
                               ? tr("Not in the state's daily report.",
                                   'மாநில தினசரி அறிக்கையில் இல்லை.')
                               : tr('No reading yet.', 'தரவு இன்னும் இல்லை.'),
-                          style: const TextStyle(
-                              fontSize: 13.5, height: 1.4, color: _muted))
+                          style: TextStyle(
+                              fontSize: 13.5, height: 1.4, color: fore(_muted)))
                     else ...[
                       Text.rich(TextSpan(children: [
                         TextSpan(
@@ -565,8 +566,8 @@ class _DamCard extends StatelessWidget {
                                 fontSize: 22, fontWeight: FontWeight.w900)),
                         TextSpan(
                             text: '  / ${_ft(level!.full)}',
-                            style: const TextStyle(
-                                fontSize: 14, color: _muted)),
+                            style: TextStyle(
+                                fontSize: 14, color: fore(_muted))),
                       ])),
                       const SizedBox(height: 6),
                       Wrap(
@@ -577,13 +578,13 @@ class _DamCard extends StatelessWidget {
                             _StateChip(now.percent),
                             if (level!.change != null)
                               Text(_changeText(level!),
-                                  style: const TextStyle(
-                                      fontSize: 12.5, color: _muted)),
+                                  style: TextStyle(
+                                      fontSize: 12.5, color: fore(_muted))),
                           ]),
                     ],
                   ]),
             ),
-            const Icon(Icons.chevron_right_rounded, color: _muted),
+            Icon(Icons.chevron_right_rounded, color: fore(_muted)),
           ]),
         ),
       ),
@@ -629,7 +630,7 @@ class _DamDetailScreenState extends State<DamDetailScreen> {
           final now = d?.latest;
           final spot = tourSpots.where((s) => s.id == f.spot).firstOrNull;
           return Scaffold(
-            backgroundColor: const Color(0xFFF6F4FA),
+            backgroundColor: paint(Color(0xFFF6F4FA)),
             appBar: AppBar(title: Text(tr(f.name, f.ta)), actions: const [
               Padding(
                   padding: EdgeInsets.only(right: 12),
@@ -754,19 +755,19 @@ class _DamDetailScreenState extends State<DamDetailScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
-          color: Colors.white, borderRadius: BorderRadius.circular(24)),
+          color: paint(Colors.white), borderRadius: BorderRadius.circular(24)),
       child: Column(children: [
         for (final (i, row) in rows.indexed) ...[
           if (i > 0) const Divider(height: 1, color: Color(0xFFECE8F4)),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(row.$1, size: 20, color: const Color(0xFF1668B5)),
+              Icon(row.$1, size: 20, color: fore(Color(0xFF1668B5))),
               const SizedBox(width: 12),
               Expanded(
                   child: Text(row.$2,
-                      style: const TextStyle(
-                          fontSize: 14, height: 1.4, color: _muted))),
+                      style: TextStyle(
+                          fontSize: 14, height: 1.4, color: fore(_muted)))),
               const SizedBox(width: 12),
               Expanded(
                   child: Text(row.$3,
@@ -791,7 +792,7 @@ class _DamDetailScreenState extends State<DamDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-          color: Colors.white, borderRadius: BorderRadius.circular(24)),
+          color: paint(Colors.white), borderRadius: BorderRadius.circular(24)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(tr('Level over the last weeks', 'கடந்த வாரங்களின் நீர்மட்டம்'),
             style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900)),
@@ -826,7 +827,7 @@ class _DamDetailScreenState extends State<DamDetailScreen> {
                       style: const TextStyle(
                           fontSize: 14, fontWeight: FontWeight.w800))),
               Text('${_n(r.percent, 1)}%',
-                  style: const TextStyle(fontSize: 14, color: _muted)),
+                  style: TextStyle(fontSize: 14, color: fore(_muted))),
             ]),
           ),
         if (h.length > 5)
@@ -842,7 +843,7 @@ class _DamDetailScreenState extends State<DamDetailScreen> {
   Widget _about(DamFacts f) => Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-            color: Colors.white, borderRadius: BorderRadius.circular(24)),
+            color: paint(Colors.white), borderRadius: BorderRadius.circular(24)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(tr('About this dam', 'அணையைப் பற்றி'),
               style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900)),
@@ -861,7 +862,7 @@ class _DamDetailScreenState extends State<DamDetailScreen> {
                 SizedBox(
                     width: 104,
                     child: Text(row.$1,
-                        style: const TextStyle(fontSize: 14, color: _muted))),
+                        style: TextStyle(fontSize: 14, color: fore(_muted)))),
                 Expanded(
                     child: Text(row.$2,
                         style: const TextStyle(
@@ -935,18 +936,18 @@ class _SafetyNote extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-            color: const Color(0xFFFFF0C7),
+            color: paint(Color(0xFFFFF0C7)),
             borderRadius: BorderRadius.circular(20)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
               tr('This is a daily reading, not a flood warning. In heavy rain, levels can change within hours. Stay away from rivers and dams, and follow the district administration.',
                   'இது தினசரி அளவு; வெள்ள எச்சரிக்கை அல்ல. கனமழையில் சில மணி நேரத்தில் நீர்மட்டம் மாறலாம். ஆறு, அணைப் பகுதிகளைத் தவிர்த்து, மாவட்ட நிர்வாகத்தின் அறிவிப்பைப் பின்பற்றவும்.'),
-              style: const TextStyle(
-                  fontSize: 14, height: 1.5, color: Color(0xFF4A3200))),
+              style: TextStyle(
+                  fontSize: 14, height: 1.5, color: fore(Color(0xFF4A3200)))),
           const SizedBox(height: 10),
           OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF4A3200)),
+                  foregroundColor: fore(Color(0xFF4A3200))),
               onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -966,7 +967,7 @@ class _Sources extends StatelessWidget {
         Text(
             tr('Levels and storage come from the daily TNSMART reservoir report. Water coming in and going out is from the Tamil Nadu Agriculture department, for the two largest dams only. The percentage is by water stored, not by height.',
                 'நீர்மட்டமும் இருப்பும் TNSMART தினசரி அறிக்கையில் இருந்து. நீர்வரத்து, வெளியேற்றம் இரண்டு பெரிய அணைகளுக்கு மட்டும்; தமிழ்நாடு வேளாண்மைத் துறையிலிருந்து. சதவீதம் நீர் இருப்பைக் குறிக்கிறது; உயரத்தை அல்ல.'),
-            style: const TextStyle(fontSize: 12.5, height: 1.5, color: _muted)),
+            style: TextStyle(fontSize: 12.5, height: 1.5, color: fore(_muted))),
         Wrap(spacing: 4, children: [
           TextButton(
               onPressed: () => openLink(_reportPage),
