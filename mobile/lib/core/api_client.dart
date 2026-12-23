@@ -578,7 +578,50 @@ class ApiClient {
   // Salons -----------------------------------------------------------------
   Future<List<Map<String, dynamic>>> getSalons() => _getList('/salons');
 
-  Future<List<Map<String, dynamic>>> getShops() => _getList('/shops');
+  Future<List<Map<String, dynamic>>> getShops([String? kind]) =>
+      _getList(kind == null ? '/shops' : '/shops?kind=$kind');
+
+  Future<List<Map<String, dynamic>>> getHomeFood() => _getList('/homefood');
+
+  Future<Map<String, dynamic>> rentQuote(
+          String id, String itemId, String start, String end, int units) =>
+      _request('GET',
+          '/salons/$id/quote?item_id=${Uri.encodeQueryComponent(itemId)}&start=$start&end=$end&units=$units');
+
+  Future<Map<String, dynamic>> rentPlace(
+          String id, Map<String, dynamic> body) =>
+      _authorized('POST', '/salons/$id/rentals', body: body);
+
+  // Alerts -----------------------------------------------------------------
+  Future<Map<String, dynamic>> getAlerts(String language) =>
+      _authorized('GET', '/alerts?language=$language');
+
+  Future<void> markAlertsRead() => _authorized('POST', '/alerts/read');
+
+  /// False when the browser did not give permission.
+  Future<bool> turnOnPush(String language) async {
+    final key = (await _request('GET', '/push/key'))['key'] as String;
+    final answer = await startPush(key);
+    if (answer.isEmpty) return false;
+    final s = jsonDecode(answer) as Map<String, dynamic>;
+    await _authorized('POST', '/push/subscriptions', body: {
+      'endpoint': s['endpoint'],
+      'p256dh': s['keys']['p256dh'],
+      'auth': s['keys']['auth'],
+      'language': language,
+    });
+    return true;
+  }
+
+  Future<void> turnOffPush() async {
+    final endpoint = await stopPush();
+    if (endpoint.isNotEmpty) {
+      await _authorized('POST', '/push/unsubscribe',
+          body: {'endpoint': endpoint});
+    }
+  }
+
+  Future<void> testPush() => _authorized('POST', '/push/test');
 
   Future<Map<String, dynamic>> orderFromShop(
           String id, Map<String, dynamic> body) =>
@@ -1158,6 +1201,12 @@ class ApiClient {
           body: {'status': 'cancelled'}));
 
   Future<void> logout() async {
+    try {
+      // The next person on this browser must not get these alerts.
+      await turnOffPush().timeout(const Duration(seconds: 4));
+    } catch (_) {
+      // Signing out always goes on.
+    }
     currentUser = null;
     // Saved places and other settings on this device stay.
     await _storage.delete(key: 'access_token');

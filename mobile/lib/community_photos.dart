@@ -21,6 +21,9 @@ String _spotName(String id) {
   if (id.startsWith('salon:')) {
     return salonNames[id.substring(6)] ?? tr('Photo of a shop', 'கடையின் படம்');
   }
+  if (id.startsWith('item:')) {
+    return salonNames[id] ?? tr('Photo of an item', 'பொருளின் படம்');
+  }
   for (final s in tourSpots) {
     if (s.id == id) return tr(s.name, spotInfo[id]?.ta ?? '');
   }
@@ -196,7 +199,7 @@ class _SharePhotoScreenState extends State<SharePhotoScreen> {
                         onPressed: _busy ? null : _pick,
                         child: Text(tr('Choose a different photo', 'வேறு படத்தைத் தேர்வு செய்க'))),
                   const SizedBox(height: 14),
-                  if (_spot?.startsWith('salon:') ?? false)
+                  if (_spot?.contains(':') ?? false)
                     Text(_spotName(_spot!),
                         style: const TextStyle(
                             fontSize: 17, fontWeight: FontWeight.w800))

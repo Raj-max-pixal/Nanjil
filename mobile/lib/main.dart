@@ -11,6 +11,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'add_place_screen.dart';
+import 'alerts.dart';
 import 'core/api_client.dart';
 import 'city_guide.dart';
 import 'city_prefs.dart';
@@ -22,12 +23,14 @@ import 'documents.dart';
 import 'empty_state.dart';
 import 'gov_services.dart';
 import 'helplines_screen.dart';
+import 'home_food.dart';
 import 'join_city_screen.dart';
 import 'listings_data.dart';
 import 'local_economy.dart';
 import 'near_me.dart';
 import 'notices.dart';
 import 'photo_data.dart';
+import 'platform/web_tools.dart' show cleanAddressBar;
 import 'profile_screen.dart';
 import 'saved_places.dart';
 import 'salons.dart';
@@ -38,6 +41,7 @@ import 'spot_detail_screen.dart';
 import 'tourism_data.dart';
 import 'tourism_screen.dart';
 import 'transit_matrix.dart';
+import 'travel.dart';
 import 'ui/auth_prompt.dart';
 import 'ui/gen_z.dart';
 import 'ui/photo_ui.dart';
@@ -593,6 +597,14 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
+    // Opened from an alert.
+    final go = Uri.base.queryParameters['go'];
+    if (go != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        cleanAddressBar();
+        if (mounted) openAlertPage(context, go);
+      });
+    }
     if (Uri.base.queryParameters.containsKey('join')) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -989,6 +1001,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 12),
                               const ShopsSection(),
                               const SizedBox(height: 12),
+                              const TravelSection(),
+                              const SizedBox(height: 12),
+                              const HomeFoodBanner(),
+                              const SizedBox(height: 12),
                               const SalonsBanner(),
                               const SizedBox(height: 12),
                               const DamsSection(),
@@ -1002,7 +1018,9 @@ class _HomeScreenState extends State<HomeScreen> {
                               const LiveKumariCard(),
                               const SizedBox(height: 12),
                               HomeTourismSection(services: [
-                                ('Hotels & stay', Icons.hotel_rounded, const Color(0xFF7C3AED), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('hotel')))),
+                                ('Hotels & stay', Icons.hotel_rounded, const Color(0xFF7C3AED), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TravelScreen()))),
+                                ('Rent a vehicle', Icons.directions_car_rounded, const Color(0xFF1D4ED8), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TravelScreen(kind: 'vehicle')))),
+                                ('Home food', Icons.soup_kitchen_rounded, const Color(0xFF9A3412), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HomeFoodScreen()))),
                                 ('Hospitals', Icons.local_hospital_rounded, const Color(0xFFDC2626), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('hospital')))),
                                 ('Transit', Icons.directions_bus_rounded, const Color(0xFF2563EB), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransitScreen()))),
                                 ('Emergency', Icons.emergency_rounded, const Color(0xFFEA580C), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelplinesScreen()))),
@@ -2263,6 +2281,10 @@ class KumariHubScreen extends StatelessWidget {
         Icons.grid_on_rounded, Color(0xFF0EA5E9), false),
     _HubFeature('Shops and restaurants', 'Supermarkets, malls, food and more',
         Icons.shopping_bag_rounded, Color(0xFF0F766E), false),
+    _HubFeature('Stays and vehicle rental', 'Rooms, packages, cars and bikes',
+        Icons.hotel_rounded, Color(0xFF1D4ED8), false),
+    _HubFeature('Home food', 'Buy from neighbours, or cook and earn',
+        Icons.soup_kitchen_rounded, Color(0xFF9A3412), false),
     _HubFeature('Salons and stylists', 'Prices, reviews and booking',
         Icons.content_cut_rounded, Color(0xFF9D2F6B), false),
     _HubFeature('Dam water levels', 'Every dam in the district, every day',
@@ -2294,6 +2316,8 @@ class KumariHubScreen extends StatelessWidget {
       'Transit matrix' => const TransitMatrixScreen(),
       'Dam water levels' => const DamsScreen(),
       'Shops and restaurants' => const ShopsScreen(),
+      'Stays and vehicle rental' => const TravelScreen(),
+      'Home food' => const HomeFoodScreen(),
       'Salons and stylists' => const SalonsScreen(),
       'Put me on the map' => const JoinCityScreen(),
       'Plan my day' => DayPlannerScreen(fallback: [
@@ -2646,8 +2670,14 @@ final _appPages = <SearchItem>[
       (c) => _go(c, const ReportScreen()),
       words: 'complaint reports pothole drainage electricity broken புகார் குடிநீர் தண்ணீர் சாலை குப்பை தெருவிளக்கு மின்சாரம் பிரச்சனை പരാതി വെള്ളം റോഡ് മാലിന്യം', weight: 15),
   SearchItem('Hotels and places to stay', 'Nearest first', Icons.hotel_rounded,
-      (c) => _go(c, const LocalEconomyScreen(tab: 1)),
-      words: 'hotel lodge room homestay விடுதி தங்க அறை ஹோட்டல் ഹോട്ടൽ മുറി താമസം', weight: 14),
+      (c) => _go(c, const TravelScreen()),
+      words: 'hotel lodge room homestay accommodation stay package விடுதி தங்க அறை ஹோட்டல் ഹോട്ടൽ മുറി താമസം', weight: 14),
+  SearchItem('Rent a car or bike', 'Prices, details and dates', Icons.directions_car_rounded,
+      (c) => _go(c, const TravelScreen(kind: 'vehicle')),
+      words: 'vehicle rental rent car bike scooter scooty self drive taxi innova swift package வாடகை வண்டி கார் பைக் ஸ்கூட்டர் വാടക കാർ ബൈക്ക്', weight: 14),
+  SearchItem('Home food', 'Cooked at home, or sell your own', Icons.soup_kitchen_rounded,
+      (c) => _go(c, const HomeFoodScreen()),
+      words: 'home food homemade meals tiffin cook kitchen sell earn money neighbour வீட்டுச் சாப்பாடு சமையல் டிபன் விற்க சம்பாதிக்க വീട്ടിലെ ഭക്ഷണം ഊണ്', weight: 14),
   SearchItem('Supermarkets', 'Groceries near you', Icons.shopping_basket_rounded,
       (c) => _go(c, const ShopsScreen(kind: 'grocery')),
       words: 'supermarket grocery groceries vegetables provision சூப்பர் மார்க்கெட் மளிகை காய்கறி സൂപ്പർമാർക്കറ്റ് പലചരക്ക്', weight: 14),

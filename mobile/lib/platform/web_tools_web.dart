@@ -28,3 +28,19 @@ bool downloadBytes(Uint8List bytes, String mime, String name) {
   link.remove();
   return true;
 }
+
+/// Browser alerts, from web/push.js.
+extension type _Push(JSObject _) implements JSObject {
+  external JSPromise<JSString> check();
+  external JSPromise<JSString> start(JSString key);
+  external JSPromise<JSString> stop();
+}
+
+@JS('kumariPush')
+external _Push? get _push;
+
+Future<String> pushState() async =>
+    (await _push?.check().toDart)?.toDart ?? 'unsupported';
+Future<String> startPush(String key) async =>
+    (await _push?.start(key.toJS).toDart)?.toDart ?? '';
+Future<String> stopPush() async => (await _push?.stop().toDart)?.toDart ?? '';

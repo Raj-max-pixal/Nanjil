@@ -3,13 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
-import 'city_guide.dart' show DirectoryScreen;
 import 'city_prefs.dart';
 import 'gov_services.dart' show dial;
 import 'listings_data.dart';
 import 'near_me.dart';
 import 'salon_owner.dart' show SalonDeskScreen;
 import 'shops.dart' show ShopsScreen;
+import 'travel.dart' show TravelScreen;
 import 'shops_data.dart';
 import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
@@ -363,9 +363,9 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
             onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                    builder: (_) => const DirectoryScreen('hotel'))),
-            child: Text(tr('See all ${hotels.length} places to stay',
-                'அனைத்து ${hotels.length} விடுதிகளும்'))),
+                    builder: (_) => const TravelScreen())),
+            child: Text(tr('See all stays, prices and rental vehicles',
+                'அனைத்து விடுதி, விலை, வாடகை வண்டி'))),
       ),
       _cta(
           tr('Host visitors at home', 'வீட்டில் விருந்தினரைத் தங்க வைக்க'),

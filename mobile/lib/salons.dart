@@ -7,12 +7,14 @@ import 'community_photos.dart';
 import 'core/api_client.dart';
 import 'empty_state.dart';
 import 'gov_services.dart' show dial;
+import 'home_food.dart' show FoodTag;
 import 'near_me.dart';
 import 'salon_booking.dart';
 import 'salon_owner.dart';
 import 'shops.dart';
 import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
+import 'travel.dart';
 import 'ui/auth_prompt.dart';
 
 const salonInk = Color(0xFF17121F);
@@ -23,10 +25,22 @@ const salonViolet = Color(0xFF7C3AED);
 
 class SalonService {
   final String id, name;
-  final int price, minutes;
-  const SalonService(this.id, this.name, this.price, this.minutes);
+  final int price, minutes, days;
+  final String details, unit, food;
+
+  /// Rooms, vehicles or portions. Null means no limit.
+  final int? stock;
+  final DateTime? forDay;
+  final String? photoId;
   SalonService.fromJson(Map<String, dynamic> j)
-      : id = j['id'] as String,
+      : details = j['details'] as String? ?? '',
+        unit = j['unit'] as String? ?? '',
+        food = j['food'] as String? ?? '',
+        days = j['days'] as int? ?? 1,
+        stock = j['stock'] as int?,
+        forDay = DateTime.tryParse(j['for_day'] as String? ?? ''),
+        photoId = j['photo_id'] as String?,
+        id = j['id'] as String,
         name = j['name'] as String,
         price = j['price'] as int,
         minutes = j['minutes'] as int;
@@ -48,7 +62,8 @@ class SalonReview {
 
 class Salon {
   final String id, kind, name, area, address, phone, serves, hoursNote;
-  final String about, website, sourceUrl, status, reviewNote;
+  final String about, website, sourceUrl, status, reviewNote, fssai;
+  final DateTime? pricesFrom;
   final double? lat, lng;
   final double rating;
   final int reviewCount, chairs, waiting;
@@ -77,6 +92,8 @@ class Salon {
         photoId = j['photo_id'] as String?,
         bookable = j['bookable'] as bool,
         about = j['about'] as String? ?? '',
+        fssai = j['fssai'] as String? ?? '',
+        pricesFrom = DateTime.tryParse(j['prices_from'] as String? ?? ''),
         website = j['website'] as String? ?? '',
         sourceUrl = j['source_url'] as String? ?? '',
         status = j['status'] as String? ?? 'approved',
@@ -107,8 +124,35 @@ class Salon {
 
   /// A mall or market has many sellers, so there is nobody to ask.
   bool get visitOnly => kind == 'mall' || kind == 'market';
-  bool get canAsk => bookable || (phone.isNotEmpty && !visitOnly);
-  String get askLabel => isShop
+
+  /// Booked by date: a room, a vehicle or a package.
+  bool get isRent => kind == 'stay' || kind == 'vehicle';
+
+  /// Someone cooking at home. Their address is not public.
+  bool get isHome => kind == 'homefood';
+  bool get canAsk =>
+      bookable ||
+      (!visitOnly &&
+          !isHome &&
+          (phone.isNotEmpty || (isRent && website.isNotEmpty)));
+  String get noun => switch (kind) {
+        'salon' => 'salon',
+        'stay' => 'place',
+        'vehicle' => 'business',
+        'homefood' => 'kitchen',
+        _ => 'shop',
+      };
+  String get nounTa => switch (kind) {
+        'stay' => 'விடுதி',
+        'vehicle' => 'நிறுவனம்',
+        'homefood' => 'சமையலறை',
+        _ => 'கடை',
+      };
+  String get askLabel => isRent
+      ? bookable
+          ? tr('Choose dates', 'தேதி தேர்வு')
+          : tr('Ask for dates', 'தேதி கேட்க')
+      : isShop
       ? bookable
           ? tr('Order to collect', 'ஆர்டர் செய்து வாங்க')
           : tr('Ask the shop', 'கடையில் கேட்க')
@@ -341,7 +385,11 @@ void openSalonBooking(BuildContext context, Salon s, [String? serviceId]) =>
     Navigator.push(
         context,
         MaterialPageRoute(
-            builder: (_) => s.isShop
+            builder: (_) => s.isRent
+                ? (s.bookable
+                    ? RentScreen(s, itemId: serviceId)
+                    : AskRentScreen(s, itemId: serviceId))
+                : s.isShop
                 ? (s.bookable ? OrderScreen(s) : AskShopScreen(s))
                 : s.bookable
                     ? BookSalonScreen(s, serviceId: serviceId)
@@ -646,12 +694,13 @@ class SalonCard extends StatelessWidget {
                       FilledButton.icon(
                           onPressed: () => openSalonBooking(context, s),
                           icon: Icon(
-                              s.isShop
+                              s.isShop && !s.isRent
                                   ? Icons.shopping_bag_rounded
                                   : Icons.event_rounded,
                               size: 18),
                           label: Text(s.askLabel)),
-                    OutlinedButton.icon(
+                    if (!s.isHome)
+                      OutlinedButton.icon(
                         onPressed: () => salonRoute(s),
                         icon: const Icon(Icons.directions_rounded, size: 18),
                         label: Text(tr('Route', 'வழி'))),
@@ -788,7 +837,8 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
             ]),
         const SizedBox(height: 14),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          OutlinedButton.icon(
+          if (!s.isHome)
+            OutlinedButton.icon(
               onPressed: () => salonRoute(s),
               icon: const Icon(Icons.directions_rounded, size: 18),
               label: Text(tr('Route', 'வழி'))),
@@ -821,7 +871,7 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
           SalonBox(
             color: const Color(0xFFE6DFF6),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SalonHead(tr(s.isShop ? 'This is your shop' : 'This is your salon', 'இது உங்கள் கடை')),
+              SalonHead(tr('This is your ${s.noun}', 'இது உங்கள் ${s.nounTa}')),
               FilledButton(
                   onPressed: () async {
                     await Navigator.push(
@@ -837,9 +887,9 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
           SalonBox(
             color: const Color(0xFFE6DFF6),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SalonHead(tr(s.isShop ? 'Is this your shop?' : 'Is this your salon?', 'இது உங்கள் கடையா?')),
+              SalonHead(tr('Is this your ${s.noun}?', 'உங்கள் ${s.nounTa} தானா?')),
               Text(
-                  tr('Join free to add your prices and photos and take ${s.isShop ? 'orders' : 'bookings'} here.',
+                  tr('Join free to add your prices and photos and take ${s.isShop && !s.isRent ? 'orders' : 'bookings'} here.',
                       'இலவசமாக இணைந்து விலை, படங்கள் சேர்த்து முன்பதிவுகளைப் பெறுங்கள்.'),
                   style: const TextStyle(fontSize: 14, height: 1.45)),
               const SizedBox(height: 10),
@@ -851,7 +901,7 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
                         MaterialPageRoute(
                             builder: (_) => ClaimSalonScreen(s)));
                   },
-                  child: Text(tr(s.isShop ? 'This is my shop' : 'This is my salon', 'இது என் கடை'))),
+                  child: Text(tr('This is my ${s.noun}', 'இது என் ${s.nounTa}'))),
             ]),
           ),
         if (s.sourceUrl.isNotEmpty)
@@ -906,9 +956,16 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
 
   Widget _prices(Salon s) => SalonBox(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SalonHead(s.isShop
+          SalonHead(s.kind == 'stay'
+              ? tr('Rooms, packages and prices', 'அறைகள், பேக்கேஜ்கள், விலை')
+              : s.kind == 'vehicle'
+              ? tr('Vehicles and prices', 'வண்டிகளும் விலைகளும்')
+              : s.isHome
+              ? tr('Dishes and prices', 'உணவுகளும் விலைகளும்')
+              : s.isShop
               ? tr('Products and prices', 'பொருட்களும் விலைகளும்')
               : tr('Services and prices', 'சேவைகளும் விலைகளும்')),
+          PriceDate(s),
           if (s.services.isEmpty)
             Text(
                 s.isShop
@@ -922,10 +979,12 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(children: [
+                ItemPhoto(v.photoId, v.name),
                 Expanded(
-                  child: Column(
+                  child: s.isRent ? RentLine(v) : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (v.food.isNotEmpty) FoodTag(v.food),
                         Text(v.name,
                             style: const TextStyle(
                                 fontSize: 15, fontWeight: FontWeight.w800)),
@@ -935,12 +994,20 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
                                 : '₹${v.price} · ${tr('${v.minutes} min', '${v.minutes} நிமிடம்')}',
                             style: const TextStyle(
                                 fontSize: 13.5, color: salonMuted)),
+                        if (v.details.isNotEmpty || v.forDay != null)
+                          Text(
+                              [
+                                if (v.forDay != null) niceDay(v.forDay!),
+                                if (v.details.isNotEmpty) v.details,
+                              ].join('. '),
+                              style: const TextStyle(
+                                  fontSize: 13, height: 1.4, color: salonMuted)),
                       ]),
                 ),
-                if (s.bookable && !s.isShop)
+                if (s.isRent ? s.canAsk : s.bookable && !s.isShop)
                   OutlinedButton(
                       onPressed: () => openSalonBooking(context, s, v.id),
-                      child: Text(tr('Book', 'பதிவு'))),
+                      child: Text(s.bookable ? tr('Book', 'பதிவு') : tr('Ask', 'கேட்க'))),
               ]),
             ),
           if (!_allPrices && s.services.length > 12)
@@ -955,7 +1022,9 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
     final h = s.hours, today = istNow().weekday - 1;
     return SalonBox(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SalonHead(tr('Opening hours', 'திறந்திருக்கும் நேரம்')),
+        SalonHead(s.isHome
+            ? tr('When you can collect', 'வாங்கும் நேரம்')
+            : tr('Opening hours', 'திறந்திருக்கும் நேரம்')),
         if (h == null)
           Text(
               s.hoursNote.isEmpty
@@ -995,9 +1064,16 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
   Widget _place(Salon s) => SalonBox(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SalonHead(tr('Where it is', 'இடம்')),
-          Text(s.address.isEmpty ? s.area : s.address,
+          Text(
+              s.isHome
+                  ? tr('${s.area}. This is a home, so the exact address and phone number show only after the cook accepts your order.',
+                      '${s.area}. இது ஒரு வீடு; சமைப்பவர் ஆர்டரை ஏற்ற பிறகே முகவரி, எண் தெரியும்.')
+                  : s.address.isEmpty ? s.area : s.address,
               style: const TextStyle(fontSize: 14.5, height: 1.45)),
-          if (s.hasPoint) ...[
+          if (s.isHome && s.fssai.isNotEmpty)
+            Text(tr('FSSAI number ${s.fssai}', 'FSSAI எண் ${s.fssai}'),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+          if (s.hasPoint && !s.isHome) ...[
             const SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(18),
@@ -1032,7 +1108,8 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
                 style: TextStyle(fontSize: 11.5, color: salonMuted)),
           ],
           const SizedBox(height: 8),
-          FilledButton.icon(
+          if (!s.isHome)
+            FilledButton.icon(
               onPressed: () => salonRoute(s),
               icon: const Icon(Icons.directions_rounded, size: 18),
               label: Text(tr('Show the route', 'வழியைக் காட்டு'))),

@@ -616,6 +616,10 @@ class SalonRecord(Base):
     hours_note: Mapped[str] = mapped_column(String(80), default="")
     website: Mapped[str] = mapped_column(String(300), default="")
     source_url: Mapped[str] = mapped_column(String(300), default="")
+    # The day prices were read from the website, until an owner joins.
+    prices_from: Mapped[date | None] = mapped_column(Date)
+    # Food safety registration, needed to sell home-cooked food.
+    fssai: Mapped[str] = mapped_column(String(14), default="", server_default="")
     owner_id: Mapped[str | None] = mapped_column(ForeignKey("users_app.id", ondelete="SET NULL"), index=True)
     status: Mapped[str] = mapped_column(String(12), default="approved", index=True)
     review_note: Mapped[str | None] = mapped_column(Text)
@@ -632,7 +636,16 @@ class SalonServiceRecord(Base):
     salon_id: Mapped[str] = mapped_column(ForeignKey("salons.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(80))
     price: Mapped[int] = mapped_column(Integer)
-    minutes: Mapped[int] = mapped_column(Integer)
+    minutes: Mapped[int] = mapped_column(Integer, default=0)
+    details: Mapped[str] = mapped_column(String(240), default="", server_default="")
+    # What the price is for: "night", "day" or a "package" of so many days. Empty otherwise.
+    unit: Mapped[str] = mapped_column(String(8), default="", server_default="")
+    days: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    # Rooms or vehicles of this type, or portions left. Null means no limit.
+    stock: Mapped[int | None] = mapped_column(Integer)
+    # Home food: "veg", "egg" or "nonveg", and the day it is cooked.
+    food: Mapped[str] = mapped_column(String(8), default="", server_default="")
+    for_day: Mapped[date | None] = mapped_column(Date)
     position: Mapped[int] = mapped_column(Integer, default=0)
 
 
@@ -663,6 +676,10 @@ class SalonBookingRecord(Base):
     minutes: Mapped[int] = mapped_column(Integer)
     # What was ordered from a shop: [{"name", "price", "quantity"}]. Empty for an appointment.
     items: Mapped[list | None] = mapped_column(JSON)
+    # A stay or rental: which room or vehicle, how many, and the day it ends.
+    item_id: Mapped[str | None] = mapped_column(String(36), index=True)
+    units: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    end_day: Mapped[date | None] = mapped_column(Date)
     # The salon's own date and clock time, and minutes since midnight.
     day: Mapped[date] = mapped_column(Date, index=True)
     start_minute: Mapped[int] = mapped_column(Integer)
@@ -683,3 +700,38 @@ class SalonReviewRecord(Base):
     rating: Mapped[int] = mapped_column(Integer)
     body: Mapped[str] = mapped_column(String(800), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class AlertRecord(Base):
+    """Something one person should know. The words are made when it is read."""
+
+    __tablename__ = "alerts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), index=True)
+    code: Mapped[str] = mapped_column(String(32))
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    read: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True)
+
+
+class PushSubscriptionRecord(Base):
+    """A browser that agreed to show alerts for the person signed in on it."""
+
+    __tablename__ = "push_subscriptions"
+
+    endpoint: Mapped[str] = mapped_column(String(600), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), index=True)
+    p256dh: Mapped[str] = mapped_column(String(120))
+    auth: Mapped[str] = mapped_column(String(60))
+    language: Mapped[str] = mapped_column(String(2), default="en")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class AppKeyRecord(Base):
+    """Keys the server makes for itself. Never returned by the API."""
+
+    __tablename__ = "app_keys"
+
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    value: Mapped[str] = mapped_column(Text)
