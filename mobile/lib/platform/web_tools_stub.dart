@@ -4,3 +4,6 @@ import 'dart:typed_data';
 void cleanAddressBar() {}
 bool openBytes(Uint8List bytes, String mime) => false;
 bool downloadBytes(Uint8List bytes, String mime, String name) => false;
+Future<String> pushState() async => 'unsupported';
+Future<String> startPush(String key) async => '';
+Future<String> stopPush() async => '';

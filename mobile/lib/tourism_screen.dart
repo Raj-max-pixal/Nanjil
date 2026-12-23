@@ -242,6 +242,8 @@ const _servicesTa = {
   'Business': 'வணிகம்',
   'Dam levels': 'அணை நீர்மட்டம்',
   'Salons': 'சலூன், பார்லர்',
+  'Rent a vehicle': 'வாடகை வண்டி',
+  'Home food': 'வீட்டுச் சாப்பாடு',
   'Shops': 'கடைகள்',
   'Restaurants': 'உணவகங்கள்',
   'Festivals': 'திருவிழாக்கள்',

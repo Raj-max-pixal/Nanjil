@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'alerts.dart';
 import 'city_prefs.dart';
 import 'community_photos.dart';
 import 'core/api_client.dart';
 import 'empty_state.dart';
 import 'gov_services.dart' show dial;
+import 'home_food.dart' show foodMark, foodSafetySite;
 import 'salon_booking.dart';
 import 'salons.dart';
 import 'shops.dart';
+import 'spot_detail_screen.dart' show openLink;
 
 Future<String?> _askReason(BuildContext context, List<String> reasons) =>
     showDialog<String>(
@@ -71,14 +74,14 @@ class _ClaimSalonScreenState extends State<ClaimSalonScreen> {
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
         valueListenable: tamilOn,
         builder: (context, _, __) => SalonPage(
-          title: tr(widget.salon.isShop ? 'This is my shop' : 'This is my salon', 'இது என் கடை'),
+          title: tr('This is my ${widget.salon.noun}', 'இது என் ${widget.salon.nounTa}'),
           children: _sent
               ? [
                   EmptyNote(
                       icon: Icons.mark_email_read_rounded,
                       title: tr('Request sent', 'கோரிக்கை அனுப்பப்பட்டது'),
                       body: tr(
-                          'A moderator will contact the ${widget.salon.isShop ? 'shop' : 'salon'} to check. Then you can add prices, hours and photos in My shop desk.',
+                          'A moderator will contact the ${widget.salon.noun} to check. Then you can add prices, hours and photos in My shop desk.',
                           'சரிபார்க்க ஒருவர் கடையைத் தொடர்பு கொள்வார். பிறகு விலை, நேரம், படங்களைச் சேர்க்கலாம்.'),
                       actions: [
                         (tr('Back', 'திரும்பு'), () => Navigator.pop(context)),
@@ -220,6 +223,7 @@ class _SalonDeskScreenState extends State<SalonDeskScreen> {
                     padding: EdgeInsets.all(40),
                     child: Center(child: CircularProgressIndicator()))
               else ...[
+                if (salons.isNotEmpty) const AlertSwitch(),
                 for (final c in _claims)
                   SalonBox(
                     color: const Color(0xFFFFF0C7),
@@ -238,11 +242,11 @@ class _SalonDeskScreenState extends State<SalonDeskScreen> {
                 if (salons.isEmpty)
                   EmptyNote(
                       icon: Icons.storefront_rounded,
-                      title: tr('Bring your shop or salon to Namma Kumari',
-                          'உங்கள் கடையை நம்ம குமரியில் சேர்க்கவும்'),
+                      title: tr('Bring your business to Namma Kumari',
+                          'உங்கள் தொழிலை நம்ம குமரியில் சேர்க்கவும்'),
                       body: tr(
-                          'It is free. Add your prices, hours and photos, and take bookings or orders here. If you are already in the list, open your page and tap "This is my shop" or "This is my salon". Otherwise add it.',
-                          'இலவசம். விலை, நேரம், படங்கள் சேர்த்து முன்பதிவு பெறுங்கள். கடை பட்டியலில் இருந்தால் திறந்து "இது என் கடை" தட்டவும். இல்லையெனில் சேர்க்கவும்.'),
+                          'Shops, salons, rooms, rental vehicles and home-cooked food. It is free. If you are already in a list, open your page and say it is yours. Otherwise add it here.',
+                          'கடை, சலூன், அறை, வாடகை வண்டி, வீட்டுச் சாப்பாடு: அனைத்தும் இலவசம். ஏற்கெனவே பட்டியலில் இருந்தால் அந்தப் பக்கத்தில் உங்களுடையது எனத் தெரிவிக்கவும். இல்லையெனில் இங்கே சேர்க்கவும்.'),
                       actions: [
                         (tr('Add mine', 'என் கடையைச் சேர்'), _edit),
                         (tr('Look in shops', 'கடைகளில் தேடு'),
@@ -291,14 +295,14 @@ class _SalonDeskScreenState extends State<SalonDeskScreen> {
                     'ஏற்கப்படவில்லை: ${s.reviewNote}. திருத்தி மீண்டும் அனுப்பவும்.'),
                 _ when s.visitOnly => tr('People can find you here and visit.',
                     'மக்கள் உங்களைக் கண்டு நேரில் வரலாம்.'),
-                _ when s.isShop => s.takingBookings
+                _ when s.isShop && !s.isRent => s.takingBookings
                     ? tr('Taking orders in the app', 'ஆப்பில் ஆர்டர் ஏற்கிறது')
                     : tr('Not taking orders yet. Add your products and hours, then switch it on.',
                         'இன்னும் ஆர்டர் இல்லை. பொருட்கள், நேரம் சேர்த்து இயக்கவும்.'),
                 _ => s.takingBookings
                     ? tr('Taking bookings in the app', 'ஆப்பில் முன்பதிவு ஏற்கிறது')
-                    : tr('Not taking bookings yet. Add your services and hours, then switch it on.',
-                        'இன்னும் முன்பதிவு இல்லை. சேவை, நேரம் சேர்த்து இயக்கவும்.'),
+                    : tr('Not taking bookings yet. Add your prices and hours, then switch it on.',
+                        'இன்னும் முன்பதிவு இல்லை. விலை, நேரம் சேர்த்து இயக்கவும்.'),
               },
               style: const TextStyle(
                   color: Color(0xFFC9C4DA), fontSize: 14, height: 1.45)),
@@ -326,7 +330,7 @@ class _SalonDeskScreenState extends State<SalonDeskScreen> {
       ),
       if (s.status == 'approved' && !s.visitOnly) ...[
         if (finish.isNotEmpty) ...[
-          SalonHead(s.isShop
+          SalonHead(s.isShop && !s.isRent
               ? tr('Were these collected?', 'இவை வாங்கப்பட்டதா?')
               : tr('Did they come?', 'அவர்கள் வந்தார்களா?')),
           for (final b in finish) _card(b),
@@ -335,8 +339,8 @@ class _SalonDeskScreenState extends State<SalonDeskScreen> {
         if (next.isEmpty)
           SalonBox(
               child: Text(
-                  tr('Nothing yet. New ones show here. The app does not send alerts yet, so look in a few times a day.',
-                      'முன்பதிவு இல்லை. புதியவை இங்கே தோன்றும். ஆப் இன்னும் அறிவிப்பு அனுப்பாது; தினமும் சில முறை பார்க்கவும்.'),
+                  tr('Nothing yet. New ones show here and under the bell.',
+                      'இன்னும் எதுவும் இல்லை. புதியவை இங்கேயும் மணிக் குறியிலும் தோன்றும்.'),
                   style: const TextStyle(fontSize: 14.5, height: 1.5))),
         for (final b in next) _card(b),
         if (old.isNotEmpty) ...[
@@ -359,7 +363,7 @@ class _SalonDeskScreenState extends State<SalonDeskScreen> {
           Text(b.when,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
           Text(
-              '${b.customer}\n${b.isOrder ? b.what : '${b.service}, ${tr('${b.minutes} min', '${b.minutes} நிமிடம்')}, ₹${b.price}'}${b.note.isEmpty ? '' : '\n“${b.note}”'}',
+              '${b.customer}\n${b.isOrder || b.isRent ? b.what : '${b.service}, ${tr('${b.minutes} min', '${b.minutes} நிமிடம்')}, ₹${b.price}'}${b.note.isEmpty ? '' : '\n“${b.note}”'}',
               style: const TextStyle(fontSize: 14.5, height: 1.5)),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
@@ -426,23 +430,41 @@ class _SalonDeskScreenState extends State<SalonDeskScreen> {
 }
 
 class _ServiceRow {
-  final name = TextEditingController(), price = TextEditingController();
+  final name = TextEditingController(),
+      price = TextEditingController(),
+      details = TextEditingController(),
+      stock = TextEditingController(),
+      days = TextEditingController();
+  final String? id;
+  String unit, food;
+  DateTime? forDay;
   int minutes;
   _ServiceRow([SalonService? s])
-      : minutes = s == null || s.minutes == 0 ? 30 : s.minutes {
+      : id = s?.id,
+        unit = s?.unit ?? '',
+        food = s?.food ?? '',
+        forDay = s?.forDay,
+        minutes = s == null || s.minutes == 0 ? 30 : s.minutes {
     name.text = s?.name ?? '';
     price.text = s == null ? '' : '${s.price}';
+    details.text = s?.details ?? '';
+    stock.text = s?.stock == null ? '' : '${s!.stock}';
+    days.text = s?.unit == 'package' ? '${s!.days}' : '2';
   }
   void dispose() {
-    name.dispose();
-    price.dispose();
+    for (final c in [name, price, details, stock, days]) {
+      c.dispose();
+    }
   }
 }
 
 /// Adds a salon, or edits one the person owns.
 class EditSalonScreen extends StatefulWidget {
   final Salon? salon;
-  const EditSalonScreen(this.salon, {super.key});
+
+  /// The kind chosen beforehand for a new place.
+  final String kind;
+  const EditSalonScreen(this.salon, {super.key, this.kind = ''});
   @override
   State<EditSalonScreen> createState() => _EditSalonScreenState();
 }
@@ -455,7 +477,13 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
   late final _address = TextEditingController(text: _s?.address);
   late final _phone = TextEditingController(text: _s?.phone);
   late final _about = TextEditingController(text: _s?.about);
-  late String _kind = _s?.kind ?? '';
+  late final _fssai = TextEditingController(text: _s?.fssai);
+  late String _kind = _s?.kind ?? widget.kind;
+  bool get _rent => _kind == 'stay' || _kind == 'vehicle';
+  bool get _home => _kind == 'homefood';
+
+  /// The unit a price uses unless it is a package.
+  String get _unit => _kind == 'stay' ? 'night' : 'day';
   bool get _shop => _kind.isNotEmpty && _kind != 'salon';
   bool get _visit => _kind == 'mall' || _kind == 'market';
   late String _serves = _s?.serves ?? '';
@@ -473,7 +501,7 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _area, _address, _phone, _about]) {
+    for (final c in [_name, _area, _address, _phone, _about, _fssai]) {
       c.dispose();
     }
     for (final r in _rows) {
@@ -516,13 +544,36 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
         r.name.text.trim().length < 2 || int.tryParse(r.price.text.trim()) == null)) {
       problem = tr('Give each one a name and a price in whole rupees.',
           'ஒவ்வொன்றுக்கும் பெயரும் முழு ரூபாய் விலையும் எழுதவும்.');
+    } else if (_rent &&
+        rows.any((r) => (int.tryParse(r.stock.text.trim()) ?? 0) < 1)) {
+      problem = tr('Say how many you have of each, at least 1.',
+          'ஒவ்வொன்றும் எத்தனை உள்ளது என எழுதவும் (குறைந்தது 1).');
+    } else if (_rent &&
+        rows.any((r) =>
+            r.unit == 'package' &&
+            !((int.tryParse(r.days.text.trim()) ?? 0) >= 1 &&
+                int.parse(r.days.text.trim()) <= 30))) {
+      problem = tr('A package can last 1 to 30 days.', 'பேக்கேஜ் 1 முதல் 30 நாள் வரை.');
+    } else if (_home &&
+        rows.any((r) =>
+            r.food.isEmpty ||
+            r.forDay == null ||
+            int.tryParse(r.stock.text.trim()) == null ||
+            r.details.text.trim().length < 3)) {
+      problem = tr('For each dish, add the main ingredients, veg or non-veg, the day and how many portions.',
+          'ஒவ்வொரு உணவுக்கும் பொருட்கள், சைவம்/அசைவம், நாள், எத்தனை பங்கு எனச் சேர்க்கவும்.');
+    } else if (_home &&
+        !(_fssai.text.trim().isEmpty && !taking) &&
+        !RegExp(r'^\d{14}$').hasMatch(_fssai.text.trim())) {
+      problem = tr('Enter your 14-digit FSSAI number. You cannot sell food without it.',
+          '14 இலக்க FSSAI எண்ணை எழுதவும். அது இல்லாமல் உணவு விற்க முடியாது.');
     } else if (_week.any((d) => d != null && d.$1.compareTo(d.$2) >= 0)) {
       problem = tr('Closing time must be later than opening time.',
           'மூடும் நேரம் திறக்கும் நேரத்துக்குப் பிறகு இருக்க வேண்டும்.');
     } else if (taking && (rows.isEmpty || _week.every((d) => d == null))) {
       problem = tr(
           _shop
-              ? 'To take orders, add a product and at least one open day.'
+              ? 'To take orders or bookings, add a price and at least one open day.'
               : 'To take bookings, add a service and at least one open day.',
           'ஆப்பில் ஏற்க, விலைப் பட்டியலும் ஒரு திறந்த நாளும் சேர்க்கவும்.');
     } else {
@@ -553,11 +604,24 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
               'name': r.name.text.trim(),
               'price': int.parse(r.price.text.trim()),
               'minutes': _shop ? 0 : r.minutes,
+              if (r.id != null) 'id': r.id,
+              'details': r.details.text.trim(),
+              if (_rent) ...{
+                'unit': r.unit == 'package' ? 'package' : _unit,
+                'days': r.unit == 'package' ? int.parse(r.days.text.trim()) : 1,
+                'stock': int.parse(r.stock.text.trim()),
+              },
+              if (_home) ...{
+                'food': r.food,
+                'for_day': isoDay(r.forDay!),
+                'stock': int.parse(r.stock.text.trim()),
+              },
             }
         ],
         'taking_bookings': taking,
         'auto_confirm': _auto,
         'chairs': _chairs,
+        'fssai': _home ? _fssai.text.trim() : '',
       });
       if (!mounted) return;
       saySalon(
@@ -592,12 +656,15 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
         valueListenable: tamilOn,
         builder: (context, _, __) => SalonPage(
-          title: _s?.name ?? tr('Add my shop or salon', 'என் கடையைச் சேர்'),
+          title: _s?.name ??
+              (_home
+                  ? tr('Add my kitchen', 'என் சமையலறையைச் சேர்')
+                  : tr('Add my place', 'என் இடத்தைச் சேர்')),
           children: [
             if (_s == null) ...[
               SalonHead(tr('What kind of place is it?', 'எந்த வகைக் கடை?')),
               Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final k in ['salon', ...shopKinds.keys])
+                for (final k in ['salon', ...moreKinds.keys, ...shopKinds.keys])
                   salonChip(kindName(k), _kind == k,
                       () => setState(() => _kind = k)),
               ]),
@@ -608,6 +675,23 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
             _field(_address, tr('Address', 'முகவரி'), max: 240, lines: 2),
             _field(_phone, tr('Phone', 'கடை தொலைபேசி'),
                 type: TextInputType.phone),
+            if (_home) ...[
+              Text(
+                  tr('Your address and phone number stay hidden. A customer sees them only after you accept their order.',
+                      'உங்கள் முகவரியும் எண்ணும் மறைவாக இருக்கும். நீங்கள் ஆர்டரை ஏற்ற பிறகே அந்த வாடிக்கையாளர் பார்ப்பார்.'),
+                  style: const TextStyle(
+                      fontSize: 13.5, height: 1.45, color: salonMuted)),
+              const SizedBox(height: 12),
+              _field(_fssai, tr('FSSAI number, 14 digits', 'FSSAI எண், 14 இலக்கம்'),
+                  max: 14, type: TextInputType.number),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                    onPressed: () => openLink(foodSafetySite),
+                    child: Text(tr('Get one on the official site',
+                        'அதிகாரப்பூர்வ தளத்தில் பெறுக'))),
+              ),
+            ],
             _field(_about, tr('About (optional)', 'கடையைப் பற்றி (விருப்பம்)'),
                 max: 600, lines: 3),
             if (!_shop) ...[
@@ -655,7 +739,13 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
                   style: TextStyle(fontSize: 11.5, color: salonMuted)),
             ],
             const SizedBox(height: 20),
-            SalonHead(_shop
+            SalonHead(_rent
+                ? _kind == 'stay'
+                    ? tr('Rooms, packages and prices', 'அறைகள், பேக்கேஜ்கள், விலை')
+                    : tr('Vehicles and prices', 'வண்டிகளும் விலைகளும்')
+                : _home
+                ? tr('Dishes and prices', 'உணவுகளும் விலைகளும்')
+                : _shop
                 ? tr('Products and prices', 'பொருட்களும் விலைகளும்')
                 : tr('Services and prices', 'சேவைகளும் விலைகளும்')),
             for (final (i, r) in _rows.indexed) _service(i, r),
@@ -663,25 +753,29 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
               TextButton.icon(
                   onPressed: () => setState(() => _rows.add(_ServiceRow())),
                   icon: const Icon(Icons.add_rounded),
-                  label: Text(_shop
+                  label: Text(_rent || _home
+                      ? tr('Add another', 'மேலும் சேர்')
+                      : _shop
                       ? tr('Add a product', 'பொருள் சேர்')
                       : tr('Add a service', 'சேவை சேர்'))),
             const SizedBox(height: 14),
-            SalonHead(tr('Opening hours', 'திறந்திருக்கும் நேரம்')),
+            SalonHead(_home
+                ? tr('When people can collect', 'வாங்கும் நேரம்')
+                : tr('Opening hours', 'திறந்திருக்கும் நேரம்')),
             SalonBox(child: Column(children: [for (var i = 0; i < 7; i++) _day(i)])),
             if (!_visit)
               SalonBox(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(_shop
+                    title: Text(_shop && !_rent
                         ? tr('Take orders in the app', 'ஆப்பில் ஆர்டர் ஏற்கவும்')
                         : tr('Take bookings in the app', 'ஆப்பில் முன்பதிவு ஏற்கவும்')),
                     value: _taking,
                     onChanged: (v) => setState(() => _taking = v)),
                 SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(_shop
+                    title: Text(_shop && !_rent
                         ? tr('Accept every order by itself', 'எல்லா ஆர்டரையும் தானாக ஏற்கவும்')
                         : tr('Confirm free times by itself', 'காலி நேரத்தைத் தானாக உறுதி செய்')),
                     subtitle: Text(tr('Off means you confirm each one.', 'அணைத்தால் ஒவ்வொன்றையும் நீங்கள் உறுதி செய்ய வேண்டும்.')),
@@ -729,13 +823,51 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
         child: Column(children: [
           _field(
               r.name,
-              _shop
+              _kind == 'stay'
+                  ? tr('Room or package, such as AC double room', 'அறை அல்லது பேக்கேஜ், எ.கா. ஏசி டபுள் ரூம்')
+                  : _kind == 'vehicle'
+                  ? tr('Vehicle, such as Maruti Swift', 'வண்டி, எ.கா. மாருதி ஸ்விஃப்ட்')
+                  : _home
+                  ? tr('Dish, such as Fish curry meal', 'உணவு, எ.கா. மீன் குழம்பு சாப்பாடு')
+                  : _shop
                   ? tr('Product and size, such as Rice 5 kg', 'பொருள், அளவு, எ.கா. அரிசி 5 கிலோ')
                   : tr('Service, such as Haircut', 'சேவை, எ.கா. முடி வெட்டுதல்'),
               max: 80),
+          if (_shop)
+            _field(
+                r.details,
+                _home
+                    ? tr('Main ingredients, and anything people may be allergic to',
+                        'முக்கியப் பொருட்கள், ஒவ்வாமை தரக்கூடியவை')
+                    : _rent
+                        ? tr('Details: guests or seats, what is included, deposit, km limit',
+                            'விவரம்: எத்தனை பேர், என்ன அடங்கும், முன்பணம், கி.மீ. வரம்பு')
+                        : tr('Details (optional)', 'விவரம் (விருப்பம்)'),
+                max: 240,
+                lines: _rent || _home ? 2 : 1),
+          if (_rent) _rentFields(r),
+          if (_home) _dishFields(r),
+          if (_shop && r.id != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                  onPressed: () {
+                    salonNames['item:${r.id}'] = r.name.text.trim();
+                    openSharePhoto(context, spotId: 'item:${r.id}');
+                  },
+                  icon: const Icon(Icons.add_a_photo_rounded, size: 18),
+                  label: Text(tr('Add its photo', 'இதன் படம் சேர்'))),
+            )
+          else if (_rent || _home)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(tr('Save first, then you can add its photo here.',
+                  'முதலில் சேமிக்கவும்; பிறகு இங்கே படம் சேர்க்கலாம்.'),
+                  style: const TextStyle(fontSize: 13, color: salonMuted)),
+            ),
           Row(children: [
             Expanded(
-                child: _field(r.price, tr('Price ₹', 'விலை ₹'),
+                child: _field(r.price, _rent && r.unit == 'package' ? tr('Price of the package ₹', 'பேக்கேஜ் விலை ₹') : _kind == 'stay' ? tr('Price a night ₹', 'ஒரு இரவு விலை ₹') : _kind == 'vehicle' ? tr('Price a day ₹', 'ஒரு நாள் விலை ₹') : tr('Price ₹', 'விலை ₹'),
                     max: 6, type: TextInputType.number)),
             if (!_shop) const SizedBox(width: 10),
             if (!_shop)
@@ -765,6 +897,71 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
           ]),
         ]),
       );
+
+  Widget _rentFields(_ServiceRow r) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          salonChip(
+              _kind == 'stay'
+                  ? tr('Price by the night', 'இரவுக்கு விலை')
+                  : tr('Price by the day', 'நாளுக்கு விலை'),
+              r.unit != 'package',
+              () => setState(() => r.unit = _unit)),
+          salonChip(tr('Whole package', 'முழு பேக்கேஜ்'), r.unit == 'package',
+              () => setState(() => r.unit = 'package')),
+        ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+              child: _field(r.stock, tr('How many you have', 'எத்தனை உள்ளது'),
+                  max: 3, type: TextInputType.number)),
+          if (r.unit == 'package') ...[
+            const SizedBox(width: 10),
+            Expanded(
+                child: _field(r.days, tr('Package days', 'பேக்கேஜ் நாட்கள்'),
+                    max: 2, type: TextInputType.number)),
+          ],
+        ]),
+      ]);
+
+  Widget _dishFields(_ServiceRow r) {
+    final n = istNow(), today = DateTime(n.year, n.month, n.day);
+    final tomorrow = DateTime(n.year, n.month, n.day + 1);
+    final other =
+        r.forDay != null && r.forDay != today && r.forDay != tomorrow;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final f in ['veg', 'egg', 'nonveg'])
+          salonChip(foodMark(f).$1, r.food == f, () => setState(() => r.food = f)),
+      ]),
+      const SizedBox(height: 10),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        salonChip(tr('Today', 'இன்று'), r.forDay == today,
+            () => setState(() => r.forDay = today)),
+        salonChip(tr('Tomorrow', 'நாளை'), r.forDay == tomorrow,
+            () => setState(() => r.forDay = tomorrow)),
+        salonChip(other ? niceDay(r.forDay!) : tr('Another day', 'வேறு நாள்'), other,
+            () async {
+          final d = await showDatePicker(
+              context: context,
+              firstDate: today,
+              lastDate: today.add(const Duration(days: 7)),
+              initialDate: tomorrow);
+          if (d != null && mounted) setState(() => r.forDay = d);
+        }),
+      ]),
+      if (r.forDay != null && r.forDay!.isBefore(today))
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(tr('That day has passed. Choose a new day to sell it again.',
+              'அந்த நாள் முடிந்தது. மீண்டும் விற்கப் புதிய நாளைத் தேர்ந்தெடுக்கவும்.'),
+              style: const TextStyle(fontSize: 13, color: Color(0xFFA3300B))),
+        ),
+      const SizedBox(height: 12),
+      _field(r.stock, tr('Portions left to sell', 'விற்க உள்ள பங்குகள்'),
+          max: 3, type: TextInputType.number),
+    ]);
+  }
 
   Widget _day(int i) {
     final d = _week[i];
@@ -841,6 +1038,7 @@ class _ReviewSalonsScreenState extends State<ReviewSalonsScreen> {
         'We could not reach the shop to check',
         'The shop says this is not the owner',
         'This is already listed',
+        'The food safety number does not match',
         'The details do not look right',
       ]);
       if (note == null) return;
@@ -908,7 +1106,19 @@ class _ReviewSalonsScreenState extends State<ReviewSalonsScreen> {
         for (final s in salons)
           SalonBox(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SalonHead('New ${s.isShop ? 'shop' : 'salon'}: ${s.name}'),
+              SalonHead('New ${s.noun}: ${s.name}'),
+              if (s.isHome) ...[
+                Text(
+                    'FSSAI number: ${s.fssai.isEmpty ? 'none given' : s.fssai}\nCheck it on the official site first. The name and address must match this person.',
+                    style: const TextStyle(
+                        fontSize: 13.5,
+                        height: 1.45,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF8A3208))),
+                TextButton(
+                    onPressed: () => openLink(foodSafetySite),
+                    child: const Text('Open the official site (FoSCoS)')),
+              ],
               Text(
                   '${kindName(s.kind)}\n${s.address}, ${s.area}\n${s.phone}${s.about.isEmpty ? '' : '\n\n${s.about}'}\n\n${s.services.map((v) => '${v.name} ₹${v.price}').join(', ')}',
                   style: const TextStyle(fontSize: 14.5, height: 1.5)),

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import 'alerts.dart';
 import 'city_prefs.dart';
 import 'core/api_client.dart';
 import 'empty_state.dart';
 import 'gov_services.dart' show dial;
 import 'salons.dart';
 import 'shops.dart';
+import 'travel.dart' show TravelScreen;
 import 'spot_detail_screen.dart' show openLink;
 import 'ui/auth_prompt.dart';
 
@@ -19,6 +21,9 @@ class SalonBooking {
   final double? lat, lng;
   final int price, minutes;
   final DateTime day;
+
+  /// The last day of a stay or rental.
+  final DateTime? endDay;
   final bool past;
 
   SalonBooking.fromJson(Map<String, dynamic> j)
@@ -38,6 +43,7 @@ class SalonBooking {
         price = j['price'] as int,
         minutes = j['minutes'] as int,
         day = DateTime.parse(j['day'] as String),
+        endDay = DateTime.tryParse(j['end_day'] as String? ?? ''),
         time = j['time'] as String,
         customer = j['customer_name'] as String,
         customerPhone = j['customer_phone'] as String,
@@ -57,7 +63,14 @@ class SalonBooking {
   bool get started => !day
       .add(Duration(minutes: minuteOf(time)))
       .isAfter(DateTime.parse(istNow().toIso8601String().replaceFirst('Z', '')));
-  String get when => '${niceDay(day)}, ${niceTime(time)}';
+  bool get isRent => endDay != null;
+
+  /// A home cook shares the address only after accepting.
+  bool get hidden => kind == 'homefood' && salonPhone.isEmpty;
+  String get when => isRent
+      ? tr('${niceDay(day)}, ${niceTime(time)}, to ${niceDay(endDay!)}',
+          '${niceDay(day)}, ${niceTime(time)} முதல் ${niceDay(endDay!)} வரை')
+      : '${niceDay(day)}, ${niceTime(time)}';
 }
 
 bool isMobile(String phone) => RegExp(r'^[6-9]\d{9}$').hasMatch(phone);
@@ -65,7 +78,7 @@ bool isMobile(String phone) => RegExp(r'^[6-9]\d{9}$').hasMatch(phone);
 (String, Color, Color) bookingState(SalonBooking b) => switch (b.status) {
       'requested' when b.past => (tr('Not answered', 'பதில் இல்லை'), const Color(0xFFECE8F4), const Color(0xFF4B4458)),
       'ready' => (tr('Ready to collect', 'வாங்கத் தயார்'), const Color(0xFFC8FF4D), const Color(0xFF17121F)),
-      'requested' => (tr(b.isOrder ? 'Waiting for the shop' : 'Waiting for the salon', 'கடையின் பதிலுக்காக'), const Color(0xFFFFF0C7), const Color(0xFF6B4700)),
+      'requested' => (tr('Waiting for their answer', 'பதிலுக்காகக் காத்திருக்கிறது'), const Color(0xFFFFF0C7), const Color(0xFF6B4700)),
       'confirmed' => (tr('Confirmed', 'உறுதியானது'), const Color(0xFFD5F5E3), const Color(0xFF0B5A35)),
       'declined' => (tr('Declined', 'ஏற்கப்படவில்லை'), const Color(0xFFFDE4D3), const Color(0xFF8A3208)),
       'cancelled' => (tr('Cancelled', 'ரத்தானது'), const Color(0xFFFDE4D3), const Color(0xFF8A3208)),
@@ -468,12 +481,13 @@ class BookingDoneScreen extends StatelessWidget {
               SalonBox(
                 child: Text(
                     b.isOrder
-                        ? tr('The shop still has to confirm it. The app does not send alerts yet, so check My orders before you go. You pay when you collect.',
-                            'கடை இன்னும் உறுதி செய்ய வேண்டும். ஆப் இன்னும் அறிவிப்பு அனுப்பாது; செல்லும் முன் ஆர்டர் நிலையைப் பார்க்கவும். வாங்கும்போது பணம் செலுத்தலாம்.')
-                        : tr('The time is held for you. The salon still has to confirm it, and the app does not send alerts yet, so check My bookings before you go.',
-                        'நேரம் உங்களுக்காக வைக்கப்பட்டுள்ளது. கடை இன்னும் உறுதி செய்ய வேண்டும். ஆப் இன்னும் அறிவிப்பு அனுப்பாது; செல்லும் முன் "என் முன்பதிவுகள்" பார்க்கவும்.'),
+                        ? tr('They still have to confirm it, so check My orders before you go. You pay when you collect.',
+                            'அவர்கள் இன்னும் உறுதி செய்ய வேண்டும்; செல்லும் முன் ஆர்டர் நிலையைப் பார்க்கவும். வாங்கும்போது பணம் செலுத்தலாம்.')
+                        : tr('It is held for you, but they still have to confirm it. Check My bookings before you go or pay anything.',
+                        'உங்களுக்காக வைக்கப்பட்டுள்ளது; அவர்கள் இன்னும் உறுதி செய்ய வேண்டும். செல்லும் முன் அல்லது பணம் செலுத்தும் முன் "என் முன்பதிவுகள்" பார்க்கவும்.'),
                     style: const TextStyle(fontSize: 14.5, height: 1.5)),
               ),
+            const AlertSwitch(),
             Wrap(spacing: 8, runSpacing: 8, children: [
               if (isMobile(b.salonPhone))
                 FilledButton.icon(
@@ -696,14 +710,19 @@ class _MySalonBookingsScreenState extends State<MySalonBookingsScreen> {
                   EmptyNote(
                       icon: Icons.event_available_rounded,
                       title: tr('Nothing booked or ordered yet', 'முன்பதிவு, ஆர்டர் எதுவும் இல்லை'),
-                      body: tr('Salon times and shop orders you make in the app will show here with their status.',
-                          'ஆப்பில் செய்யும் சலூன் முன்பதிவுகளும் கடை ஆர்டர்களும் இங்கே தோன்றும்.'),
+                      body: tr('Bookings and orders you make in the app will show here with their status.',
+                          'ஆப்பில் செய்யும் முன்பதிவுகளும் ஆர்டர்களும் இங்கே தோன்றும்.'),
                       actions: [
                         (tr('Find a shop', 'கடைகளைப் பார்'),
                             () => Navigator.pushReplacement(
                                 context,
                                 MaterialPageRoute(
                                     builder: (_) => const ShopsScreen()))),
+                        (tr('Find a stay or vehicle', 'தங்குமிடம், வண்டி'),
+                            () => Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => const TravelScreen()))),
                         (tr('Find a salon', 'சலூனைத் தேடு'),
                             () => Navigator.pushReplacement(
                                 context,
@@ -722,7 +741,8 @@ class _MySalonBookingsScreenState extends State<MySalonBookingsScreen> {
           const SizedBox(height: 10),
           Text(b.when,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-          Text('${b.salonName}\n${b.what}',
+          Text(
+              '${b.salonName}\n${b.what}${b.kind == 'homefood' && b.active ? '\n${b.hidden ? tr('The address shows here after the cook accepts.', 'சமைப்பவர் ஏற்றதும் முகவரி இங்கே தெரியும்.') : b.address}' : ''}',
               style: const TextStyle(fontSize: 14.5, height: 1.5)),
           if (b.reason.isNotEmpty)
             Text(tr('Reason: ${b.reason}', 'காரணம்: ${b.reason}'),
@@ -730,7 +750,8 @@ class _MySalonBookingsScreenState extends State<MySalonBookingsScreen> {
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (b.active && !b.past) ...[
-              OutlinedButton.icon(
+              if (!b.hidden)
+                OutlinedButton.icon(
                   onPressed: () => openLink(b.lat != null && b.lng != null
                       ? 'https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lng}'
                       : 'https://www.google.com/maps/dir/?api=1&destination=${Uri.encodeComponent('${b.salonName}, ${b.address}')}'),

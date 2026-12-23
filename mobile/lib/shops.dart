@@ -5,12 +5,14 @@ import 'city_prefs.dart';
 import 'core/api_client.dart';
 import 'empty_state.dart';
 import 'gov_services.dart' show dial;
+import 'home_food.dart' show FoodTag;
 import 'near_me.dart';
 import 'salon_booking.dart';
 import 'salon_owner.dart';
 import 'salons.dart';
 import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
+import 'travel.dart' show ItemPhoto;
 import 'ui/auth_prompt.dart';
 
 /// Kinds of shop, in the order people look for them.
@@ -29,11 +31,21 @@ const shopKinds = <String, (String, String, IconData)>{
   'other': ('Other shops', 'மற்ற கடைகள்', Icons.store_rounded),
 };
 
+/// Places that are booked by date, and food cooked at home.
+const moreKinds = <String, (String, String, IconData)>{
+  'homefood': ('Home food', 'வீட்டுச் சாப்பாடு', Icons.soup_kitchen_rounded),
+  'stay': ('Places to stay', 'தங்குமிடம்', Icons.hotel_rounded),
+  'vehicle': ('Vehicle rental', 'வாடகை வண்டி', Icons.directions_car_rounded),
+};
+
+(String, String, IconData)? _kindOf(String kind) =>
+    shopKinds[kind] ?? moreKinds[kind];
+
 IconData kindIcon(String kind) =>
-    shopKinds[kind]?.$3 ?? Icons.content_cut_rounded;
+    _kindOf(kind)?.$3 ?? Icons.content_cut_rounded;
 String kindName(String kind) => kind == 'salon'
     ? tr('Salon', 'சலூன், பார்லர்')
-    : tr(shopKinds[kind]?.$1 ?? 'Shop', shopKinds[kind]?.$2 ?? 'கடை');
+    : tr(_kindOf(kind)?.$1 ?? 'Shop', _kindOf(kind)?.$2 ?? 'கடை');
 
 /// Supermarkets, malls, clothes, restaurants and every other shop.
 class ShopsScreen extends StatefulWidget {
@@ -256,7 +268,8 @@ class _ShopsScreenState extends State<ShopsScreen> {
 /// Fills a basket from the shop's own price list, to collect and pay there.
 class OrderScreen extends StatefulWidget {
   final Salon shop;
-  const OrderScreen(this.shop, {super.key});
+  final String? itemId;
+  const OrderScreen(this.shop, {super.key, this.itemId});
   @override
   State<OrderScreen> createState() => _OrderScreenState();
 }
@@ -279,7 +292,24 @@ class _OrderScreenState extends State<OrderScreen> {
     ApiClient.instance.readMyPhone().then((p) {
       if (mounted && _phone.text.isEmpty) _phone.text = p;
     }, onError: (_) {});
-    if (_shop.services.isEmpty) _load();
+    _shop.services.isEmpty ? _load() : _start();
+  }
+
+  bool get _home => _shop.kind == 'homefood';
+
+  /// Home food is cooked for one day, so only that day's dishes show.
+  bool _onDay(SalonService v) => v.forDay == null || v.forDay == _day;
+
+  void _start() {
+    final n = istNow(), today = DateTime(n.year, n.month, n.day);
+    final wanted = _shop.services.where((v) => v.id == widget.itemId).firstOrNull;
+    final days = [
+      for (final v in _shop.services)
+        if (v.forDay != null && !v.forDay!.isBefore(today) && v.stock != 0) v.forDay!
+    ]..sort();
+    final day = wanted?.forDay ?? days.firstOrNull;
+    if (day != null) _day = day;
+    if (wanted != null && wanted.stock != 0) _basket[wanted.id] = 1;
   }
 
   @override
@@ -295,8 +325,10 @@ class _OrderScreenState extends State<OrderScreen> {
     try {
       final s = Salon.fromJson(await ApiClient.instance.getSalon(_shop.id));
       if (mounted) {
+        final first = _shop.services.isEmpty;
         setState(() {
           _shop = s;
+          if (first) _start();
           _basket.removeWhere((id, _) => !s.services.any((v) => v.id == id));
         });
       }
@@ -317,7 +349,7 @@ class _OrderScreenState extends State<OrderScreen> {
     final today = _day == DateTime(now.year, now.month, now.day);
     return [
       for (var m = (minuteOf(h.$1) / 30).ceil() * 30; m < minuteOf(h.$2); m += 30)
-        if (!today || m > now.hour * 60 + now.minute + 60) clockOf(m)
+        if (!today || m > now.hour * 60 + now.minute + (_home ? 30 : 60)) clockOf(m)
     ];
   }
 
@@ -378,7 +410,7 @@ class _OrderScreenState extends State<OrderScreen> {
         builder: (context, _, __) {
           final times = _times;
           final shown = _shop.services
-              .where((v) => v.name.toLowerCase().contains(_q))
+              .where((v) => _onDay(v) && v.name.toLowerCase().contains(_q))
               .toList();
           return SalonPage(
             title: tr('Order to collect', 'ஆர்டர் செய்து வாங்க'),
@@ -413,19 +445,26 @@ class _OrderScreenState extends State<OrderScreen> {
                               hintText: tr('Search this shop', 'இந்தக் கடையில் தேடு'))),
                       const SizedBox(height: 12),
                     ],
+                    if (_home) ...[
+                      SalonHead(tr('Day', 'நாள்')),
+                      _days(),
+                      const SizedBox(height: 14),
+                    ],
                     SalonBox(
                       child: Column(children: [
                         if (shown.isEmpty)
-                          Text(tr('Nothing matches.', 'பொருந்தவில்லை.')),
+                          Text(_home
+                              ? tr('Nothing is cooked for this day. Choose another.',
+                                  'இந்த நாளுக்கு உணவு இல்லை. வேறு நாளைத் தேர்ந்தெடுக்கவும்.')
+                              : tr('Nothing matches.', 'பொருந்தவில்லை.')),
                         for (final v in shown) _item(v),
                       ]),
                     ),
                     SalonHead(tr('Collect on', 'வாங்கும் நாள்')),
-                    DayStrip(
-                        selected: _day,
-                        hours: _shop.hours,
-                        days: 7,
-                        onChanged: (d) => setState(() => _day = d)),
+                    _home
+                        ? Text(niceDay(_day),
+                            style: const TextStyle(fontWeight: FontWeight.w800))
+                        : _days(),
                     const SizedBox(height: 14),
                     if (times.isEmpty)
                       Text(
@@ -466,10 +505,16 @@ class _OrderScreenState extends State<OrderScreen> {
                         controller: _note,
                         maxLength: 300,
                         decoration: InputDecoration(
-                            labelText: tr('Note for the shop (optional)',
-                                'கடைக்குக் குறிப்பு (விருப்பம்)'))),
+                            labelText: _home
+                                ? tr('Allergies, or a note for the cook (optional)',
+                                    'ஒவ்வாமை அல்லது குறிப்பு (விருப்பம்)')
+                                : tr('Note for the shop (optional)',
+                                    'கடைக்குக் குறிப்பு (விருப்பம்)'))),
                     Text(
-                        tr('Your name, number and order go to this shop only. You pay when you collect. The shop may call you if something is out of stock.',
+                        _home
+                        ? tr('Your name, number and order go to this cook only. You get their address and number when they accept. You pay when you collect.',
+                            'பெயர், எண், ஆர்டர் இந்தச் சமைப்பவருக்கு மட்டுமே செல்லும். அவர் ஏற்றதும் முகவரி, எண் கிடைக்கும். வாங்கும்போது பணம் செலுத்தலாம்.')
+                        : tr('Your name, number and order go to this shop only. You pay when you collect. The shop may call you if something is out of stock.',
                             'பெயர், எண், ஆர்டர் இந்தக் கடைக்கு மட்டுமே செல்லும். வாங்கும்போது பணம் செலுத்தலாம். பொருள் இல்லையெனில் கடை அழைக்கலாம்.'),
                         style: const TextStyle(
                             fontSize: 13, height: 1.45, color: salonMuted)),
@@ -494,17 +539,35 @@ class _OrderScreenState extends State<OrderScreen> {
         },
       );
 
+  Widget _days() => DayStrip(
+      selected: _day,
+      hours: _shop.hours,
+      days: 7,
+      onChanged: (d) => setState(() {
+            _day = d;
+            _basket.removeWhere(
+                (id, _) => _shop.services.any((v) => v.id == id && !_onDay(v)));
+          }));
+
   Widget _item(SalonService v) {
     final n = _basket[v.id] ?? 0;
+    final most = v.stock == null || v.stock! > 50 ? 50 : v.stock!;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(children: [
+        ItemPhoto(v.photoId, v.name, size: 60),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (v.food.isNotEmpty) FoodTag(v.food),
             Text(v.name,
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-            Text('₹${v.price}',
+            Text(
+                '₹${v.price}${v.stock == null ? '' : ' · ${v.stock == 0 ? tr('Sold out', 'தீர்ந்தது') : tr('${v.stock} left', '${v.stock} உள்ளது')}'}',
                 style: const TextStyle(fontSize: 14, color: salonMuted)),
+            if (v.details.isNotEmpty)
+              Text(v.details,
+                  style: const TextStyle(
+                      fontSize: 13, height: 1.4, color: salonMuted)),
           ]),
         ),
         if (n > 0) ...[
@@ -517,7 +580,7 @@ class _OrderScreenState extends State<OrderScreen> {
         ],
         IconButton(
             tooltip: tr('Add ${v.name}', '${v.name} சேர்'),
-            onPressed: n >= 50 ? null : () => _change(v.id, 1),
+            onPressed: n >= most ? null : () => _change(v.id, 1),
             icon: const Icon(Icons.add_circle_rounded, color: salonViolet)),
       ]),
     );

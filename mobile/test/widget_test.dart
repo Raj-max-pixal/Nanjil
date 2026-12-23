@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:namma_kumari/local_economy.dart';
+import 'package:namma_kumari/alerts.dart';
 import 'package:namma_kumari/city_guide.dart';
 import 'package:namma_kumari/city_prefs.dart';
 import 'package:namma_kumari/community_photos.dart';
@@ -17,8 +18,10 @@ import 'package:namma_kumari/day_planner.dart';
 import 'package:namma_kumari/documents.dart';
 import 'package:namma_kumari/gov_services.dart';
 import 'package:namma_kumari/helplines_screen.dart';
+import 'package:namma_kumari/home_food.dart';
 import 'package:namma_kumari/join_city_screen.dart';
 import 'package:namma_kumari/main.dart';
+import 'package:namma_kumari/notices.dart';
 import 'package:namma_kumari/profile_screen.dart';
 import 'package:namma_kumari/salon_booking.dart';
 import 'package:namma_kumari/salon_owner.dart';
@@ -26,6 +29,7 @@ import 'package:namma_kumari/salons.dart';
 import 'package:namma_kumari/search.dart';
 import 'package:namma_kumari/shops.dart';
 import 'package:namma_kumari/transit_matrix.dart';
+import 'package:namma_kumari/travel.dart';
 import 'package:namma_kumari/ui/auth_prompt.dart';
 import 'package:namma_kumari/vault_crypto.dart';
 import 'package:namma_kumari/voice_screen.dart';
@@ -529,6 +533,122 @@ void main() {
     await tester.tap(find.text('Order 3 for ₹376'));
     await tester.pump();
     expect(find.text('Choose when you will collect it.'), findsOneWidget);
+  });
+
+  testWidgets('stays, rentals, home food and alerts', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    addTearDown(() => tamilOn.value = false);
+    final now = istNow();
+    final today = isoDay(DateTime(now.year, now.month, now.day));
+    Salon place(String id, String kind, List<Map<String, dynamic>> items,
+            {bool joined = true}) =>
+        Salon.fromJson({
+          ...salonJson(id, 'Place $id', joined: joined),
+          'kind': kind,
+          'serves': '',
+          'from_price': 1500,
+          'fssai': kind == 'homefood' ? '12345678901234' : '',
+          'prices_from': joined ? null : '2026-12-23',
+          'services': [
+            for (final (i, v) in items.indexed) {'id': '$id$i', 'minutes': 0, ...v}
+          ],
+        });
+    final hotel = place('h', 'stay', [
+      {'name': 'Sea view room with two beds', 'price': 1800, 'unit': 'night', 'stock': 2, 'details': 'AC, hot water, breakfast for two'},
+      {'name': 'Sunrise weekend', 'price': 5500, 'unit': 'package', 'days': 2, 'stock': 1, 'details': 'Room and boat ticket'},
+    ]);
+    final cars = place('v', 'vehicle', [
+      {'name': 'Maruti Swift', 'price': 1500, 'unit': 'day', 'details': '5 seats. Deposit ₹5,000.'},
+    ], joined: false);
+    final cook = place('c', 'homefood', [
+      {'name': 'Fish curry meal', 'price': 90, 'details': 'Rice, fish, coconut', 'food': 'nonveg', 'for_day': today, 'stock': 2},
+      {'name': 'Kesari', 'price': 30, 'details': 'Rava, ghee, cashew', 'food': 'veg', 'for_day': '2020-01-01', 'stock': 9},
+    ]);
+    final dish = Dish.fromJson({
+      'id': 'c0', 'name': 'Fish curry meal', 'price': 90, 'details': 'Rice, fish, coconut',
+      'food': 'nonveg', 'day': today, 'left': 2, 'photo_id': null, 'cook_id': 'c',
+      'cook': 'Amma Kitchen', 'area': 'Vadasery', 'latitude': 8.19, 'longitude': 77.43,
+      'rating': 4.5, 'review_count': 2, 'hours': ['06:00', '22:00'],
+    });
+    final alert = PersonalAlert.fromJson({
+      'title': 'New booking', 'body': 'Sea view room, 26 Dec to 28 Dec. Place h',
+      'go': 'desk', 'read': false, 'created_at': '2026-12-23T04:20:00Z',
+    });
+    final stay = SalonBooking.fromJson({
+      'id': 'b', 'kind': 'stay', 'items': <dynamic>[], 'salon_id': 'h', 'salon_name': 'Place h',
+      'salon_phone': '9445519644', 'address': 'Beach Road', 'latitude': 8.08, 'longitude': 77.54,
+      'service_name': 'Sea view room', 'price': 3600, 'minutes': 0, 'units': 1,
+      'day': '2030-12-26', 'end_day': '2030-12-28', 'time': '12:00', 'customer_name': 'Raj',
+      'customer_phone': '9876543210', 'note': '', 'status': 'requested', 'reason': '', 'past': false,
+    });
+    await http.runWithClient(() async {
+      for (final tamil in [true, false]) {
+        tamilOn.value = tamil;
+        for (final width in [340.0, 1000.0]) {
+          await tester.binding.setSurfaceSize(Size(width, 4200));
+          for (final page in [
+            TravelScreen(places: [hotel, cars]),
+            TravelScreen(kind: 'vehicle', places: [hotel, cars]),
+            RentScreen(hotel),
+            RentScreen(hotel, itemId: 'h1'),
+            AskRentScreen(cars),
+            SalonDetailScreen('h', loaded: hotel),
+            SalonDetailScreen('v', loaded: cars),
+            SalonDetailScreen('c', loaded: cook),
+            HomeFoodScreen(dishes: [dish]),
+            const HomeFoodScreen(dishes: []),
+            const SellFoodScreen(),
+            OrderScreen(cook, itemId: 'c0'),
+            EditSalonScreen(hotel),
+            EditSalonScreen(cook),
+            const EditSalonScreen(null, kind: 'homefood'),
+            const EditSalonScreen(null, kind: 'vehicle'),
+            BookingDoneScreen(stay),
+            NoticesScreen(alerts: [alert]),
+            for (final s in ['on', 'off', 'install', 'blocked'])
+              Scaffold(body: AlertSwitch(state: s)),
+            const Scaffold(body: Column(children: [TravelSection(), HomeFoodBanner()])),
+          ]) {
+            await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
+            await tester.pump(const Duration(milliseconds: 300));
+            await tester.pump(const Duration(milliseconds: 300));
+          }
+        }
+      }
+      await tester.binding.setSurfaceSize(const Size(400, 4200));
+      Future<void> show(Widget page) async {
+        await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
+        await tester.pumpAndSettle();
+      }
+
+      await show(RentScreen(hotel));
+      expect(find.text('Book for ₹3600'), findsOneWidget);
+      await show(AskRentScreen(cars, itemId: 'v0'));
+      expect(find.textContaining('Maruti Swift free from'), findsOneWidget);
+      expect(find.textContaining('From their own website'), findsOneWidget);
+
+      // A home cook's address never shows, and only today's dish is on sale.
+      await show(SalonDetailScreen('c', loaded: cook));
+      expect(find.textContaining('This is a home'), findsOneWidget);
+      expect(find.text('Route'), findsNothing);
+      await show(OrderScreen(cook, itemId: 'c0'));
+      expect(find.text('Kesari'), findsNothing);
+      expect(find.text('Order 1 for ₹90'), findsOneWidget);
+      await tester.tap(find.byTooltip('Add Fish curry meal'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Add Fish curry meal'));
+      await tester.pump();
+      expect(find.text('Order 2 for ₹180'), findsOneWidget);
+      await show(NoticesScreen(alerts: [alert]));
+      expect(find.text('New booking'), findsOneWidget);
+      expect(find.text('Wed, 23 Dec, 9:50 am'), findsOneWidget);
+    },
+        () => MockClient((r) async => http.Response(
+            r.url.path.endsWith('/quote')
+                ? '{"end":"2030-12-28","days":2,"price":3600,"free":2}'
+                : '[]',
+            200)));
   });
 
   testWidgets('documents ask guests to sign in', (tester) async {
