@@ -107,11 +107,11 @@ class _TourismScreenState extends State<TourismScreen> {
           const SizedBox(height: 12),
           // ignore: prefer_const_constructors
           for (final s in list) _SpotCard(s, key: ValueKey('${s.id}${tamilOn.value}')),
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 6),
             child: Text(
                 'Locations come from OpenStreetMap and may be a little off. Popular and hidden is our own pick.',
-                style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+                style: TextStyle(fontSize: 11.5, color: fore(Colors.black54))),
           ),
         ],
       ),
@@ -188,7 +188,7 @@ class _SpotCard extends StatelessWidget {
                   style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900)),
               const SizedBox(height: 2),
               Text('${s.hidden ? "💎 Hidden" : "⭐ Popular"} · ${s.kind} · ${s.area}',
-                  style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                  style: TextStyle(fontSize: 12, color: fore(Colors.black54))),
             ]),
           ),
         ]),

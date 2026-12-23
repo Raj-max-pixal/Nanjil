@@ -266,8 +266,8 @@ class AuroraGlassSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final highContrast = MediaQuery.highContrastOf(context);
-    final effectiveTint =
-        highContrast ? Color.alphaBlend(const Color(0xD9FFFFFF), tint) : tint;
+    final effectiveTint = paint(
+        highContrast ? Color.alphaBlend(const Color(0xD9FFFFFF), tint) : tint);
     return Padding(
       padding: margin,
       child: ClipRRect(
@@ -283,19 +283,19 @@ class AuroraGlassSurface extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Color.alphaBlend(const Color(0x26FFFFFF), effectiveTint),
+                  Color.alphaBlend(paint(const Color(0x26FFFFFF)), effectiveTint),
                   effectiveTint.withValues(
                       alpha: effectiveTint.a * (highContrast ? .96 : .72)),
                 ],
               ),
               border: Border.all(color: paint(Color(0xBFFFFFFF)), width: 1.1),
-              boxShadow: const [
+              boxShadow: [
                 BoxShadow(
                     color: Color(0x164C1D95),
                     blurRadius: 24,
                     offset: Offset(0, 10)),
                 BoxShadow(
-                    color: Color(0x66FFFFFF),
+                    color: paint(const Color(0x66FFFFFF)),
                     blurRadius: 1,
                     offset: Offset(0, 1)),
               ],
@@ -508,8 +508,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               registerMode
                                   ? 'Create your citizen profile'
                                   : 'People, places and progress—together.',
-                              style: const TextStyle(
-                                  fontSize: 12, color: Colors.black54)),
+                              style: TextStyle(
+                                  fontSize: 12, color: fore(Colors.black54))),
                           const SizedBox(height: 12),
                           if (registerMode) ...[
                             TextField(
@@ -574,13 +574,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ? 'Already have an account? Sign in'
                                   : 'New to Namma Kumari? Create account')),
                           if (!registerMode) ...[
-                            const Row(children: [
+                            Row(children: [
                               Expanded(child: Divider()),
                               Padding(
                                   padding: EdgeInsets.symmetric(horizontal: 10),
                                   child: Text('OR',
                                       style: TextStyle(
-                                          fontSize: 11, color: Colors.black45))),
+                                          fontSize: 11, color: fore(Colors.black45)))),
                               Expanded(child: Divider()),
                             ]),
                             TextButton(
@@ -966,12 +966,12 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -1,
-                    color: dark ? Colors.white : Colors.black))
+                    color: dark ? Colors.white : fore(Colors.black)))
             : Text(title!,
                 style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: dark ? Colors.white : Colors.black)),
+                    color: dark ? Colors.white : fore(Colors.black))),
         actions: [
           if (title == null)
             IconButton(
@@ -1413,7 +1413,7 @@ class _HeroButton extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-              color: filled ? paint(Colors.white) : paint(Colors.white.withValues(alpha: .16)),
+              color: filled ? Colors.white : Colors.white.withValues(alpha: .16),
               borderRadius: BorderRadius.circular(22),
               border: Border.all(color: Colors.white38)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1912,10 +1912,10 @@ class _PostCommentsSheetState extends State<_PostCommentsSheet> {
                 child: loading
                     ? const Center(child: CircularProgressIndicator())
                     : comments.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Text('Start the conversation.',
                                 style: TextStyle(
-                                    fontSize: 12, color: Colors.black45)))
+                                    fontSize: 12, color: fore(Colors.black45))))
                         : ListView.builder(
                             itemCount: comments.length,
                             itemBuilder: (_, i) => ListTile(
@@ -2386,7 +2386,7 @@ class _HubSectionTitle extends StatelessWidget {
               style:
                   const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
           Text(subtitle,
-              style: const TextStyle(fontSize: 11.5, color: Colors.black54)),
+              style: TextStyle(fontSize: 11.5, color: fore(Colors.black54))),
         ])),
         Icon(Icons.arrow_forward_rounded, size: 18, color: fore(green)),
       ]);
@@ -2454,8 +2454,8 @@ class _HubGrid extends StatelessWidget {
                     Text(item.subtitle,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 11, height: 1.25, color: Colors.black54)),
+                        style: TextStyle(
+                            fontSize: 11, height: 1.25, color: fore(Colors.black54))),
                   ],
                 ),
               ),
@@ -2497,8 +2497,8 @@ class _PulsePreview extends StatelessWidget {
                         fontWeight: FontWeight.w900)),
               ]),
               const SizedBox(height: 4),
-              const Text("What's happening in your district?",
-                  style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+              Text("What's happening in your district?",
+                  style: TextStyle(fontSize: 11.5, color: fore(Colors.black54))),
             ]),
           ),
         ),
@@ -3095,7 +3095,7 @@ class RentalsScreen extends StatelessWidget {
                                 style: const TextStyle(
                                     fontSize: 19, fontWeight: FontWeight.w900)),
                             Text('${item.$2} · ${item.$4}',
-                                style: const TextStyle(color: Colors.black54)),
+                                style: TextStyle(color: fore(Colors.black54))),
                             const SizedBox(height: 8),
                             Text(item.$3,
                                 style: TextStyle(
@@ -3128,8 +3128,8 @@ class RentalsScreen extends StatelessWidget {
                                         fontSize: 13,
                                         fontWeight: FontWeight.w800)),
                                 Text(item.$2,
-                                    style: const TextStyle(
-                                        fontSize: 11.5, color: Colors.black54)),
+                                    style: TextStyle(
+                                        fontSize: 11.5, color: fore(Colors.black54))),
                                 const SizedBox(height: 5),
                                 Text(item.$3,
                                     style: TextStyle(
@@ -3218,8 +3218,8 @@ class _NewsCard extends StatelessWidget {
                           fontSize: 12, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 4),
                   Text(summary,
-                      style: const TextStyle(
-                          fontSize: 11, color: Colors.black54, height: 1.3)),
+                      style: TextStyle(
+                          fontSize: 11, color: fore(Colors.black54), height: 1.3)),
                 ])),
           ]),
         ),
@@ -3245,9 +3245,9 @@ class ExploreScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                     color: paint(Color(0xFFF1F1F1)),
                     borderRadius: BorderRadius.circular(10)),
-                child: const TextField(
+                child: TextField(
                     decoration: InputDecoration(
-                        prefixIcon: Icon(Icons.search, color: Colors.black54),
+                        prefixIcon: Icon(Icons.search, color: fore(Colors.black54)),
                         hintText: 'Search Kanyakumari',
                         hintStyle: TextStyle(fontSize: 14),
                         filled: false,
@@ -3727,7 +3727,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                   const SizedBox(width: 7),
                   Text('${visible.length} results',
                       style:
-                          const TextStyle(fontSize: 11, color: Colors.black45)),
+                          TextStyle(fontSize: 11, color: fore(Colors.black45))),
                 ]),
                 const SizedBox(height: 8),
                 ...visible.map((provider) => _ProviderCard(
@@ -3800,8 +3800,8 @@ class _ProviderCard extends StatelessWidget {
                       ]
                     ]),
                     Text('${provider.category} · ${provider.locality}',
-                        style: const TextStyle(
-                            fontSize: 11, color: Colors.black54)),
+                        style: TextStyle(
+                            fontSize: 11, color: fore(Colors.black54))),
                     const SizedBox(height: 6),
                     Wrap(spacing: 8, runSpacing: 3, children: [
                       Text('★ ${provider.rating}',
@@ -3829,7 +3829,7 @@ class _ProviderCard extends StatelessWidget {
                         fontSize: 12,
                         fontWeight: FontWeight.w900)),
                 const SizedBox(height: 8),
-                const Icon(Icons.chevron_right, color: Colors.black38),
+                Icon(Icons.chevron_right, color: fore(Colors.black38)),
               ]),
             ]),
           ),
@@ -3897,8 +3897,8 @@ class _ProviderBookingSheetState extends State<_ProviderBookingSheet> {
                             fontSize: 17, fontWeight: FontWeight.w900)),
                     Text(
                         '${widget.provider.category} · ${widget.provider.availability}',
-                        style: const TextStyle(
-                            fontSize: 11.5, color: Colors.black54)),
+                        style: TextStyle(
+                            fontSize: 11.5, color: fore(Colors.black54))),
                   ])),
             ]),
             const SizedBox(height: 14),
@@ -3906,11 +3906,11 @@ class _ProviderBookingSheetState extends State<_ProviderBookingSheet> {
                 style: const TextStyle(fontSize: 12, height: 1.4)),
             const SizedBox(height: 7),
             Text('Service area: ${widget.provider.serviceArea}',
-                style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                style: TextStyle(fontSize: 11, color: fore(Colors.black54))),
             if (widget.provider.averageResponseMinutes != null)
               Text(
                   'Typical response: about ${widget.provider.averageResponseMinutes} minutes',
-                  style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                  style: TextStyle(fontSize: 11, color: fore(Colors.black54))),
             const SizedBox(height: 16),
             TextField(
               controller: description,
@@ -3927,9 +3927,9 @@ class _ProviderBookingSheetState extends State<_ProviderBookingSheet> {
                   prefixIcon: Icon(Iconsax.location)),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
                 'Your contact details are shared only after you submit this request. Price is confirmed by the provider before work begins.',
-                style: TextStyle(fontSize: 11, color: Colors.black45)),
+                style: TextStyle(fontSize: 11, color: fore(Colors.black45))),
             const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
@@ -4076,9 +4076,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                     const SizedBox(height: 4),
                                     Text(
                                         '${booking.serviceType} · ${booking.locality}',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             fontSize: 11,
-                                            color: Colors.black54)),
+                                            color: fore(Colors.black54))),
                                     const SizedBox(height: 8),
                                     Text(booking.description,
                                         style: const TextStyle(
@@ -4156,13 +4156,13 @@ class _WorkScreenState extends State<WorkScreen> {
       appBar: AppBar(
         backgroundColor: paint(Color(0x96FFFFFF)),
         surfaceTintColor: Colors.transparent,
-        title: const Column(
+        title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Work in Nagercoil',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               Text('Local jobs, services and flexible work',
-                  style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+                  style: TextStyle(fontSize: 11.5, color: fore(Colors.black54))),
             ]),
       ),
       body: ListView(children: [
@@ -4267,7 +4267,7 @@ class _WorkCard extends StatelessWidget {
                         fontSize: 17, fontWeight: FontWeight.w800)),
                 Text('${item.company} · ${item.locality}',
                     style:
-                        const TextStyle(color: Colors.black54, fontSize: 12)),
+                        TextStyle(color: fore(Colors.black54), fontSize: 12)),
                 const SizedBox(height: 10),
                 Text(item.pay,
                     style: TextStyle(
@@ -4298,8 +4298,8 @@ class _WorkCard extends StatelessWidget {
                         style: const TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w800)),
                     Text('${item.company} · ${item.locality}',
-                        style: const TextStyle(
-                            fontSize: 11, color: Colors.black54)),
+                        style: TextStyle(
+                            fontSize: 11, color: fore(Colors.black54))),
                     const SizedBox(height: 5),
                     Text(item.pay,
                         style: TextStyle(
@@ -4421,9 +4421,9 @@ class _MapScreenState extends State<MapScreen> {
                     style: TextStyle(color: fore(ink)),
                     decoration: InputDecoration(
                         hintText: 'Search places in Kumari',
-                        hintStyle: TextStyle(color: Colors.black45),
+                        hintStyle: TextStyle(color: fore(Colors.black45)),
                         prefixIcon:
-                            Icon(Iconsax.search_normal, color: Colors.black54),
+                            Icon(Iconsax.search_normal, color: fore(Colors.black54)),
                         fillColor: paint(Color(0xA8FFFFFF))),
                   ),
                 ),
@@ -4471,8 +4471,8 @@ class _MapScreenState extends State<MapScreen> {
                                   fontWeight: FontWeight.w900)),
                           const Spacer(),
                           Text('${visible.length} results',
-                              style: const TextStyle(
-                                  color: Colors.black45, fontSize: 11.5)),
+                              style: TextStyle(
+                                  color: fore(Colors.black45), fontSize: 11.5)),
                         ]),
                       ),
                       Expanded(
@@ -4510,13 +4510,13 @@ class _MapScreenState extends State<MapScreen> {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
-          title: const Column(
+          title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Explore Kumari',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               Text('Places, shops & markets',
-                  style: TextStyle(fontSize: 11.5, color: Colors.black54)),
+                  style: TextStyle(fontSize: 11.5, color: fore(Colors.black54))),
             ],
           ),
         ),
@@ -4664,17 +4664,17 @@ class _MapScreenState extends State<MapScreen> {
                 const Spacer(),
                 Text('${visible.length} results',
                     style:
-                        const TextStyle(fontSize: 11.5, color: Colors.black54)),
+                        TextStyle(fontSize: 11.5, color: fore(Colors.black54))),
               ]),
             ),
             const SizedBox(height: 6),
             ...visible.take(150).map((place) =>
                 _PlaceResultCard(place: place, onTap: () => openPlace(place))),
             if (visible.length > 150)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(14),
                 child: Text('Showing the first 150. Search or pick a category to narrow down.',
-                    style: TextStyle(fontSize: 12, color: Colors.black54)),
+                    style: TextStyle(fontSize: 12, color: fore(Colors.black54))),
               ),
             const SizedBox(height: 18),
           ],
@@ -5180,8 +5180,8 @@ class _PlaceResultCard extends StatelessWidget {
                         style: const TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w800)),
                     Text('${place.category} · ${place.area}',
-                        style: const TextStyle(
-                            fontSize: 11, color: Colors.black54)),
+                        style: TextStyle(
+                            fontSize: 11, color: fore(Colors.black54))),
                     const SizedBox(height: 5),
                     Row(children: [
                       if (place.rating.isNotEmpty) ...[
@@ -5198,7 +5198,7 @@ class _PlaceResultCard extends StatelessWidget {
                     ])
                   ]),
             ),
-            const Icon(Icons.chevron_right, color: Colors.black38),
+            Icon(Icons.chevron_right, color: fore(Colors.black38)),
           ]),
         ),
       );
@@ -5286,7 +5286,7 @@ class PlaceDetailScreen extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(place.address!,
-                      style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                      style: TextStyle(fontSize: 12, color: fore(Colors.black54))),
                 ),
               Wrap(spacing: 8, runSpacing: 4, children: [
                 if (place.phone != null)
@@ -5337,7 +5337,7 @@ class _PlaceMetric extends StatelessWidget {
                   const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
           Text(label,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 10, color: Colors.black54)),
+              style: TextStyle(fontSize: 10, color: fore(Colors.black54))),
         ]),
       );
 }
@@ -5405,7 +5405,7 @@ class _PlaceReviewsState extends State<_PlaceReviews> {
       ]),
       const SizedBox(height: 6),
       if (error != null)
-        Text(error!, style: const TextStyle(color: Colors.black54))
+        Text(error!, style: TextStyle(color: fore(Colors.black54)))
       else if (items == null)
         const Center(child: CircularProgressIndicator())
       else if (items.isEmpty)
@@ -5413,7 +5413,7 @@ class _PlaceReviewsState extends State<_PlaceReviews> {
             canReview
                 ? 'No reviews yet. Be the first to share what you thought.'
                 : 'Reviews open once this place is added to the community directory.',
-            style: const TextStyle(color: Colors.black54))
+            style: TextStyle(color: fore(Colors.black54)))
       else
         for (final r in items)
           _ReviewCard(
@@ -5621,7 +5621,7 @@ class PlaceCard extends StatelessWidget {
                       Text(
                         category,
                         style:
-                            const TextStyle(fontSize: 11, color: Colors.black54),
+                            TextStyle(fontSize: 11, color: fore(Colors.black54)),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -5709,7 +5709,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
                   side: const BorderSide(color: Colors.white38),
                   labelStyle: TextStyle(
                       fontSize: 13,
-                      color: selected == i ? Colors.black : Colors.white),
+                      color: selected == i ? fore(Colors.black) : Colors.white),
                   onSelected: (_) => setState(() => selected = i),
                 ),
             ]),
