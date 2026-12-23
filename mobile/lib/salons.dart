@@ -10,6 +10,7 @@ import 'education.dart' show EduFactsBox;
 import 'gov_services.dart' show dial;
 import 'home_food.dart' show FoodTag;
 import 'near_me.dart';
+import 'photo_data.dart' show listedPhotos;
 import 'salon_booking.dart';
 import 'salon_owner.dart';
 import 'shops.dart';
@@ -17,6 +18,7 @@ import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
 import 'travel.dart';
 import 'ui/auth_prompt.dart';
+import 'ui/photo_ui.dart' show PhotoFill, PhotoGallery;
 import 'theme.dart';
 
 const salonInk = Color(0xFF17121F);
@@ -676,7 +678,9 @@ class SalonCard extends StatelessWidget {
                         child: SizedBox(
                             width: 92,
                             height: 104,
-                            child: SalonCover(s.photoId, s.name, kind: s.kind))),
+                            child: s.photoId == null && listedPhotos[s.id] != null
+                                ? PhotoFill(listedPhotos[s.id], size: 330)
+                                : SalonCover(s.photoId, s.name, kind: s.kind))),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -981,6 +985,14 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
         onPressed: add,
         icon: const Icon(Icons.add_a_photo_rounded, size: 18),
         label: Text(tr('Add a photo', 'படம் சேர்')));
+    final free = listedPhotos[s.id];
+    if (s.photoIds.isEmpty && free != null) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        PhotoGallery([free], s.name),
+        const SizedBox(height: 6),
+        button,
+      ]);
+    }
     if (s.photoIds.isEmpty) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(26),
