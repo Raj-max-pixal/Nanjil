@@ -553,6 +553,10 @@ class ApiClient {
       _authorized('POST', '/admin/problem-flags/$kind/$id',
           body: {'remove': remove});
 
+  // Prices -------------------------------------------------------------------
+  Future<List<Map<String, dynamic>>> comparePrices(String words, String group) =>
+      _getList('/prices?group=$group&q=${Uri.encodeQueryComponent(words)}');
+
   // Green Kumari -------------------------------------------------------------
   Future<Map<String, dynamic>> getGreen() async => await hasSessionSafe()
       ? _authorized('GET', '/green')

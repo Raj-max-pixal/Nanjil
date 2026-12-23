@@ -1,3 +1,5 @@
+from sqlalchemy import select
+from app.models import SalonRecord, SalonServiceRecord, UserRecord
 from datetime import timedelta
 
 import pytest
@@ -113,3 +115,16 @@ def test_new_shop_and_salon_rules(client, people):  # noqa: F811
     assert client.post(f"{API}/salons", json={**STORE, **place, "kind": "casino"}, headers=owner).status_code == 422
     assert client.post(f"{API}/salons", json={**STORE, **place}, headers=owner).status_code == 422  # a salon needs lengths
     assert client.post(f"{API}/salons", json={**EDIT, **place}, headers=owner).status_code == 201
+
+
+def test_prices_are_compared_across_shops_that_listed_them(client, people, db):  # noqa: F811
+    for n, (slug, price) in enumerate([("a", 60), ("b", 45)]):
+        owner = db.scalar(select(UserRecord).where(UserRecord.username == "owner1"))
+        db.add(SalonRecord(id=f"g-{slug}", kind="grocery", name=f"Store {slug}", area="Nagercoil", owner_id=owner.id, status="approved"))
+        db.add(SalonServiceRecord(id=f"i-{slug}", salon_id=f"g-{slug}", name="Tomato 1 kg", price=price, position=n))
+    db.commit()
+    rows = client.get(f"{API}/prices?q=tomato&group=grocery").json()
+    assert [r["price"] for r in rows] == [45, 60] and rows[0]["shop"] == "Store b"
+    assert client.get(f"{API}/prices?q=tomato&group=food").json() == []
+    assert client.get(f"{API}/prices?q=%25%25&group=grocery").status_code == 200
+    assert len([s for s in client.get(f"{API}/shops").json() if s["kind"] == "theatre"]) == 6

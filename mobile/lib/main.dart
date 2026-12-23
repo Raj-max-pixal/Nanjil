@@ -37,6 +37,7 @@ import 'platform/web_tools.dart' show cleanAddressBar;
 import 'board.dart';
 import 'education.dart';
 import 'everyday.dart';
+import 'prices.dart';
 import 'problems.dart';
 import 'profile_screen.dart';
 import 'saved_places.dart';
@@ -1039,6 +1040,7 @@ class HomeCategories extends StatelessWidget {
         ('Government services', 'அரசு சேவைகள்', Icons.account_balance_rounded, const Color(0xFF14235E), (c) => const CategoryPage('services')),
         ('Community help', 'சமூக உதவி', Icons.campaign_rounded, const Color(0xFF8A1C1C), (c) => const CategoryPage('community')),
         ('Events', 'நிகழ்ச்சிகள்', Icons.celebration_rounded, const Color(0xFF6D28D9), (c) => const EventsScreen()),
+        ('Movies', 'திரைப்படங்கள்', Icons.local_movies_rounded, const Color(0xFF9F1239), (c) => const MoviesScreen()),
         ('Charity', 'தர்மம்', Icons.volunteer_activism_rounded, const Color(0xFF14532D), (c) => const CharityScreen()),
         ('Green Kumari', 'பசுமைக் குமரி', Icons.park_rounded, const Color(0xFF3F6212), (c) => const GreenScreen()),
         ('Emergency help, 24/7', 'அவசர உதவி', Icons.sos_rounded, const Color(0xFFDC2626), (c) => const HelplinesScreen()),
@@ -1113,7 +1115,7 @@ class CategoryPage extends StatelessWidget {
             PhotoWall(onShare: () => openSharePhoto(context)),
           ],
         'travel' => const [TravelSection(), TransitSection()],
-        'shops' => const [ShopsSection(), HomeFoodBanner(), SalonsBanner(), LocalEconomySection()],
+        'shops' => const [PriceTiles(), ShopsSection(), HomeFoodBanner(), SalonsBanner(), LocalEconomySection()],
         'education' => const [EducationSection()],
         'services' => const [EverydaySection(), GovSection()],
         _ => const [ProblemsSection(), BoardSection()],
@@ -2047,6 +2049,12 @@ class KumariHubScreen extends StatelessWidget {
         Icons.hotel_rounded, Color(0xFF1D4ED8), false),
     _HubFeature('Green Kumari', 'Plant trees and skip plastic',
         Icons.park_rounded, Color(0xFF3F6212), false),
+    _HubFeature('Food prices', 'Compare meals and dishes',
+        Icons.restaurant_menu_rounded, Color(0xFFB45309), false),
+    _HubFeature('Grocery prices', 'Tomato, rice, milk and more',
+        Icons.local_grocery_store_rounded, Color(0xFF15803D), false),
+    _HubFeature('Movies', 'Theatres and today\'s shows',
+        Icons.local_movies_rounded, Color(0xFF9F1239), false),
     _HubFeature('Charity', 'Give function food to those who need it',
         Icons.volunteer_activism_rounded, Color(0xFF14532D), false),
     _HubFeature('Home food', 'Buy from neighbours, or cook and earn',
@@ -2086,6 +2094,9 @@ class KumariHubScreen extends StatelessWidget {
       'Home food' => const HomeFoodScreen(),
       'City problems' => const ProblemsScreen(),
       'Charity' => const CharityScreen(),
+      'Food prices' => const PricesScreen('food'),
+      'Grocery prices' => const PricesScreen('grocery'),
+      'Movies' => const MoviesScreen(),
       'Green Kumari' => const GreenScreen(),
       'Blood Connect' => const BoardScreen(blood: true),
       'Lost & Found' => const BoardScreen(),

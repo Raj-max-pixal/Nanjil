@@ -29,6 +29,7 @@ import 'package:namma_kumari/main.dart';
 import 'package:namma_kumari/notices.dart';
 import 'package:namma_kumari/charity.dart';
 import 'package:namma_kumari/green.dart';
+import 'package:namma_kumari/prices.dart';
 import 'package:namma_kumari/problems.dart';
 import 'package:namma_kumari/profile_screen.dart';
 import 'package:namma_kumari/salon_booking.dart';
@@ -1067,6 +1068,28 @@ void main() {
       await tester.pump();
       expect(find.text('12'), findsOneWidget);
       expect(find.textContaining('5 × Neem'), findsOneWidget);
+    }
+    await tester.binding.setSurfaceSize(null);
+  });
+
+
+  testWidgets('lists shop prices cheapest first and sends movies to the booking sites', (tester) async {
+    Future<void> show(Widget page) async {
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
+      await tester.pump();
+    }
+
+    for (final width in [340.0, 1000.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 3200));
+      await show(const PricesScreen('grocery', words: 'Tomato', loaded: [
+        {'item': 'Tomato 1 kg', 'price': 45, 'shop_id': 'a', 'shop': 'Store A', 'area': 'Nagercoil', 'kind': 'grocery', 'details': ''},
+      ]));
+      expect(find.text('₹45'), findsOneWidget);
+      expect(find.text('Instamart'), findsOneWidget);
+      await show(const PricesScreen('food'));
+      await show(const MoviesScreen());
+      expect(find.text('BookMyShow'), findsOneWidget);
+      await show(const Scaffold(body: PriceTiles()));
     }
     await tester.binding.setSurfaceSize(null);
   });

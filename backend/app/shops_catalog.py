@@ -13,7 +13,18 @@ def _shop(kind: str, slug: str, name: str, area: str, address: str, latitude: fl
                 longitude=longitude, phone=phone, source_url="https://www.openstreetmap.org/copyright")
 
 
+def _theatre(slug: str, name: str, area: str, address: str) -> dict:
+    return dict(id=f"shop-theatre-{slug}", kind="theatre", name=name, area=area, address=address, latitude=None, longitude=None,
+                phone="", source_url="https://www.district.in/movies/nagercoil-movie-tickets")
+
+
 SHOPS: list[dict] = [
+    _theatre("karthikai", "Sri Karthikai Theatre", "Nagercoil", "Balamore Road, Nagercoil"),
+    _theatre("pvp", "PVP Multiplex", "Nagercoil", "610, M.S. Road, Krishnancoil, Nagercoil"),
+    _theatre("rajesh", "Rajesh Theatre", "Nagercoil", "Balamore Road, Nagercoil"),
+    _theatre("shri-rama", "Shri Rama Theatre", "Vellichanthai", "Vellichanthai"),
+    _theatre("anand", "Anand Cinemas", "Marthandam", "Market Road, Marthandam"),
+    _theatre("lakshmi", "Lakshmi Theatre", "Kuzhithurai", "Kuzhithurai"),
     _shop("market", "vadasery-market", "Vadasery Market", "Nagercoil", "Vadasery, Nagercoil", 8.1919, 77.4312),
     _shop("market", "appta-market", "Appta Market", "Nagercoil", "", 8.1944, 77.4429),
     _shop("market", "ganesapuram-fish-market", "Ganesapuram Fish Market", "Nagercoil", "", 8.1789, 77.4334),
