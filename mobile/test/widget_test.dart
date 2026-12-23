@@ -18,6 +18,7 @@ import 'package:namma_kumari/dams.dart';
 import 'package:namma_kumari/day_planner.dart';
 import 'package:namma_kumari/delete_account.dart';
 import 'package:namma_kumari/documents.dart';
+import 'package:namma_kumari/education.dart';
 import 'package:namma_kumari/events.dart';
 import 'package:namma_kumari/everyday.dart';
 import 'package:namma_kumari/gov_services.dart';
@@ -792,6 +793,74 @@ void main() {
     expect(guess.ics, contains('DTEND;VALUE=DATE:${on(70).replaceAll('-', '')}'));
     expect(Uri.parse(later.googleLink).queryParameters['dates'],
         '${on(40)}/${on(41)}'.replaceAll('-', ''));
+  });
+
+  testWidgets('schools and colleges show facts, compare and link out', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    addTearDown(() => tamilOn.value = false);
+    Salon edu(String id, String name, String kind, String stream, Map<String, String> items, {bool sourced = true}) =>
+        Salon.fromJson({
+          ...salonJson(id, name),
+          'kind': kind, 'serves': '', 'services': const [], 'hours': null, 'joined': !sourced,
+          'facts': {
+            'stream': stream,
+            'items': items,
+            'sources': [if (sourced) ...[['College website', 'https://example.org'], ['A handbook', '']]],
+          },
+          'links': {'instagram': 'https://www.instagram.com/college', 'youtube': 'https://youtu.be/abc'},
+          'reviews': [
+            {'name': 'Priya', 'rating': 5, 'role': 'alumni', 'body': 'I work in Chennai now.', 'booked_here': false, 'mine': false, 'created_at': '2026-12-20T04:20:00Z'}
+          ],
+        });
+    final long = 'Civil, Computer Science, Electronics and Communication, and Mechanical. ' * 5;
+    final a = edu('a', 'Kumari College of Engineering and Technology for Everyone', 'college', 'engineering',
+        {'status': 'Autonomous', 'quality': 'NAAC A+', 'courses': long, 'placement': '69% placed'});
+    final b = edu('b', 'Beach Arts College', 'college', 'arts', {'status': 'Started in 1965', 'fees': 'Ask'});
+    final c = edu('c', 'Lighthouse School', 'school', 'cbse', {'status': 'CBSE', 'results': 'All 129 passed'}, sourced: false);
+    for (final tamil in [true, false]) {
+      tamilOn.value = tamil;
+      for (final width in [340.0, 1000.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 6000));
+        for (final page in [
+          EducationScreen(places: [a, b, c]),
+          const EducationScreen(places: []),
+          CompareScreen([a, b, c]),
+          const BeforeYouJoinScreen(),
+          for (final s in [a, c]) SalonDetailScreen(s.id, loaded: s),
+          EditSalonScreen(a),
+          const EditSalonScreen(null, kind: 'school'),
+          const Scaffold(body: EducationSection()),
+        ]) {
+          await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+      }
+    }
+    await tester.binding.setSurfaceSize(const Size(420, 6000));
+    Future<void> show(Widget page) async {
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
+      await tester.pump();
+    }
+
+    await show(EducationScreen(places: [a, b, c]));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Colleges'));
+    await tester.pump();
+    expect(find.text('Lighthouse School'), findsNothing);
+    await tester.tap(find.text('Compare').first);
+    await tester.pump();
+    await tester.tap(find.text('Compare').first);
+    await tester.pump();
+    await tester.tap(find.text('Compare these 2'));
+    await tester.pumpAndSettle();
+    expect(find.text('Not known. Ask them.'), findsWidgets);
+    await show(SalonDetailScreen('a', loaded: a));
+    expect(find.text('Instagram'), findsOneWidget);
+    expect(find.text('Facebook'), findsNothing);
+    expect(find.text('Studied there'), findsOneWidget);
+    expect(find.text('Order to collect'), findsNothing);
+    await show(SalonDetailScreen('c', loaded: c));
+    expect(find.text('Written by the school itself.'), findsOneWidget);
   });
 
   testWidgets('everyday services and e-Sevai papers', (tester) async {

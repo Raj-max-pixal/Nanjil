@@ -26,13 +26,13 @@ from .models import (
 )
 from .problems import ProblemRepository, _error
 from .ratelimit import login_limiter
-from .salons import CATALOG, OPEN, SHOPS, TRAVEL, now_ist, seed_salons
+from .salons import CATALOG, EDUCATION, OPEN, SHOPS, TRAVEL, now_ist, seed_salons
 from .security import get_current_user, password_hash
 from .spot_photos import SpotPhotoRepository
 
-LISTED = {item["id"] for item in (*CATALOG, *SHOPS, *TRAVEL)}
+LISTED = {item["id"] for item in (*CATALOG, *SHOPS, *TRAVEL, *EDUCATION)}
 BLANK = dict(address="", phone="", serves="", about="", hours=None, hours_note="", website="", source_url="", prices_from=None,
-             fssai="", status="approved", review_note=None, taking_bookings=False, auto_confirm=False, chairs=1)
+             fssai="", status="approved", review_note=None, taking_bookings=False, auto_confirm=False, chairs=1, links={}, facts={})
 router = APIRouter(prefix="/api/v1")
 Me = Annotated[dict, Depends(get_current_user)]
 Db = Annotated[Session, Depends(get_session)]

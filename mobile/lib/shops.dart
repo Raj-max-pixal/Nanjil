@@ -48,6 +48,8 @@ const shopKinds = <String, (String, String, IconData)>{
 const moreKinds = <String, (String, String, IconData)>{
   'homefood': ('Home food', 'வீட்டுச் சாப்பாடு', Icons.soup_kitchen_rounded),
   'stay': ('Places to stay', 'தங்குமிடம்', Icons.hotel_rounded),
+  'school': ('School', 'பள்ளி', Icons.school_rounded),
+  'college': ('College', 'கல்லூரி', Icons.account_balance_rounded),
   'vehicle': ('Vehicle rental', 'வாடகை வண்டி', Icons.directions_car_rounded),
 };
 

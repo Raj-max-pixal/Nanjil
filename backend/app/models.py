@@ -14,6 +14,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     false,
+    text,
 )
 from sqlalchemy.orm import Mapped, deferred, mapped_column
 
@@ -641,6 +642,10 @@ class SalonRecord(Base):
     hours_note: Mapped[str] = mapped_column(String(80), default="")
     website: Mapped[str] = mapped_column(String(300), default="")
     source_url: Mapped[str] = mapped_column(String(300), default="")
+    # Social pages: {"instagram": "https://..."}.
+    links: Mapped[dict] = mapped_column(JSON, default=dict, server_default=text("'{}'"))
+    # A school or college: {"stream", "items": {"fees": "..."}, "sources": [[name, link]]}.
+    facts: Mapped[dict] = mapped_column(JSON, default=dict, server_default=text("'{}'"))
     # The day prices were read from the website, until an owner joins.
     prices_from: Mapped[date | None] = mapped_column(Date)
     # Food safety registration, needed to sell home-cooked food.
@@ -723,6 +728,8 @@ class SalonReviewRecord(Base):
     salon_id: Mapped[str] = mapped_column(ForeignKey("salons.id", ondelete="CASCADE"), primary_key=True)
     author_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True)
     rating: Mapped[int] = mapped_column(Integer)
+    # Schools and colleges: "student", "parent", "alumni" or "staff".
+    role: Mapped[str] = mapped_column(String(8), default="", server_default="")
     body: Mapped[str] = mapped_column(String(800), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 

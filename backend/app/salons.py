@@ -14,6 +14,7 @@ import re
 from collections import defaultdict
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -33,6 +34,7 @@ from .models import (
     UserRecord,
 )
 from .ratelimit import salon_booking_limiter, salon_edit_limiter
+from .education_catalog import EDUCATION
 from .salons_catalog import CATALOG
 from .shops_catalog import SHOPS
 from .travel_catalog import TRAVEL
@@ -50,12 +52,18 @@ SHOP_KINDS = ("grocery", "mall", "market", "clothes", "jewellery", "electronics"
               "print", "laundry", "tailor", "repair", "garage", "medical", "optical", "photo", "tuition", "gym", "pet", "courier", "water", "other")
 # Places with many sellers have nobody to take one order. Medicines need a
 # prescription checked in person, and classes and gyms have nothing to collect.
-VISIT_ONLY = ("mall", "market", "medical", "tuition", "gym")
+VISIT_ONLY = ("mall", "market", "medical", "tuition", "gym", "school", "college")
 MAX_QUANTITY = 50
 MAX_COPIES = 1000
 # Booked by date: rooms by the night, vehicles by the day, or a package.
 RENT_KINDS = ("stay", "vehicle")
 HOME = "homefood"
+EDUCATION_KINDS = ("school", "college")
+STREAMS = {"school": ("cbse", "state", "icse", "other"), "college": ("engineering", "arts", "medical", "polytechnic", "other")}
+# Where each social page must live, so a link always goes where its button says.
+SOCIAL = {"facebook": ("facebook.com", "fb.com"), "instagram": ("instagram.com",), "youtube": ("youtube.com", "youtu.be"),
+          "linkedin": ("linkedin.com",), "x": ("x.com", "twitter.com"), "whatsapp": ("wa.me", "whatsapp.com")}
+FACTS = ("status", "quality", "courses", "admission", "fees", "results", "placement", "training", "events", "facilities", "benefits", "after")
 MAX_RENT_DAYS = 30
 RENT_AHEAD = 180
 PICKUP_NOTICE_MINUTES = 60
@@ -71,6 +79,20 @@ Db = Annotated[Session, Depends(get_session)]
 
 def _error(code: int, key: str, message: str) -> HTTPException:
     return HTTPException(status_code=code, detail={"code": key, "message": message})
+
+
+def clean_link(value: str, hosts: tuple[str, ...] = ()) -> str:
+    """A plain https address, on one of the hosts when they are given."""
+    value = value.strip()
+    if not value:
+        return ""
+    parts = urlsplit(value if "://" in value else f"https://{value}")
+    host = (parts.hostname or "").removeprefix("www.").removeprefix("m.")
+    if (parts.scheme not in ("http", "https") or "." not in host or parts.username or parts.port or len(value) > 300
+            or re.search(r"[\s<>\"']", value) or (hosts and not any(host == h or host.endswith(f".{h}") for h in hosts))
+            or (hosts and len(parts.path.strip("/") + parts.query) < 2)):
+        raise ValueError("Paste the full link to your own page.")
+    return parts._replace(scheme="https", netloc=parts.hostname).geturl() if hosts else parts.geturl()
 
 
 def clean_phone(value: str, mobile: bool = False) -> str:
@@ -91,7 +113,7 @@ def clean_phone(value: str, mobile: bool = False) -> str:
 class ServiceItem(BaseModel):
     id: str = ""
     name: str = Field(min_length=2, max_length=80)
-    price: int = Field(ge=0, le=200_000)
+    price: int = Field(ge=0, le=5_000_000)
     details: str = Field(default="", max_length=240)
     unit: Literal["", "night", "day", "package"] = ""
     days: int = Field(default=1, ge=1, le=MAX_RENT_DAYS)
@@ -120,11 +142,14 @@ class SalonSummary(BaseModel):
     from_price: int | None
     photo_id: str | None
     bookable: bool
+    # Only for schools and colleges.
+    facts: dict = {}
 
 
 class SalonReview(BaseModel):
     name: str
     rating: int
+    role: str
     body: str
     booked_here: bool
     mine: bool
@@ -142,6 +167,9 @@ class SalonDetail(SalonSummary):
     services: list[ServiceItem]
     reviews: list[SalonReview]
     photo_ids: list[str]
+    # What each photo shows, in the words of the person who shared it.
+    photo_notes: dict[str, str]
+    links: dict[str, str]
 
 
 class OwnedSalon(SalonDetail):
@@ -164,6 +192,35 @@ class SalonEdit(BaseModel):
     auto_confirm: bool = False
     chairs: int = Field(default=1, ge=1, le=20)
     fssai: str = Field(default="", pattern=r"^(\d{14})?$")
+    # None leaves them as they are, for older copies of the app.
+    links: dict[str, str] | None = None
+    website: str | None = None
+    stream: str = Field(default="", max_length=12)
+    facts: dict[str, str] | None = None
+
+    @field_validator("links")
+    @classmethod
+    def _links(cls, value: dict | None) -> dict | None:
+        if value is None:
+            return None
+        if set(value) - set(SOCIAL):
+            raise ValueError("That kind of link is not supported.")
+        cleaned = {name: clean_link(link, SOCIAL[name]) for name, link in value.items()}
+        return {name: link for name, link in cleaned.items() if link}
+
+    @field_validator("website")
+    @classmethod
+    def _website(cls, value: str | None) -> str | None:
+        return None if value is None else clean_link(value)
+
+    @field_validator("facts")
+    @classmethod
+    def _facts(cls, value: dict | None) -> dict | None:
+        if value is None:
+            return None
+        if set(value) - set(FACTS) or any(len(v) > 600 for v in value.values()):
+            raise ValueError("Keep each part under 600 letters.")
+        return {k: v.strip() for k, v in value.items() if v.strip()}
 
     @field_validator("phone")
     @classmethod
@@ -186,7 +243,7 @@ class SalonEdit(BaseModel):
 
 
 class SalonCreate(SalonEdit):
-    kind: Literal["salon", *SHOP_KINDS, *RENT_KINDS, HOME] = "salon"
+    kind: Literal["salon", *SHOP_KINDS, *RENT_KINDS, *EDUCATION_KINDS, HOME] = "salon"
     name: str = Field(min_length=2, max_length=120)
     area: str = Field(min_length=2, max_length=80)
     latitude: float = Field(ge=7.95, le=8.65)
@@ -348,6 +405,7 @@ class SalonBooking(BaseModel):
 
 class ReviewCreate(BaseModel):
     rating: int = Field(ge=1, le=5)
+    role: Literal["", "student", "parent", "alumni", "staff"] = ""
     body: str = Field(default="", max_length=800)
 
 
@@ -363,7 +421,7 @@ class ReviewQueue(BaseModel):
 
 def seed_salons(session: Session) -> None:
     """Add listed salons. One that has an owner is never overwritten."""
-    everything = (*CATALOG, *SHOPS, *TRAVEL)
+    everything = (*CATALOG, *SHOPS, *TRAVEL, *EDUCATION)
     known = {r.id: r for r in session.scalars(select(SalonRecord).where(SalonRecord.id.in_([c["id"] for c in everything])))}
     for item in everything:
         record = known.get(item["id"])
@@ -443,6 +501,7 @@ class SalonRepository:
             "longitude": round(r.longitude, 2) if hide and r.longitude else r.longitude,
             "phone": "" if hide else r.phone, "serves": r.serves, "hours": r.hours,
             "hours_note": r.hours_note, **facts,
+            "facts": r.facts if r.kind in EDUCATION_KINDS else {},
             "bookable": r.status == "approved" and r.owner_id is not None and r.taking_bookings and r.kind not in VISIT_ONLY,
         }
 
@@ -506,14 +565,15 @@ class SalonRepository:
             .order_by(SalonReviewRecord.created_at.desc()).limit(100)).all()
         visited = set(self.session.scalars(select(SalonBookingRecord.customer_id).where(
             SalonBookingRecord.salon_id == r.id, SalonBookingRecord.status == "completed")))
-        photos = self.session.scalars(
-            select(SpotPhotoRecord.id).where(SpotPhotoRecord.spot_id == f"salon:{r.id}", SpotPhotoRecord.status == "approved")
-            .order_by(SpotPhotoRecord.created_at.desc()).limit(30))
+        photos = self.session.execute(
+            select(SpotPhotoRecord.id, SpotPhotoRecord.caption).where(SpotPhotoRecord.spot_id == f"salon:{r.id}", SpotPhotoRecord.status == "approved")
+            .order_by(SpotPhotoRecord.created_at.desc()).limit(30)).all()
         return self._summary(r, self._facts([r.id])[r.id], private=viewer is not None and viewer == r.owner_id) | {
             "about": r.about, "fssai": r.fssai, "prices_from": r.prices_from, "website": r.website, "source_url": r.source_url, "joined": r.owner_id is not None,
             "is_owner": viewer is not None and r.owner_id == viewer, "services": self.services(r.id),
-            "photo_ids": list(photos),
-            "reviews": [SalonReview(name=name, rating=v.rating, body=v.body, booked_here=v.author_id in visited,
+            "photo_ids": [i for i, _ in photos], "photo_notes": {i: note for i, note in photos if note},
+            "links": {} if r.kind == HOME else r.links,
+            "reviews": [SalonReview(name=name, rating=v.rating, role=v.role, body=v.body, booked_here=v.author_id in visited,
                                     mine=v.author_id == viewer, created_at=v.created_at) for v, name in reviews],
         }
 
@@ -547,6 +607,17 @@ class SalonRepository:
         for key in ("address", "phone", "serves", "about", "hours", "taking_bookings", "auto_confirm", "chairs", "fssai"):
             setattr(r, key, getattr(data, key))
         r.hours_note, r.prices_from = "", None
+        if data.links is not None and r.kind != HOME:
+            r.links = data.links
+        if data.website is not None and r.kind != HOME:
+            r.website = data.website
+        if data.facts is not None and r.kind in EDUCATION_KINDS:
+            stream = data.stream or r.facts.get("stream", "other") if r.facts else data.stream
+            if stream not in STREAMS[r.kind]:
+                raise _error(422, "stream_needed", "Choose the board or type.")
+            # Now in the institution's own words, so the old sources no longer apply.
+            same = r.facts.get("items") == data.facts if r.facts else False
+            r.facts = {"stream": stream, "items": data.facts, "sources": r.facts["sources"] if same else []}
         self.session.flush()
         # An item keeps its id, so its photo and its bookings stay attached.
         old = {s.id: s for s in self.session.scalars(select(SalonServiceRecord).where(SalonServiceRecord.salon_id == r.id))}
@@ -849,7 +920,7 @@ class SalonRepository:
         r = self.record(salon_id)
         if r.owner_id == user_id:
             raise _error(403, "own_salon", "You cannot review your own salon.")
-        self.session.merge(SalonReviewRecord(salon_id=salon_id, author_id=user_id, rating=data.rating,
+        self.session.merge(SalonReviewRecord(salon_id=salon_id, author_id=user_id, rating=data.rating, role=data.role if r.kind in EDUCATION_KINDS else "",
                                              body=data.body.strip(), created_at=datetime.now(UTC)))
         self.session.commit()
         return self.detail(salon_id, user_id)
@@ -861,8 +932,8 @@ def list_salons(session: Db) -> list[SalonSummary]:
 
 
 @router.get("/shops", response_model=list[SalonSummary])
-def list_shops(session: Db, kind: Literal["stay", "vehicle", "homefood"] | None = None) -> list[SalonSummary]:
-    return SalonRepository(session).approved((kind,) if kind else SHOP_KINDS)
+def list_shops(session: Db, kind: Literal["stay", "vehicle", "homefood", "education"] | None = None) -> list[SalonSummary]:
+    return SalonRepository(session).approved(SHOP_KINDS if kind is None else EDUCATION_KINDS if kind == "education" else (kind,))
 
 
 @router.get("/homefood", response_model=list[Dish])

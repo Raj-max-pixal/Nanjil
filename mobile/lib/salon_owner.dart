@@ -7,6 +7,7 @@ import 'city_prefs.dart';
 import 'community_photos.dart';
 import 'core/api_client.dart';
 import 'empty_state.dart';
+import 'education.dart' show eduFacts, streamName, streams;
 import 'gov_services.dart' show dial;
 import 'home_food.dart' show foodMark, foodSafetySite;
 import 'salon_booking.dart';
@@ -458,7 +459,6 @@ class _ServiceRow {
   }
 }
 
-/// Adds a salon, or edits one the person owns.
 /// What most xerox shops sell. The owner adds the prices.
 const usualPrints = [
   'A4 black and white, one page',
@@ -471,6 +471,7 @@ const usualPrints = [
   'Passport photos, 8 copies',
 ];
 
+/// Adds a salon, or edits one the person owns.
 class EditSalonScreen extends StatefulWidget {
   final Salon? salon;
 
@@ -497,6 +498,15 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
   /// The unit a price uses unless it is a package.
   String get _unit => _kind == 'stay' ? 'night' : 'day';
   bool get _shop => _kind.isNotEmpty && _kind != 'salon';
+  bool get _edu => _kind == 'school' || _kind == 'college';
+  late String _stream = _s?.stream ?? '';
+  late final _facts = {
+    for (final k in eduFacts.keys) k: TextEditingController(text: _s?.eduItems[k])
+  };
+  late final _links = {
+    for (final k in socialNames.keys) k: TextEditingController(text: _s?.links[k])
+  };
+  late final _website = TextEditingController(text: _s?.website);
   bool get _visit => visitOnlyKinds.contains(_kind);
   late String _serves = _s?.serves ?? '';
   late final List<(String, String)?> _week =
@@ -513,6 +523,9 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
 
   @override
   void dispose() {
+    for (final c in [_website, ..._facts.values, ..._links.values]) {
+      c.dispose();
+    }
     for (final c in [_name, _area, _address, _phone, _about, _fssai]) {
       c.dispose();
     }
@@ -579,6 +592,8 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
         !RegExp(r'^\d{14}$').hasMatch(_fssai.text.trim())) {
       problem = tr('Enter your 14-digit FSSAI number. You cannot sell food without it.',
           '14 இலக்க FSSAI எண்ணை எழுதவும். அது இல்லாமல் உணவு விற்க முடியாது.');
+    } else if (_edu && _stream.isEmpty) {
+      problem = tr('Choose the board or type.', 'பாடத்திட்டம் அல்லது வகையைத் தேர்ந்தெடுக்கவும்.');
     } else if (_week.any((d) => d != null && d.$1.compareTo(d.$2) >= 0)) {
       problem = tr('Closing time must be later than opening time.',
           'மூடும் நேரம் திறக்கும் நேரத்துக்குப் பிறகு இருக்க வேண்டும்.');
@@ -634,6 +649,14 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
         'auto_confirm': _auto,
         'chairs': _chairs,
         'fssai': _home ? _fssai.text.trim() : '',
+        if (!_home) ...{
+          'website': _website.text.trim(),
+          'links': {for (final e in _links.entries) e.key: e.value.text.trim()},
+        },
+        if (_edu) ...{
+          'stream': _stream,
+          'facts': {for (final e in _facts.entries) e.key: e.value.text.trim()},
+        },
       });
       if (!mounted) return;
       saySalon(
@@ -678,7 +701,10 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final k in ['salon', ...moreKinds.keys, ...shopKinds.keys])
                   salonChip(kindName(k), _kind == k,
-                      () => setState(() => _kind = k)),
+                      () => setState(() {
+                            if (_kind != k) _stream = '';
+                            _kind = k;
+                          })),
               ]),
               const SizedBox(height: 18),
               _field(_name, tr('Name', 'கடையின் பெயர்'), max: 120),
@@ -706,6 +732,29 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
             ],
             _field(_about, tr('About (optional)', 'கடையைப் பற்றி (விருப்பம்)'),
                 max: 600, lines: 3),
+            if (_edu) ...[
+              SalonHead(tr('Board or type', 'பாடத்திட்டம் அல்லது வகை')),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final x in streams[_kind]!.keys)
+                  salonChip(streamName(_kind, x), _stream == x,
+                      () => setState(() => _stream = x)),
+              ]),
+              const SizedBox(height: 14),
+              Text(
+                  tr('Write only what you can show on paper. People see that you wrote it yourself. Leave out names of students.',
+                      'ஆவணத்துடன் நிரூபிக்கக் கூடியதை மட்டும் எழுதவும். நீங்களே எழுதியது எனத் தெரியும். மாணவர் பெயர் வேண்டாம்.'),
+                  style: const TextStyle(fontSize: 13.5, height: 1.45, color: salonMuted)),
+              const SizedBox(height: 10),
+              for (final f in eduFacts.entries)
+                _field(_facts[f.key]!, tr(f.value.$1, f.value.$2), max: 600, lines: 2),
+            ],
+            if (!_home) ...[
+              const SizedBox(height: 8),
+              SalonHead(tr('Website and social pages (optional)', 'இணையதளம், சமூக ஊடகம் (விருப்பம்)')),
+              _field(_website, tr('Website', 'இணையதளம்'), max: 300, type: TextInputType.url),
+              for (final n in socialNames.entries)
+                _field(_links[n.key]!, tr('${n.value.$1} link', '${n.value.$1} இணைப்பு'), max: 300, type: TextInputType.url),
+            ],
             if (!_shop) ...[
               SalonHead(tr('Who do you serve?', 'யாருக்கான கடை?')),
               Wrap(spacing: 8, runSpacing: 8, children: [
@@ -757,6 +806,8 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
                     : tr('Vehicles and prices', 'வண்டிகளும் விலைகளும்')
                 : _home
                 ? tr('Dishes and prices', 'உணவுகளும் விலைகளும்')
+                : _edu
+                ? tr('Courses and yearly fees (optional)', 'பாடப்பிரிவுகள், ஆண்டுக் கட்டணம் (விருப்பம்)')
                 : _shop
                 ? tr('Products and prices', 'பொருட்களும் விலைகளும்')
                 : tr('Services and prices', 'சேவைகளும் விலைகளும்')),
@@ -782,7 +833,7 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
                   label: Text(_rent || _home
                       ? tr('Add another', 'மேலும் சேர்')
                       : _shop
-                      ? tr('Add a product', 'பொருள் சேர்')
+                      ? _edu ? tr('Add a course', 'பாடம் சேர்') : tr('Add a product', 'பொருள் சேர்')
                       : tr('Add a service', 'சேவை சேர்'))),
             const SizedBox(height: 14),
             SalonHead(_home
@@ -893,7 +944,7 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
             ),
           Row(children: [
             Expanded(
-                child: _field(r.price, _rent && r.unit == 'package' ? tr('Price of the package ₹', 'பேக்கேஜ் விலை ₹') : _kind == 'stay' ? tr('Price a night ₹', 'ஒரு இரவு விலை ₹') : _kind == 'vehicle' ? tr('Price a day ₹', 'ஒரு நாள் விலை ₹') : tr('Price ₹', 'விலை ₹'),
+                child: _field(r.price, _rent && r.unit == 'package' ? tr('Price of the package ₹', 'பேக்கேஜ் விலை ₹') : _kind == 'stay' ? tr('Price a night ₹', 'ஒரு இரவு விலை ₹') : _kind == 'vehicle' ? tr('Price a day ₹', 'ஒரு நாள் விலை ₹') : _edu ? tr('Fee a year ₹', 'ஆண்டுக் கட்டணம் ₹') : tr('Price ₹', 'விலை ₹'),
                     max: 6, type: TextInputType.number)),
             if (!_shop) const SizedBox(width: 10),
             if (!_shop)

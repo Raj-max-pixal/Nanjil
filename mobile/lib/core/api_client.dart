@@ -704,9 +704,9 @@ class ApiClient {
           body: {'status': status, 'reason': reason});
 
   Future<Map<String, dynamic>> reviewSalon(
-          String id, int rating, String body) =>
+          String id, int rating, String body, {String role = ''}) =>
       _authorized('POST', '/salons/$id/reviews',
-          body: {'rating': rating, 'body': body});
+          body: {'rating': rating, 'body': body, 'role': role});
 
   Future<void> deleteSalonReview(String id) =>
       _authorized('DELETE', '/salons/$id/reviews/mine');

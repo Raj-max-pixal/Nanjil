@@ -33,6 +33,7 @@ import 'notices.dart';
 import 'photo_data.dart';
 import 'platform/web_tools.dart' show cleanAddressBar;
 import 'board.dart';
+import 'education.dart';
 import 'everyday.dart';
 import 'problems.dart';
 import 'profile_screen.dart';
@@ -1015,6 +1016,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               const BoardSection(),
                               const SizedBox(height: 12),
                               const _HubRibbon(),
+                              const SizedBox(height: 12),
+                              const EducationSection(),
                               const SizedBox(height: 12),
                               const EverydaySection(),
                               const SizedBox(height: 12),
@@ -2283,7 +2286,7 @@ class KumariHubScreen extends StatelessWidget {
         Color(0xFF7C3AED), false),
     _HubFeature('Blood Connect', 'Ask for blood or join as a donor',
         Icons.bloodtype_outlined, Color(0xFFDC2626), false),
-    _HubFeature('Education Hub', 'Scholarships, exams and courses',
+    _HubFeature('Education Hub', 'Schools, colleges, fees and placements',
         Icons.school_outlined, Color(0xFF2563EB), false),
     _HubFeature('Tourism Guide', 'Places, routes and local culture',
         Icons.explore_outlined, Color(0xFF059669), false),
@@ -2352,6 +2355,7 @@ class KumariHubScreen extends StatelessWidget {
       'Blood Connect' => const BoardScreen(blood: true),
       'Lost & Found' => const BoardScreen(),
       'Everyday services' => const EverydayScreen(),
+      'Education Hub' => const EducationScreen(),
       'e-Sevai' => const ESevaiScreen(),
       'Festivals and events' => const EventsScreen(),
       'Salons and stylists' => const SalonsScreen(),
@@ -2705,6 +2709,9 @@ final _appPages = <SearchItem>[
   SearchItem('City problems', 'See, support, comment and share', Icons.forum_rounded,
       (c) => _go(c, const ProblemsScreen()),
       words: 'problem problems complaint complain issue public city நகர பிரச்சனைகள் புகார்கள் പ്രശ്നങ്ങൾ', weight: 13),
+  SearchItem('Schools and colleges', 'Fees, results, placements, reviews', Icons.school_rounded,
+      (c) => _go(c, const EducationScreen()),
+      words: 'school college education engineering medical arts cbse matriculation anna university autonomous admission placement பள்ளி கல்லூரி கல்வி பொறியியல் சேர்க்கை സ്കൂൾ കോളേജ്', weight: 18),
   SearchItem('e-Sevai', 'Centres, charges and papers you need', Icons.assignment_turned_in_rounded,
       (c) => _go(c, const ESevaiScreen()),
       words: 'esevai e sevai certificate community income nativity first graduate legal heir obc residence இ-சேவை சான்றிதழ் சாதி வருமானம் வாரிசு', weight: 17),
@@ -2818,11 +2825,6 @@ class _HubFeatureDetailScreen extends StatelessWidget {
         'Kumari Mobility' => [
             ('Transit matrix', 'Distance, time and bus numbers', Icons.grid_on_rounded, (c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const TransitMatrixScreen()))),
             ('Trains, buses and tickets', 'Official booking and live status', Icons.directions_bus_outlined, (c) => Navigator.push(c, MaterialPageRoute(builder: (_) => const TransitScreen()))),
-          ],
-        'Education Hub' => [
-            ('Scholarships', 'National Scholarship Portal', Icons.workspace_premium_outlined, (c) => openLink('https://scholarships.gov.in/')),
-            ('Jobs and career guidance', 'National Career Service', Icons.work_outline, (c) => openLink('https://www.ncs.gov.in/')),
-            ('Employment office', 'Government of Tamil Nadu', Icons.badge_outlined, (c) => openLink('https://www.tnvelaivaaippu.gov.in/')),
           ],
         'Kumari Market' => [
             ('Daily market prices', 'Agmarknet, Government of India', Icons.eco_outlined, (c) => openLink('https://agmarknet.gov.in/')),
