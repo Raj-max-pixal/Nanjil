@@ -497,24 +497,6 @@ class VaultData {
       ]);
 }
 
-class Report {
-  final String reference, title, category, description, locality, status;
-  final double? latitude, longitude;
-  final String? photoUrl;
-  const Report(this.reference, this.title, this.category, this.description,
-      this.locality, this.status, this.latitude, this.longitude, this.photoUrl);
-  factory Report.fromJson(Map<String, dynamic> json) => Report(
-      json['reference'] as String,
-      json['title'] as String,
-      json['category'] as String,
-      json['description'] as String,
-      json['locality'] as String,
-      json['status'] as String,
-      (json['latitude'] as num?)?.toDouble(),
-      (json['longitude'] as num?)?.toDouble(),
-      ApiClient.absolute(json['photo_url'] as String?));
-}
-
 class Notice {
   final String title, body, severity, author;
   final DateTime createdAt;
@@ -552,11 +534,40 @@ class ApiClient {
   Future<bool> hasSession() async =>
       (await _storage.read(key: 'access_token')) != null;
 
-  Future<List<Report>> getReports({bool mine = false}) async => (mine
-          ? await _authorizedList('/complaints/mine')
-          : await _getList('/complaints'))
-      .map(Report.fromJson)
-      .toList();
+  // City problems ----------------------------------------------------------
+  Future<List<Map<String, dynamic>>> getProblems({bool mine = false}) async =>
+      mine || await hasSessionSafe()
+          ? _authorizedList(mine ? '/problems/mine' : '/problems')
+          : _getList('/problems');
+
+  Future<Map<String, dynamic>> getProblem(String id) async =>
+      await hasSessionSafe()
+          ? _authorized('GET', '/problems/$id')
+          : _request('GET', '/problems/$id');
+
+  Future<Map<String, dynamic>> supportProblem(String id, bool on) =>
+      _authorized(on ? 'POST' : 'DELETE', '/problems/$id/support');
+
+  Future<Map<String, dynamic>> markProblemFixed(String id, bool fixed) =>
+      _authorized('POST', '/problems/$id/fixed', body: {'fixed': fixed});
+
+  Future<Map<String, dynamic>> commentOnProblem(String id, String body) =>
+      _authorized('POST', '/problems/$id/comments', body: {'body': body});
+
+  Future<Map<String, dynamic>> deleteProblemComment(String id, String comment) =>
+      _authorized('DELETE', '/problems/$id/comments/$comment');
+
+  Future<void> deleteProblem(String id) => _authorized('DELETE', '/problems/$id');
+
+  Future<void> flagProblem(String kind, String id, String reason) =>
+      _authorized('POST', '/problem-flags/$kind/$id', body: {'reason': reason});
+
+  Future<List<Map<String, dynamic>>> getProblemFlags() =>
+      _authorizedList('/admin/problem-flags');
+
+  Future<void> decideProblemFlag(String kind, String id, bool remove) =>
+      _authorized('POST', '/admin/problem-flags/$kind/$id',
+          body: {'remove': remove});
 
   /// Photos come back as a path on the API server.
   static String? absolute(String? url) => url != null && url.startsWith('/')
@@ -914,10 +925,12 @@ class ApiClient {
     required String category,
     required String description,
     required String locality,
+    bool showName = false,
     double? latitude,
     double? longitude,
   }) async {
     final data = await _authorized('POST', '/complaints', body: {
+      'show_name': showName,
       'title': title,
       'category': category,
       'description': description,

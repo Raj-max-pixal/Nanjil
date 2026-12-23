@@ -13,6 +13,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.orm import Mapped, deferred, mapped_column
 
@@ -381,6 +382,9 @@ class ComplaintRecord(Base):
     latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     photo_url: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    show_name: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # Empty while public. "reported" waits for a moderator; "removed" and "deleted" are final.
+    hidden: Mapped[str] = mapped_column(String(10), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now
     )
@@ -391,6 +395,27 @@ class ComplaintRecord(Base):
     __table_args__ = (
         Index("ix_complaints_app_queue", "status", "created_at"),
     )
+
+
+class ProblemSupportRecord(Base):
+    """Someone who faces the same problem."""
+
+    __tablename__ = "problem_supports"
+
+    problem_id: Mapped[str] = mapped_column(ForeignKey("complaints_app.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class ProblemCommentRecord(Base):
+    __tablename__ = "problem_comments"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    problem_id: Mapped[str] = mapped_column(ForeignKey("complaints_app.id", ondelete="CASCADE"), index=True)
+    author_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), index=True)
+    body: Mapped[str] = mapped_column(String(800))
+    hidden: Mapped[str] = mapped_column(String(10), default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
 class ComplaintHistoryRecord(Base):

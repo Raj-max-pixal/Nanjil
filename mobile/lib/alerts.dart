@@ -4,6 +4,7 @@ import 'city_prefs.dart';
 import 'core/api_client.dart';
 import 'notices.dart';
 import 'platform/web_tools.dart';
+import 'problems.dart';
 import 'salon_booking.dart';
 import 'salon_owner.dart';
 import 'salons.dart';
@@ -11,10 +12,17 @@ import 'ui/auth_prompt.dart';
 
 /// Opens the page an alert is about.
 Future<void> openAlertPage(BuildContext context, String go) async {
+  if (go.startsWith('problem-') && go != 'problem-mine' && go != 'problem-review') {
+    await Navigator.push(context,
+        MaterialPageRoute(builder: (_) => ProblemScreen(go.substring(8))));
+    return;
+  }
   final screen = switch (go) {
     'bookings' => const MySalonBookingsScreen(),
     'desk' => const SalonDeskScreen(),
     'review' => const ReviewSalonsScreen(),
+    'problem-mine' => const ProblemsScreen(mine: true),
+    'problem-review' => const ReviewProblemsScreen(),
     _ => const NoticesScreen(),
   };
   if (!await ensureSignedIn(context) || !context.mounted) return;

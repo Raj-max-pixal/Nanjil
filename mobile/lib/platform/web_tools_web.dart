@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
@@ -44,3 +45,15 @@ Future<String> pushState() async =>
 Future<String> startPush(String key) async =>
     (await _push?.start(key.toJS).toDart)?.toDart ?? '';
 Future<String> stopPush() async => (await _push?.stop().toDart)?.toDart ?? '';
+
+/// Opens the phone's own share menu. False where there is none.
+Future<bool> shareLink(String text, String url) async {
+  final nav = web.window.navigator;
+  if (!nav.has('share')) return false;
+  try {
+    await nav.share(web.ShareData(text: text, url: url)).toDart;
+  } catch (_) {
+    // Closing the menu also lands here.
+  }
+  return true;
+}

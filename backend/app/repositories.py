@@ -109,7 +109,7 @@ class ComplaintRepository:
         self.session = session
 
     def list(self, status_filter: str | None = None) -> list[Complaint]:
-        query = select(ComplaintRecord).order_by(ComplaintRecord.created_at.desc())
+        query = select(ComplaintRecord).where(ComplaintRecord.hidden == "").order_by(ComplaintRecord.created_at.desc())
         if status_filter:
             query = query.where(ComplaintRecord.status == status_filter)
         records = self.session.scalars(query).all()
@@ -117,13 +117,13 @@ class ComplaintRepository:
 
     def mine(self, reporter_id: str) -> "list[Complaint]":
         records = self.session.scalars(
-            select(ComplaintRecord).where(ComplaintRecord.reporter_id == reporter_id)
+            select(ComplaintRecord).where(ComplaintRecord.reporter_id == reporter_id, ComplaintRecord.hidden != "deleted")
             .order_by(ComplaintRecord.created_at.desc()).limit(100)).all()
         return [complaint_schema(record) for record in records]
 
     def get(self, complaint_id: str) -> Complaint | None:
         record = self.session.get(ComplaintRecord, complaint_id)
-        return complaint_schema(record) if record else None
+        return complaint_schema(record) if record and not record.hidden else None
 
     def create(self, payload: ComplaintCreate, reporter_id: str | None = None) -> Complaint:
         stamp = datetime.now(UTC)
@@ -137,6 +137,7 @@ class ComplaintRepository:
             description=payload.description,
             locality=payload.locality,
             reporter_id=reporter_id,
+            show_name=payload.show_name,
             # About 10 metres: enough to find a pothole.
             latitude=None if payload.latitude is None else round(payload.latitude, 4),
             longitude=None if payload.longitude is None else round(payload.longitude, 4),
