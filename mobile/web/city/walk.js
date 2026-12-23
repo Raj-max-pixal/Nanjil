@@ -1,4 +1,4 @@
-/* Walk mode for People of Kumari.
+/* Walk mode for Kumari People.
  * A low-poly avatar you steer through the district. Real OpenStreetMap
  * buildings, shops, trees and parks are fetched live (Overpass) in tiles
  * around you as you walk. Nothing here is invented: if OSM has no tree on a

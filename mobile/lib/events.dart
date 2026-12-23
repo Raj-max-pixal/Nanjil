@@ -283,7 +283,9 @@ class EventTags extends StatelessWidget {
 class EventsScreen extends StatefulWidget {
   final bool mine;
   final List<CityEvent>? events;
-  const EventsScreen({super.key, this.mine = false, this.events});
+  /// Which chip is chosen when the page opens, such as 'holiday'.
+  final String filter;
+  const EventsScreen({super.key, this.mine = false, this.events, this.filter = ''});
   @override
   State<EventsScreen> createState() => _EventsScreenState();
 }
@@ -292,7 +294,8 @@ class _EventsScreenState extends State<EventsScreen> {
   late List<CityEvent>? _all = widget.events;
   late bool _mine = widget.mine;
   bool _failed = false;
-  String _filter = '', _q = '';
+  late String _filter = widget.filter;
+  String _q = '';
 
   @override
   void initState() {

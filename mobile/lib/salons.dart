@@ -244,6 +244,10 @@ String servesText(String s) => switch (s) {
       _ => '',
     };
 
+/// A search on Google Maps for this place, where its photos and ratings live.
+String googleMapsSearch(Salon s) =>
+    'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent('${s.name}, ${s.address.isEmpty ? s.area : s.address}, Kanyakumari district')}';
+
 void salonRoute(Salon s) => openLink(s.hasPoint
     ? 'https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}'
     : 'https://www.google.com/maps/dir/?api=1&destination=${Uri.encodeComponent('${s.name}, ${s.address}')}');
@@ -849,6 +853,13 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
 
   List<Widget> _content(Salon s) => [
         _photos(s),
+        // Google's photos and ratings may not be copied into the app, so open them on Google.
+        Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+                onPressed: () => openLink(googleMapsSearch(s)),
+                icon: const Icon(Icons.star_rounded, size: 18),
+                label: Text(tr('Photos and ratings on Google Maps', 'Google Maps-இல் படங்கள், மதிப்பீடு')))),
         if (s.isEducation)
           Padding(
             padding: const EdgeInsets.only(top: 8),

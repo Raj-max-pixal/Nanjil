@@ -775,7 +775,7 @@ class _MapWithPeople extends StatelessWidget {
               child: const Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.public_rounded, color: lime, size: 20),
                 SizedBox(width: 8),
-                Text('People of Kumari · 3D',
+                Text('Kumari People · 3D',
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 13,
@@ -803,7 +803,7 @@ class _PeopleBanner extends StatelessWidget {
           Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('People of Kumari',
+              const Text('Kumari People',
                   style: TextStyle(
                       color: Colors.white,
                       fontSize: 20,
@@ -1043,6 +1043,7 @@ class HomeCategories extends StatelessWidget {
         ('Government services', 'அரசு சேவைகள்', Icons.account_balance_rounded, const Color(0xFF14235E), (c) => const CategoryPage('services')),
         ('Community & safety', 'சமூகம், பாதுகாப்பு', Icons.campaign_rounded, const Color(0xFF8A1C1C), (c) => const CategoryPage('community')),
         ('Events', 'நிகழ்ச்சிகள்', Icons.celebration_rounded, const Color(0xFF6D28D9), (c) => const EventsScreen()),
+        ('Holidays', 'விடுமுறை நாட்கள்', Icons.event_available_rounded, const Color(0xFF0B5A35), (c) => const EventsScreen(filter: 'holiday')),
         ('Movies', 'திரைப்படங்கள்', Icons.local_movies_rounded, const Color(0xFF9F1239), (c) => const MoviesScreen()),
         ('Games', 'விளையாட்டு', Icons.sports_esports_rounded, const Color(0xFF6D28D9), (c) => const ShopsScreen(kind: 'games')),
         ('Pixel map', 'பிக்சல் வரைபடம்', Icons.grid_view_rounded, const Color(0xFF0F766E), (c) => const PixelMapOpener()),
@@ -2143,14 +2144,14 @@ class KumariHubScreen extends StatelessWidget {
         Icons.account_balance_rounded, Color(0xFF14235E), false),
     _HubFeature('Emergency helplines', 'One-tap police, fire, ambulance',
         Icons.sos_rounded, Color(0xFFDC2626), false),
-    _HubFeature('People of Kumari', 'Explore the district in 3D and meet its people',
+    _HubFeature('Kumari People', 'Explore the district in 3D and meet its people',
         Icons.public_rounded, Color(0xFFFF4D8D), true),
     _HubFeature('Put me on the map', 'Become a character in the 3D city',
         Icons.person_pin_circle_outlined, Color(0xFF7C3AED), false),
   ];
 
   void _open(BuildContext context, _HubFeature feature) {
-    if (feature.title == 'People of Kumari') {
+    if (feature.title == 'Kumari People') {
       openCityMap();
       return;
     }

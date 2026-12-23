@@ -534,7 +534,7 @@ class AnnouncementRecord(Base):
 
 
 class CityPersonRecord(Base):
-    """An opt-in pin on the 3D "People of Kumari" map (one per account)."""
+    """An opt-in pin on the 3D "Kumari People" map (one per account)."""
 
     __tablename__ = "city_people"
 
