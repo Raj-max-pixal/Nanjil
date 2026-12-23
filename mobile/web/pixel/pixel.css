@@ -1,0 +1,25 @@
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#1c1f2b;font:700 14px/1.3 ui-monospace,Menlo,Consolas,monospace;color:#1c1f2b}
+#map{position:absolute;inset:0}
+#map canvas{image-rendering:pixelated}
+header{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:6px;align-items:center}
+header b{background:#1c1f2b;color:#d8f34e;padding:10px 12px;white-space:nowrap}
+button,#back,#fix,#q,#strip button,#results li{font:inherit;color:inherit;background:#fff8e7;border:3px solid #1c1f2b;border-radius:0;box-shadow:3px 3px 0 #1c1f2b;cursor:pointer;text-decoration:none}
+button,#back,#fix{min-width:40px;height:40px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center}
+button[aria-pressed=true]{background:#d8f34e}
+#q{flex:1;min-width:0;height:40px;padding:0 10px;cursor:text}
+#results{position:absolute;top:56px;left:8px;right:8px;max-width:460px;max-height:45vh;overflow:auto;margin:0;padding:0;list-style:none}
+#results li{padding:10px;margin-bottom:4px}
+#tools{position:absolute;right:10px;top:62px;display:flex;flex-direction:column;gap:8px}
+#strip{position:absolute;left:0;right:0;bottom:22px;display:flex;gap:8px;overflow-x:auto;padding:6px 8px}
+#strip button{flex:0 0 auto}
+#credit{position:absolute;left:0;right:0;bottom:0;margin:0;padding:3px 8px;background:#1c1f2bdd;color:#fff;font-size:10.5px}
+#credit a{color:#d8f34e}
+#note{position:absolute;left:50%;bottom:82px;transform:translateX(-50%);background:#1c1f2b;color:#fff;padding:8px 12px;max-width:92vw;text-align:center}
+#note:empty{display:none}
+.spot,.area,.memory{font:700 11px/1.2 ui-monospace,Menlo,monospace;background:#fff8e7;border:2px solid #1c1f2b;padding:3px 6px;white-space:nowrap;cursor:pointer}
+.area{background:#1c1f2bcc;color:#fff;border:0;cursor:default}
+.memory{background:#ffd6e0}
+body.plain .spot,body.plain .area{display:none}
+.maplibregl-popup-content{border:3px solid #1c1f2b;border-radius:0;box-shadow:4px 4px 0 #1c1f2b;font:600 13px/1.4 system-ui,sans-serif}
+@media (max-width:520px){header b{display:none}}

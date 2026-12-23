@@ -67,6 +67,7 @@ const auroraBlue = Color(0xFF4F8CFF);
 const auroraPink = Color(0xFFFF6FB1);
 const auroraMint = Color(0xFF62E6C6);
 const lime = Color(0xFFC8FF4D);
+const pixelUrl = 'https://namma-kumari-web-2kf8.onrender.com/pixel/index.html';
 const walkUrl = 'https://namma-kumari-web-2kf8.onrender.com/walk/index.html?lat=8.1777&lng=77.4344';
 
 class NammaKumariApp extends StatelessWidget {
@@ -1042,6 +1043,7 @@ class HomeCategories extends StatelessWidget {
         ('Events', 'நிகழ்ச்சிகள்', Icons.celebration_rounded, const Color(0xFF6D28D9), (c) => const EventsScreen()),
         ('Movies', 'திரைப்படங்கள்', Icons.local_movies_rounded, const Color(0xFF9F1239), (c) => const MoviesScreen()),
         ('Games', 'விளையாட்டு', Icons.sports_esports_rounded, const Color(0xFF6D28D9), (c) => const ShopsScreen(kind: 'games')),
+        ('Pixel map', 'பிக்சல் வரைபடம்', Icons.grid_view_rounded, const Color(0xFF0F766E), (c) => const PixelMapOpener()),
         ('Charity', 'தர்மம்', Icons.volunteer_activism_rounded, const Color(0xFF14532D), (c) => const CharityScreen()),
         ('Green Kumari', 'பசுமைக் குமரி', Icons.park_rounded, const Color(0xFF3F6212), (c) => const GreenScreen()),
         ('Emergency help, 24/7', 'அவசர உதவி', Icons.sos_rounded, const Color(0xFFDC2626), (c) => const HelplinesScreen()),
@@ -1080,6 +1082,33 @@ class HomeCategories extends StatelessWidget {
               ),
           ]);
         }),
+      );
+}
+
+/// The pixel-art map is a web page of its own, so this opens it.
+class PixelMapOpener extends StatelessWidget {
+  const PixelMapOpener({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(tr('Pixel Nagercoil', 'பிக்சல் நாகர்கோவில்'))),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.grid_view_rounded, size: 56, color: Color(0xFF0F766E)),
+              const SizedBox(height: 14),
+              Text(tr('The district as a pixel-art city map. Search places, turn it, and pin your memories.',
+                  'மாவட்டம் பிக்சல் ஓவிய வரைபடமாக. இடங்களைத் தேடுங்கள், திருப்புங்கள், நினைவுகளைக் குறியுங்கள்.'),
+                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.5)),
+              const SizedBox(height: 18),
+              FilledButton.icon(
+                  onPressed: () => launchUrl(Uri.parse(pixelUrl)),
+                  icon: const Icon(Icons.map_rounded),
+                  label: Text(tr('Open the map', 'வரைபடத்தைத் திற'))),
+            ]),
+          ),
+        ),
       );
 }
 
