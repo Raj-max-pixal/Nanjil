@@ -488,6 +488,14 @@ class BookingDoneScreen extends StatelessWidget {
                     style: const TextStyle(fontSize: 14.5, height: 1.5)),
               ),
             const AlertSwitch(),
+            if (b.kind == 'print')
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                    tr('Now send your file to the shop on WhatsApp or bring it on a pen drive. This app does not see your file. For ID copies, ask the shop to delete it after printing.',
+                        'இப்போது கோப்பை வாட்ஸ்அப்பில் கடைக்கு அனுப்பவும் அல்லது பென் டிரைவில் கொண்டு செல்லவும். இந்த ஆப் கோப்பைப் பார்க்காது. அடையாள அட்டை என்றால், அச்சிட்ட பின் நீக்கச் சொல்லவும்.'),
+                    style: const TextStyle(fontSize: 14, height: 1.5)),
+              ),
             Wrap(spacing: 8, runSpacing: 8, children: [
               if (isMobile(b.salonPhone))
                 FilledButton.icon(

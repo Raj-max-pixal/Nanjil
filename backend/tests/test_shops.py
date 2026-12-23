@@ -73,6 +73,19 @@ def test_malls_and_salons_take_no_orders(client, people, store, shop):  # noqa: 
     assert order(client, maria, shop).status_code == 409
 
 
+def test_copies_go_by_the_hundred_but_groceries_do_not(client, db, people, store):  # noqa: F811
+    maria = people[1]
+    assert order(client, maria, store, items=((0, 51),)).status_code == 422
+    db.get(SalonRecord, store["id"]).kind = "print"
+    db.commit()
+    assert order(client, maria, store, items=((0, 400),)).status_code == 201
+    assert order(client, maria, store, items=((0, 1001),)).status_code == 422
+    db.get(SalonRecord, store["id"]).kind = "medical"
+    db.commit()
+    assert order(client, maria, store).status_code == 409
+    assert store["id"] in [s["id"] for s in client.get(f"{API}/shops").json()]
+
+
 def test_order_journey(client, people, store, monkeypatch):  # noqa: F811
     owner, maria, _ = people
     made = order(client, maria, store).json()

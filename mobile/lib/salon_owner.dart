@@ -459,6 +459,18 @@ class _ServiceRow {
 }
 
 /// Adds a salon, or edits one the person owns.
+/// What most xerox shops sell. The owner adds the prices.
+const usualPrints = [
+  'A4 black and white, one page',
+  'A4 colour, one page',
+  'A4 both sides, black and white',
+  'A3 black and white, one page',
+  'Scan to PDF, one page',
+  'Lamination, A4',
+  'Spiral binding',
+  'Passport photos, 8 copies',
+];
+
 class EditSalonScreen extends StatefulWidget {
   final Salon? salon;
 
@@ -485,7 +497,7 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
   /// The unit a price uses unless it is a package.
   String get _unit => _kind == 'stay' ? 'night' : 'day';
   bool get _shop => _kind.isNotEmpty && _kind != 'salon';
-  bool get _visit => _kind == 'mall' || _kind == 'market';
+  bool get _visit => visitOnlyKinds.contains(_kind);
   late String _serves = _s?.serves ?? '';
   late final List<(String, String)?> _week =
       _s?.hours?.toList() ?? List.filled(7, ('09:00', '20:00'), growable: true);
@@ -748,6 +760,20 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
                 : _shop
                 ? tr('Products and prices', 'பொருட்களும் விலைகளும்')
                 : tr('Services and prices', 'சேவைகளும் விலைகளும்')),
+            if (_kind == 'print' && _rows.every((r) => r.name.text.trim().isEmpty))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: OutlinedButton.icon(
+                    onPressed: () => setState(() {
+                          _rows
+                            ..clear()
+                            ..addAll([
+                              for (final n in usualPrints) _ServiceRow()..name.text = n
+                            ]);
+                        }),
+                    icon: const Icon(Icons.playlist_add_rounded, size: 18),
+                    label: Text(tr('Fill in the usual items', 'வழக்கமானவற்றைச் சேர்'))),
+              ),
             for (final (i, r) in _rows.indexed) _service(i, r),
             if (_rows.length < (_shop ? 300 : 40))
               TextButton.icon(

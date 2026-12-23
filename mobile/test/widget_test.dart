@@ -19,6 +19,7 @@ import 'package:namma_kumari/day_planner.dart';
 import 'package:namma_kumari/delete_account.dart';
 import 'package:namma_kumari/documents.dart';
 import 'package:namma_kumari/events.dart';
+import 'package:namma_kumari/everyday.dart';
 import 'package:namma_kumari/gov_services.dart';
 import 'package:namma_kumari/helplines_screen.dart';
 import 'package:namma_kumari/home_food.dart';
@@ -791,6 +792,51 @@ void main() {
     expect(guess.ics, contains('DTEND;VALUE=DATE:${on(70).replaceAll('-', '')}'));
     expect(Uri.parse(later.googleLink).queryParameters['dates'],
         '${on(40)}/${on(41)}'.replaceAll('-', ''));
+  });
+
+  testWidgets('everyday services and e-Sevai papers', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    addTearDown(() => tamilOn.value = false);
+    expect({for (final d in dailies) d.id}.length, dailies.length);
+    for (final d in dailies) {
+      expect(dailyGroups.containsKey(d.group), isTrue, reason: d.id);
+      expect(d.kind.isEmpty || shopKinds.containsKey(d.kind), isTrue, reason: d.id);
+    }
+    expect(mapSearch('xerox shop', 'Thuckalay'), contains('xerox%20shop%20near%20Thuckalay'));
+    for (final tamil in [true, false]) {
+      tamilOn.value = tamil;
+      for (final width in [340.0, 1000.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 14000));
+        for (final page in [
+          const EverydayScreen(listed: {'print': 2}),
+          const EverydayScreen(listed: {}, query: 'zzz'),
+          for (final c in certificates) ESevaiScreen(certificate: c.id),
+          const Scaffold(body: EverydaySection()),
+          const EditSalonScreen(null, kind: 'print'),
+        ]) {
+          await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+      }
+    }
+    Future<void> show(Widget page) async {
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
+      await tester.pump();
+    }
+
+    await show(const EverydayScreen(listed: {'print': 2}, query: 'xerox'));
+    expect(find.text('2 in the app'), findsOneWidget);
+    expect(find.text('Book a gas cylinder'), findsNothing);
+    await show(const ESevaiScreen());
+    expect(find.text('0 of 4 ready · charge ₹60'), findsOneWidget);
+    await tester.tap(find.text('Your photo'));
+    await tester.pump();
+    expect(find.text('1 of 4 ready · charge ₹60'), findsOneWidget);
+    await show(const EditSalonScreen(null, kind: 'print'));
+    await tester.tap(find.text('Fill in the usual items'));
+    await tester.pump();
+    expect(find.text('Spiral binding'), findsOneWidget);
   });
 
   testWidgets('lost, found and blood posts keep numbers private', (tester) async {
