@@ -33,6 +33,7 @@ import 'notices.dart';
 import 'photo_data.dart';
 import 'platform/web_tools.dart' show cleanAddressBar;
 import 'board.dart';
+import 'everyday.dart';
 import 'problems.dart';
 import 'profile_screen.dart';
 import 'saved_places.dart';
@@ -1015,6 +1016,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 12),
                               const _HubRibbon(),
                               const SizedBox(height: 12),
+                              const EverydaySection(),
+                              const SizedBox(height: 12),
                               const GovSection(),
                               const SizedBox(height: 12),
                               const ShopsSection(),
@@ -1311,6 +1314,7 @@ class _GenZStories extends StatelessWidget {
               (const Story(name: 'Tourism', initials: 'KK', assetPath: 'assets/images/vivekananda-rock.png'), () => const TourismScreen()),
               (const Story(name: 'Threads', initials: 'NG', assetPath: 'assets/images/muttom-lighthouse.png'), () => const ThreadsScreen()),
               (const Story(name: 'Food', initials: '🍛'), () => const DirectoryScreen('food')),
+              (const Story(name: 'Services', initials: '🧰'), () => const EverydayScreen()),
               (const Story(name: 'Problems', initials: '⚠'), () => const ProblemsScreen()),
               (const Story(name: 'Shops', initials: '🛍'), () => const LocalEconomyScreen()),
               (const Story(name: 'Events', initials: '🎉'), () => const EventsScreen()),
@@ -2289,6 +2293,10 @@ class KumariHubScreen extends StatelessWidget {
         Icons.storefront_outlined, Color(0xFFEA580C), false),
     _HubFeature('District Alerts', 'Verified weather and safety updates',
         Icons.warning_amber_rounded, Color(0xFFD97706), false),
+    _HubFeature('Everyday services', 'Xerox, gas, ATM, repair and more',
+        Icons.apps_rounded, Color(0xFF5B2BC4), false),
+    _HubFeature('e-Sevai', 'Centres, charges and papers you need',
+        Icons.assignment_turned_in_rounded, Color(0xFF0F766E), false),
     _HubFeature('Lost & Found', 'Phones, wallets, keys and pets',
         Icons.search_rounded, Color(0xFF475569), false),
     _HubFeature('Plan my day', 'A route through real places near you',
@@ -2343,6 +2351,8 @@ class KumariHubScreen extends StatelessWidget {
       'City problems' => const ProblemsScreen(),
       'Blood Connect' => const BoardScreen(blood: true),
       'Lost & Found' => const BoardScreen(),
+      'Everyday services' => const EverydayScreen(),
+      'e-Sevai' => const ESevaiScreen(),
       'Festivals and events' => const EventsScreen(),
       'Salons and stylists' => const SalonsScreen(),
       'Put me on the map' => const JoinCityScreen(),
@@ -2695,6 +2705,13 @@ final _appPages = <SearchItem>[
   SearchItem('City problems', 'See, support, comment and share', Icons.forum_rounded,
       (c) => _go(c, const ProblemsScreen()),
       words: 'problem problems complaint complain issue public city நகர பிரச்சனைகள் புகார்கள் പ്രശ്നങ്ങൾ', weight: 13),
+  SearchItem('e-Sevai', 'Centres, charges and papers you need', Icons.assignment_turned_in_rounded,
+      (c) => _go(c, const ESevaiScreen()),
+      words: 'esevai e sevai certificate community income nativity first graduate legal heir obc residence இ-சேவை சான்றிதழ் சாதி வருமானம் வாரிசு', weight: 17),
+  for (final d in dailies)
+    if (d.id != 'esevai' && d.id != 'hospital' && d.id != 'problem')
+      SearchItem(d.en, d.ta, d.icon, (c) => _go(c, EverydayScreen(query: d.en)),
+          words: '${d.words} ${d.ta} ${d.find}', weight: 9),
   SearchItem('Blood needed', 'Ask for blood or join as a donor', Icons.bloodtype_rounded,
       (c) => _go(c, const BoardScreen(blood: true)),
       words: 'blood donor donate donation bank unit இரத்தம் ரத்தம் கொடையாளர் രക്തം രക്തദാനം', weight: 18),

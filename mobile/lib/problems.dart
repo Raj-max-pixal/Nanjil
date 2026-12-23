@@ -26,6 +26,10 @@ const problemKinds = <String, (String, IconData)>{
   'Drainage': ('வடிகால்', Icons.water_damage_outlined),
   'Electricity': ('மின்சாரம்', Icons.bolt_rounded),
   'Streetlight': ('தெருவிளக்கு', Icons.lightbulb_outline_rounded),
+  'Stray animals': ('தெருநாய், கால்நடை', Icons.pets_rounded),
+  'Mosquitoes': ('கொசு', Icons.pest_control_rounded),
+  'Risky tree': ('ஆபத்தான மரம்', Icons.park_outlined),
+  'Public toilet': ('பொதுக் கழிப்பறை', Icons.wc_rounded),
   'Public transport': ('பொதுப் போக்குவரத்து', Icons.directions_bus_outlined),
   'Other': ('மற்றவை', Icons.more_horiz_rounded),
 };

@@ -28,6 +28,19 @@ const shopKinds = <String, (String, String, IconData)>{
   'home': ('Home and hardware', 'வீட்டுப் பொருட்கள்', Icons.home_repair_service_rounded),
   'books': ('Books', 'புத்தகங்கள்', Icons.menu_book_rounded),
   'craft': ('Crafts and local makers', 'கைவினை', Icons.palette_rounded),
+  'print': ('Xerox, print and e-Sevai', 'ஜெராக்ஸ், பிரிண்ட், இ-சேவை', Icons.print_rounded),
+  'laundry': ('Laundry', 'சலவை', Icons.local_laundry_service_rounded),
+  'tailor': ('Tailors', 'தையல்', Icons.design_services_rounded),
+  'repair': ('Phone and computer repair', 'போன், கணினி பழுது', Icons.phonelink_setup_rounded),
+  'garage': ('Garages', 'மெக்கானிக்', Icons.car_repair_rounded),
+  'medical': ('Medical shops', 'மருந்துக் கடைகள்', Icons.local_pharmacy_rounded),
+  'optical': ('Opticians', 'கண் கண்ணாடி', Icons.visibility_rounded),
+  'photo': ('Photo studios', 'ஸ்டுடியோ', Icons.photo_camera_rounded),
+  'tuition': ('Tuition and classes', 'டியூஷன், வகுப்புகள்', Icons.school_rounded),
+  'gym': ('Gyms', 'ஜிம்', Icons.fitness_center_rounded),
+  'pet': ('Pets and vets', 'செல்லப் பிராணி', Icons.pets_rounded),
+  'courier': ('Couriers', 'கூரியர்', Icons.local_shipping_rounded),
+  'water': ('Water supply', 'தண்ணீர்', Icons.water_drop_rounded),
   'other': ('Other shops', 'மற்ற கடைகள்', Icons.store_rounded),
 };
 
@@ -353,9 +366,12 @@ class _OrderScreenState extends State<OrderScreen> {
     ];
   }
 
+  /// A print job can be hundreds of pages.
+  int get _limit => _shop.kind == 'print' ? 1000 : 50;
+
   void _change(String id, int by) => setState(() {
         final n = (_basket[id] ?? 0) + by;
-        n <= 0 ? _basket.remove(id) : _basket[id] = n.clamp(1, 50);
+        n <= 0 ? _basket.remove(id) : _basket[id] = n.clamp(1, _limit);
       });
 
   Future<void> _send() async {
@@ -551,7 +567,7 @@ class _OrderScreenState extends State<OrderScreen> {
 
   Widget _item(SalonService v) {
     final n = _basket[v.id] ?? 0;
-    final most = v.stock == null || v.stock! > 50 ? 50 : v.stock!;
+    final most = v.stock == null || v.stock! > _limit ? _limit : v.stock!;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(children: [
@@ -582,6 +598,10 @@ class _OrderScreenState extends State<OrderScreen> {
             tooltip: tr('Add ${v.name}', '${v.name} சேர்'),
             onPressed: n >= most ? null : () => _change(v.id, 1),
             icon: const Icon(Icons.add_circle_rounded, color: salonViolet)),
+        if (_shop.kind == 'print')
+          TextButton(
+              onPressed: n >= most ? null : () => _change(v.id, 10),
+              child: const Text('+10')),
       ]),
     );
   }

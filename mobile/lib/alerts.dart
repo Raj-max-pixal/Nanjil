@@ -6,6 +6,7 @@ import 'events.dart';
 import 'notices.dart';
 import 'platform/web_tools.dart';
 import 'board.dart';
+import 'everyday.dart';
 import 'problems.dart';
 import 'salon_booking.dart';
 import 'salon_owner.dart';
@@ -27,6 +28,11 @@ Future<void> openAlertPage(BuildContext context, String go) async {
   if (go.startsWith('board-') && go != 'board-mine' && go != 'board-review') {
     await Navigator.push(context,
         MaterialPageRoute(builder: (_) => BoardPostScreen(go.substring(6))));
+    return;
+  }
+  if (go == 'esevai' || go == 'everyday') {
+    await Navigator.push(context, MaterialPageRoute(
+        builder: (_) => go == 'esevai' ? const ESevaiScreen() : const EverydayScreen()));
     return;
   }
   final screen = switch (go) {

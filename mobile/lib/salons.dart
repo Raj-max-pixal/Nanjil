@@ -123,7 +123,7 @@ class Salon {
   bool get isShop => kind != 'salon';
 
   /// A mall or market has many sellers, so there is nobody to ask.
-  bool get visitOnly => kind == 'mall' || kind == 'market';
+  bool get visitOnly => visitOnlyKinds.contains(kind);
 
   /// Booked by date: a room, a vehicle or a package.
   bool get isRent => kind == 'stay' || kind == 'vehicle';
@@ -229,6 +229,9 @@ void saySalon(BuildContext context, String text) =>
 String salonError(Object e) => e is ApiException
     ? e.message
     : tr('Something went wrong. Try again.', 'பிழை ஏற்பட்டது. மீண்டும் முயலவும்.');
+
+/// Many sellers, medicines, or classes: nothing to order and collect.
+const visitOnlyKinds = {'mall', 'market', 'medical', 'tuition', 'gym'};
 
 /// Page frame shared by the salon screens.
 class SalonPage extends StatelessWidget {

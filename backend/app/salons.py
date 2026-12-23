@@ -46,9 +46,13 @@ NOTICE_MINUTES = 30
 MAX_UPCOMING = 4
 HOLDS_CHAIR = ("requested", "confirmed")
 OPEN = (*HOLDS_CHAIR, "ready")
-SHOP_KINDS = ("grocery", "mall", "market", "clothes", "jewellery", "electronics", "home", "books", "bakery", "food", "craft", "other")
-# Places with many sellers have nobody to take one order.
-VISIT_ONLY = ("mall", "market")
+SHOP_KINDS = ("grocery", "mall", "market", "clothes", "jewellery", "electronics", "home", "books", "bakery", "food", "craft",
+              "print", "laundry", "tailor", "repair", "garage", "medical", "optical", "photo", "tuition", "gym", "pet", "courier", "water", "other")
+# Places with many sellers have nobody to take one order. Medicines need a
+# prescription checked in person, and classes and gyms have nothing to collect.
+VISIT_ONLY = ("mall", "market", "medical", "tuition", "gym")
+MAX_QUANTITY = 50
+MAX_COPIES = 1000
 # Booked by date: rooms by the night, vehicles by the day, or a package.
 RENT_KINDS = ("stay", "vehicle")
 HOME = "homefood"
@@ -245,7 +249,7 @@ class BookingCreate(BaseModel):
 
 class OrderLine(BaseModel):
     id: str
-    quantity: int = Field(ge=1, le=50)
+    quantity: int = Field(ge=1, le=1000)
 
 
 class OrderCreate(BaseModel):
@@ -760,6 +764,8 @@ class SalonRepository:
             if line.id not in sold:
                 raise _error(409, "items_changed", "The shop changed its price list. Open the shop again.")
             wanted[line.id] += line.quantity
+            if wanted[line.id] > (MAX_COPIES if r.kind == "print" else MAX_QUANTITY):
+                raise _error(422, "too_many", "That is too many for one order. Call the shop instead.")
         for i, n in wanted.items():
             if sold[i].for_day is not None and sold[i].for_day != data.day:
                 raise _error(409, "other_day", f"{sold[i].name} is for another day. Order each day separately.")
