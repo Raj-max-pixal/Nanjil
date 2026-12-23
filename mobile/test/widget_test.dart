@@ -27,6 +27,12 @@ import 'package:namma_kumari/home_food.dart';
 import 'package:namma_kumari/join_city_screen.dart';
 import 'package:namma_kumari/main.dart';
 import 'package:namma_kumari/notices.dart';
+import 'package:namma_kumari/charity.dart';
+import 'package:namma_kumari/green.dart';
+import 'package:namma_kumari/prices.dart';
+import 'package:namma_kumari/profiles.dart';
+import 'package:namma_kumari/sea.dart';
+import 'package:namma_kumari/share_location.dart';
 import 'package:namma_kumari/problems.dart';
 import 'package:namma_kumari/profile_screen.dart';
 import 'package:namma_kumari/salon_booking.dart';
@@ -48,7 +54,7 @@ void main() {
     expect(find.text('Your city,\nall in one place.'), findsOneWidget);
     expect(find.text('Emergency help, 24/7'), findsOneWidget);
     expect(find.text('Government services'), findsWidgets);
-    expect(find.text('New post'), findsOneWidget);
+    expect(find.text('Charity'), findsOneWidget);
     expect(find.text('Kumari Hub'), findsWidgets);
     expect(find.text('For you'), findsOneWidget);
   });
@@ -1024,4 +1030,111 @@ void main() {
     expect(documentMime(Uint8List.fromList(utf8.encode('<html><script>'))),
         isNull);
   });
+
+  testWidgets('keeps a donor address to the charity page, and groups the home features', (tester) async {
+    Map<String, dynamic> gift({bool mine = false, bool taken = false, String status = 'open'}) => {
+          'id': 'g$mine$taken', 'occasion': 'housewarming', 'food': 'Rice and sambar', 'people': 40, 'veg': true,
+          'cooked_at': '2026-12-23T06:00:00Z', 'pickup_by': '2026-12-23T09:00:00Z', 'town': 'Nagercoil', 'status': status,
+          'ended': false, 'mine': mine, 'taken_by_me': taken,
+          'address': mine || taken ? '12 Test Street' : '', 'phone': taken ? '9876500022' : '', 'other_name': 'Anbu Home',
+        };
+    const home = {'name': 'Anbu Home', 'kind': 'elders', 'town': 'Nagercoil', 'about': 'Forty elders eat here.', 'phone': '9876500011', 'status': 'approved'};
+    Future<void> show(Widget page) async {
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    for (final width in [340.0, 1000.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 3200));
+      await show(CharityScreen(loaded: {
+        'charities': [home], 'my_charity': home,
+        'waiting': [gift()], 'mine': [gift(taken: true, status: 'taken'), gift(mine: true)],
+      }));
+      expect(find.text('We will collect'), findsOneWidget);
+      expect(find.text('Call 9876500022'), findsOneWidget);
+      expect(find.text('6 AM'), findsNothing);
+      for (final page in [const GiveFoodScreen(), const JoinCharityScreen(), const Scaffold(body: SingleChildScrollView(child: HomeCategories()))]) {
+        await show(page);
+      }
+    }
+    await tester.binding.setSurfaceSize(null);
+  });
+
+
+  testWidgets('shows green totals without naming anyone', (tester) async {
+    for (final width in [340.0, 1000.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 3200));
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: const GreenScreen(loaded: {
+        'trees': 12, 'pledges': 3, 'pledged': false, 'my_trees': 5,
+        'recent': [{'id': 't', 'species': 'neem', 'count': 5, 'town': 'Nagercoil', 'place': 'School ground', 'mine': true}],
+      })));
+      await tester.pump();
+      expect(find.text('12'), findsOneWidget);
+      expect(find.textContaining('5 × Neem'), findsOneWidget);
+    }
+    await tester.binding.setSurfaceSize(null);
+  });
+
+
+  testWidgets('lists shop prices cheapest first and sends movies to the booking sites', (tester) async {
+    Future<void> show(Widget page) async {
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
+      await tester.pump();
+    }
+
+    for (final width in [340.0, 1000.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 3200));
+      await show(const PricesScreen('grocery', words: 'Tomato', loaded: [
+        {'item': 'Tomato 1 kg', 'price': 45, 'shop_id': 'a', 'shop': 'Store A', 'area': 'Nagercoil', 'kind': 'grocery', 'details': ''},
+      ]));
+      expect(find.text('₹45'), findsOneWidget);
+      expect(find.text('Instamart'), findsOneWidget);
+      await show(const PricesScreen('food'));
+      await show(const MoviesScreen());
+      expect(find.text('BookMyShow'), findsOneWidget);
+      await show(const Scaffold(body: PriceTiles()));
+    }
+    await tester.binding.setSurfaceSize(null);
+  });
+
+
+  testWidgets('gives a blue tick to officials and a yellow one to promoters only', (tester) async {
+    expect(Tick.colorOf('official'), const Color(0xFF1D9BF0));
+    expect(Tick.colorOf('creator'), const Color(0xFFF5B301));
+    expect(Tick.colorOf('citizen'), isNull);
+    expect(Tick.colorOf('business'), isNull);
+    await tester.binding.setSurfaceSize(const Size(340, 900));
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+            body: ProfileTop({
+      'user': {'id': 'a', 'name': 'District Collector', 'username': 'collector', 'badge': 'official', 'locality': 'Nagercoil'},
+      'bio': 'Office account',
+      'avatar_url': null,
+      'posts': 3,
+      'followers': 1200,
+      'following': 4,
+    }))));
+    expect(find.byIcon(Icons.verified), findsOneWidget);
+    expect(find.text('1200'), findsOneWidget);
+    await tester.binding.setSurfaceSize(null);
+  });
+
+
+  testWidgets('shows the sea forecast with a caution, and a location message', (tester) async {
+    final days = seaDays({
+      'daily': {'wave_height_max': [1.4]}
+    }, {
+      'daily': {'time': ['2026-12-23', '2026-12-24'], 'wind_speed_10m_max': [18, 20], 'precipitation_sum': [0, 3.5], 'precipitation_probability_max': [10, null]}
+    });
+    expect(days.length, 2);
+    expect(days[1].wave, isNull);
+    await tester.binding.setSurfaceSize(const Size(340, 2400));
+    await tester.pumpWidget(MaterialApp(home: SeaScreen(loaded: days)));
+    await tester.pump();
+    expect(find.textContaining('not a warning service'), findsOneWidget);
+    expect(find.textContaining('1.4 m'), findsOneWidget);
+    expect(locationMessage(8.1777, 77.4344), contains('?q=8.177700,77.434400'));
+    await tester.binding.setSurfaceSize(null);
+  });
+
 }

@@ -70,6 +70,13 @@ WORDS: dict[str, tuple[str, str, str, str, str]] = {
     "board_done": ("board-{id}", "Closed", "{what}. Thank you for helping.", "முடிந்தது", "{what}. உதவியதற்கு நன்றி."),
     "board_removed": ("board-mine", "Post removed", "A moderator removed: {what}", "பதிவு நீக்கப்பட்டது", "மதிப்பாய்வாளர் நீக்கினார்: {what}"),
     "board_flagged": ("board-review", "Something to check", "People reported: {what}", "சரிபார்க்க வேண்டும்", "மக்கள் புகார் செய்தது: {what}"),
+    "food_offered": ("charity", "Food to collect", "Function food for {what}. Open to accept.", "உணவு உள்ளது", "{what} பேருக்கான விழா உணவு. ஏற்கத் திறக்கவும்."),
+    "food_taken": ("charity", "A charity is coming", "{what} accepted your food.", "அறக்கட்டளை வருகிறது", "{what} உங்கள் உணவை ஏற்றது."),
+    "food_released": ("charity", "Pickup dropped", "{what} cannot come. Others can still accept it.", "வர இயலவில்லை", "{what} வர இயலவில்லை. மற்றவர்கள் ஏற்கலாம்."),
+    "food_cancelled": ("charity", "Food withdrawn", "{what}. No need to go.", "உணவு ரத்து", "{what}. செல்ல வேண்டாம்."),
+    "charity_waiting": ("charity-review", "Something to check", "{what} wants to collect food.", "சரிபார்க்க வேண்டும்", "{what} உணவு பெற விரும்புகிறது."),
+    "charity_approved": ("charity", "You are approved", "{what} will now hear about leftover food.", "ஏற்கப்பட்டது", "{what} இனி உணவு அறிவிப்புகளைப் பெறும்."),
+    "charity_rejected": ("charity", "Not approved", "{what} was not approved.", "ஏற்கப்படவில்லை", "{what} ஏற்கப்படவில்லை."),
     "test": ("alerts", "Alerts are on", "You will hear about your bookings and orders here.", "அறிவிப்புகள் இயங்குகின்றன", "உங்கள் முன்பதிவு, ஆர்டர் செய்திகள் இங்கே வரும்."),
 }
 

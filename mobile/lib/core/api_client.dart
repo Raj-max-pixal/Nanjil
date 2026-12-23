@@ -553,6 +553,62 @@ class ApiClient {
       _authorized('POST', '/admin/problem-flags/$kind/$id',
           body: {'remove': remove});
 
+  // Prices -------------------------------------------------------------------
+  Future<List<Map<String, dynamic>>> comparePrices(String words, String group) =>
+      _getList('/prices?group=$group&q=${Uri.encodeQueryComponent(words)}');
+
+  // Profiles and ticks ---------------------------------------------------------
+  Future<Map<String, dynamic>> publicProfile(String id) async =>
+      await hasSessionSafe() ? _authorized('GET', '/users/$id/profile') : _request('GET', '/users/$id/profile');
+
+  Future<List<PostSummary>> postsBy(String id) async =>
+      (await (await hasSessionSafe() ? _authorizedList('/users/$id/posts') : _getList('/users/$id/posts')))
+          .map(PostSummary.fromJson)
+          .toList();
+
+  Future<List<Map<String, dynamic>>> peopleOf(String id, String which) => _authorizedList('/users/$id/$which');
+
+  Future<void> setBio(String bio) => _authorized('PUT', '/users/me/bio', body: {'bio': bio.trim()});
+
+  Future<void> requestTick(String badge, String organisation, String note) => _authorized('POST', '/verification/requests',
+      body: {'badge': badge, if (organisation.trim().isNotEmpty) 'organisation': organisation.trim(), 'evidence_note': note.trim()});
+
+  Future<List<Map<String, dynamic>>> myTickRequests() => _authorizedList('/verification/requests/mine');
+
+  Future<List<Map<String, dynamic>>> tickRequestsToCheck() => _authorizedList('/admin/verification/requests');
+
+  Future<void> decideTick(String id, bool approve, String note) => _authorized('POST', '/admin/verification/requests/$id/decision',
+      body: {'approve': approve, if (note.trim().isNotEmpty) 'review_note': note.trim()});
+
+  // Green Kumari -------------------------------------------------------------
+  Future<Map<String, dynamic>> getGreen() async => await hasSessionSafe()
+      ? _authorized('GET', '/green')
+      : _request('GET', '/green');
+
+  Future<Map<String, dynamic>> addTrees(Map<String, dynamic> trees) => _authorized('POST', '/green/trees', body: trees);
+
+  Future<Map<String, dynamic>> removeTrees(String id) => _authorized('DELETE', '/green/trees/$id');
+
+  Future<Map<String, dynamic>> setPledge(bool on) => _authorized(on ? 'PUT' : 'DELETE', '/green/pledge');
+
+  // Charity ------------------------------------------------------------------
+  Future<Map<String, dynamic>> getCharity() async => await hasSessionSafe()
+      ? _authorized('GET', '/charity')
+      : _request('GET', '/charity');
+
+  Future<void> saveCharity(Map<String, dynamic> charity) => _authorized('PUT', '/charity/mine', body: charity);
+
+  Future<void> leaveCharity() => _authorized('DELETE', '/charity/mine');
+
+  Future<void> offerFood(Map<String, dynamic> gift) => _authorized('POST', '/charity/food', body: gift);
+
+  Future<void> actOnFood(String id, String action) => _authorized('POST', '/charity/food/$id/$action');
+
+  Future<List<Map<String, dynamic>>> getCharitiesToCheck() => _authorizedList('/admin/charities');
+
+  Future<void> decideCharity(String id, bool approve) =>
+      _authorized('POST', '/admin/charities/$id/${approve ? 'approve' : 'reject'}');
+
   // Lost and found, blood ---------------------------------------------------
   Future<List<Map<String, dynamic>>> getBoard({bool blood = false, bool mine = false}) async {
     if (mine) return _authorizedList('/board/mine');

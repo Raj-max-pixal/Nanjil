@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'add_place_screen.dart';
 import 'alerts.dart';
 import 'core/api_client.dart';
+import 'charity.dart';
 import 'city_guide.dart';
 import 'city_prefs.dart';
 import 'community_photos.dart';
@@ -23,6 +24,7 @@ import 'documents.dart';
 import 'empty_state.dart';
 import 'events.dart';
 import 'gov_services.dart';
+import 'green.dart';
 import 'helplines_screen.dart';
 import 'home_food.dart';
 import 'join_city_screen.dart';
@@ -35,7 +37,10 @@ import 'platform/web_tools.dart' show cleanAddressBar;
 import 'board.dart';
 import 'education.dart';
 import 'everyday.dart';
+import 'prices.dart';
 import 'problems.dart';
+import 'sea.dart';
+import 'profiles.dart';
 import 'profile_screen.dart';
 import 'saved_places.dart';
 import 'salons.dart';
@@ -64,6 +69,7 @@ const auroraBlue = Color(0xFF4F8CFF);
 const auroraPink = Color(0xFFFF6FB1);
 const auroraMint = Color(0xFF62E6C6);
 const lime = Color(0xFFC8FF4D);
+const pixelUrl = 'https://namma-kumari-web-2kf8.onrender.com/pixel/index.html';
 const walkUrl = 'https://namma-kumari-web-2kf8.onrender.com/walk/index.html?lat=8.1777&lng=77.4344';
 
 class NammaKumariApp extends StatelessWidget {
@@ -1005,43 +1011,159 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: Column(children: [
                               _AnimatedDistrictHero(compact: !tablet),
                               const SizedBox(height: 12),
-                              const _PeopleBanner(),
+                              const HomeCategories(),
                               const SizedBox(height: 12),
-                              const _GenZStories(),
-                              const SizedBox(height: 12),
-                              const EventsSection(),
-                              const SizedBox(height: 12),
-                              const ProblemsSection(),
-                              const SizedBox(height: 12),
-                              const BoardSection(),
-                              const SizedBox(height: 12),
-                              const _HubRibbon(),
-                              const SizedBox(height: 12),
-                              const EducationSection(),
-                              const SizedBox(height: 12),
-                              const EverydaySection(),
-                              const SizedBox(height: 12),
-                              const GovSection(),
-                              const SizedBox(height: 12),
-                              const ShopsSection(),
-                              const SizedBox(height: 12),
-                              const TravelSection(),
-                              const SizedBox(height: 12),
-                              const HomeFoodBanner(),
-                              const SizedBox(height: 12),
-                              const SalonsBanner(),
-                              const SizedBox(height: 12),
-                              const DamsSection(),
-                              const SizedBox(height: 12),
-                              const TransitSection(),
-                              const SizedBox(height: 12),
-                              const LocalEconomySection(),
-                              const SizedBox(height: 12),
-                              const TicketsSection(),
-                              const SizedBox(height: 12),
-                              const LiveKumariCard(),
-                              const SizedBox(height: 12),
-                              HomeTourismSection(services: [
+                              _GenZFeed(
+                                  tabs: tabs,
+                                  selected: tab,
+                                  onSelected: (i) => setState(() => tab = i)),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
+            ]);
+          },
+        ),
+      );
+}
+
+/// The home screen shows these. Everything else lives one tap inside.
+class HomeCategories extends StatelessWidget {
+  const HomeCategories({super.key});
+
+  static List<(String, String, IconData, Color, Widget Function(BuildContext))> get _all => [
+        ('Explore', 'சுற்றிப் பார்', Icons.explore_rounded, const Color(0xFF047857), (c) => const CategoryPage('explore')),
+        ('Travel & stay', 'பயணம், தங்குதல்', Icons.directions_bus_rounded, const Color(0xFF1D4ED8), (c) => const CategoryPage('travel')),
+        ('Food & shops', 'உணவு, கடைகள்', Icons.shopping_bag_rounded, const Color(0xFFB45309), (c) => const CategoryPage('shops')),
+        ('Schools & colleges', 'பள்ளி, கல்லூரி', Icons.school_rounded, const Color(0xFF1B3F8B), (c) => const CategoryPage('education')),
+        ('Government services', 'அரசு சேவைகள்', Icons.account_balance_rounded, const Color(0xFF14235E), (c) => const CategoryPage('services')),
+        ('Community & safety', 'சமூகம், பாதுகாப்பு', Icons.campaign_rounded, const Color(0xFF8A1C1C), (c) => const CategoryPage('community')),
+        ('Events', 'நிகழ்ச்சிகள்', Icons.celebration_rounded, const Color(0xFF6D28D9), (c) => const EventsScreen()),
+        ('Movies', 'திரைப்படங்கள்', Icons.local_movies_rounded, const Color(0xFF9F1239), (c) => const MoviesScreen()),
+        ('Games', 'விளையாட்டு', Icons.sports_esports_rounded, const Color(0xFF6D28D9), (c) => const ShopsScreen(kind: 'games')),
+        ('Pixel map', 'பிக்சல் வரைபடம்', Icons.grid_view_rounded, const Color(0xFF0F766E), (c) => const PixelMapOpener()),
+        ('Hospitals', 'மருத்துவமனைகள்', Icons.local_hospital_rounded, const Color(0xFFBE123C), (c) => const ShopsScreen(kind: 'hospital')),
+        ('Parks & play', 'பூங்கா, விளையாட்டு', Icons.park_rounded, const Color(0xFF15803D), (c) => const ShopsScreen(kind: 'park')),
+        ('Sea & rain', 'கடல், மழை', Icons.waves_rounded, const Color(0xFF0E7490), (c) => const SeaScreen()),
+        ('Charity', 'தர்மம்', Icons.volunteer_activism_rounded, const Color(0xFF14532D), (c) => const CharityScreen()),
+        ('Green Kumari', 'பசுமைக் குமரி', Icons.park_rounded, const Color(0xFF3F6212), (c) => const GreenScreen()),
+        ('Emergency help, 24/7', 'அவசர உதவி', Icons.sos_rounded, const Color(0xFFDC2626), (c) => const HelplinesScreen()),
+        ('Kumari Hub', 'அனைத்தும்', Icons.apps_rounded, const Color(0xFF475569), (c) => const KumariHubScreen()),
+      ];
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+        valueListenable: tamilOn,
+        builder: (context, _, __) => LayoutBuilder(builder: (context, box) {
+          final across = box.maxWidth >= 900 ? 5 : 2;
+          final width = (box.maxWidth - (across - 1) * 10) / across;
+          return Wrap(spacing: 10, runSpacing: 10, children: [
+            for (final (en, ta, icon, color, page) in _all)
+              SizedBox(
+                width: width,
+                child: Material(
+                  color: color,
+                  borderRadius: BorderRadius.circular(22),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(22),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: page)),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Icon(icon, color: Colors.white, size: 28),
+                        const SizedBox(height: 10),
+                        Text(tr(en, ta),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white, fontSize: 14.5, height: 1.2, fontWeight: FontWeight.w900)),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+          ]);
+        }),
+      );
+}
+
+/// The pixel-art map is a web page of its own, so this opens it.
+class PixelMapOpener extends StatelessWidget {
+  const PixelMapOpener({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(tr('Pixel Nagercoil', 'பிக்சல் நாகர்கோவில்'))),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.grid_view_rounded, size: 56, color: Color(0xFF0F766E)),
+              const SizedBox(height: 14),
+              Text(tr('The district as a pixel-art city map. Search places, turn it, and pin your memories.',
+                  'மாவட்டம் பிக்சல் ஓவிய வரைபடமாக. இடங்களைத் தேடுங்கள், திருப்புங்கள், நினைவுகளைக் குறியுங்கள்.'),
+                  textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.5)),
+              const SizedBox(height: 18),
+              FilledButton.icon(
+                  onPressed: () => launchUrl(Uri.parse(pixelUrl)),
+                  icon: const Icon(Icons.map_rounded),
+                  label: Text(tr('Open the map', 'வரைபடத்தைத் திற'))),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                  onPressed: () => launchUrl(Uri.parse('https://pixels-of-nagercoil.vercel.app'), mode: LaunchMode.externalApplication),
+                  icon: const Icon(Icons.open_in_new_rounded),
+                  label: const Text('Pixels of Nagercoil')),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// Safety and health first, above what people post.
+class SafetyLinks extends StatelessWidget {
+  const SafetyLinks({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+        valueListenable: tamilOn,
+        builder: (context, _, __) => Column(children: [
+          for (final (title, text, icon, color, page) in <(String, String, IconData, Color, Widget)>[
+            (tr('Emergency help, 24/7', 'அவசர உதவி'), tr('Police, ambulance, fire, women and child helplines', 'காவல், ஆம்புலன்ஸ், தீ, பெண்கள், குழந்தைகள் உதவி எண்கள்'),
+                Icons.sos_rounded, const Color(0xFFDC2626), const HelplinesScreen()),
+            (tr('Hospitals', 'மருத்துவமனைகள்'), tr('Phone numbers and areas', 'தொலைபேசி எண்கள், பகுதிகள்'),
+                Icons.local_hospital_rounded, const Color(0xFFBE123C), const ShopsScreen(kind: 'hospital')),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Material(
+                color: color,
+                borderRadius: BorderRadius.circular(20),
+                child: ListTile(
+                  leading: Icon(icon, color: Colors.white),
+                  title: Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+                  subtitle: Text(text, style: const TextStyle(color: Color(0xFFFFE4E6))),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
+                ),
+              ),
+            ),
+        ]),
+      );
+}
+
+class CategoryPage extends StatelessWidget {
+  final String which;
+  const CategoryPage(this.which, {super.key});
+
+  List<Widget> _sections(BuildContext context) => switch (which) {
+        'explore' => [
+            const _PeopleBanner(),
+            const LiveKumariCard(),
+            const DamsSection(),
+            const TicketsSection(),
+            HomeTourismSection(services: [
                                 ('Hotels & stay', Icons.hotel_rounded, const Color(0xFF7C3AED), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TravelScreen()))),
                                 ('Rent a vehicle', Icons.directions_car_rounded, const Color(0xFF1D4ED8), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TravelScreen(kind: 'vehicle')))),
                                 ('Home food', Icons.soup_kitchen_rounded, const Color(0xFF9A3412), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HomeFoodScreen()))),
@@ -1061,49 +1183,34 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ('City map', Icons.map_rounded, const Color(0xFF0891B2), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MapScreen()))),
                                 ('Text & contrast', Icons.accessibility_new_rounded, const Color(0xFF475569), () => showReadingSettings(context)),
                               ]),
-                              const SizedBox(height: 12),
-                              PhotoWall(onShare: () => openSharePhoto(context)),
-                              const SizedBox(height: 12),
-                              if (desktop)
-                                Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Expanded(
-                                          flex: 6,
-                                          child: _GenZFeed(
-                                              tabs: tabs,
-                                              selected: tab,
-                                              onSelected: (i) =>
-                                                  setState(() => tab = i))),
-                                      const SizedBox(width: 12),
-                                      const Expanded(
-                                          flex: 5, child: _ExplorePreview()),
-                                      const SizedBox(width: 12),
-                                      const SizedBox(
-                                          width: 250,
-                                          child: _DistrictRightRail()),
-                                    ])
-                              else ...[
-                                _GenZFeed(
-                                    tabs: tabs,
-                                    selected: tab,
-                                    onSelected: (i) => setState(() => tab = i)),
-                                const SizedBox(height: 12),
-                                const _ExplorePreview(),
-                                const SizedBox(height: 12),
-                                const _DistrictRightRail(),
-                              ],
-                            ]),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ]),
-                ),
-              ),
-            ]);
-          },
+            PhotoWall(onShare: () => openSharePhoto(context)),
+          ],
+        'travel' => const [TravelSection(), TransitSection()],
+        'shops' => const [PriceTiles(), ShopsSection(), HomeFoodBanner(), SalonsBanner(), LocalEconomySection()],
+        'education' => const [EducationSection()],
+        'services' => const [EverydaySection(), GovSection()],
+        _ => const [SafetyLinks(), ProblemsSection(), BoardSection()],
+      };
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: const Color(0xFFF7F4FF),
+        appBar: AppBar(
+            title: Text(switch (which) {
+          'explore' => tr('Explore', 'சுற்றிப் பார்'),
+          'travel' => tr('Travel & stay', 'பயணம், தங்குதல்'),
+          'shops' => tr('Food & shops', 'உணவு, கடைகள்'),
+          'education' => tr('Schools & colleges', 'பள்ளி, கல்லூரி'),
+          'services' => tr('Government services', 'அரசு சேவைகள்'),
+          _ => tr('Community & safety', 'சமூகம், பாதுகாப்பு'),
+        })),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1080),
+            child: ListView(padding: const EdgeInsets.fromLTRB(12, 10, 12, 40), children: [
+              for (final section in _sections(context)) ...[section, const SizedBox(height: 12)],
+            ]),
+          ),
         ),
       );
 }
@@ -1302,122 +1409,6 @@ class _HeroButton extends StatelessWidget {
           ]),
         ),
       );
-}
-
-class _GenZStories extends StatelessWidget {
-  const _GenZStories();
-  @override
-  Widget build(BuildContext context) => _GlassPanel(
-        padding: const EdgeInsets.fromLTRB(12, 10, 4, 8),
-        child: SizedBox(
-          height: 92,
-          child: ListView(scrollDirection: Axis.horizontal, children: [
-            for (final (story, page) in <(Story, Widget Function())>[
-              (const Story(name: 'New post', initials: 'You', isMine: true, assetPath: 'assets/images/kanyakumari-sunrise.jpg'), () => const CreatePostScreen()),
-              (const Story(name: 'Tourism', initials: 'KK', assetPath: 'assets/images/vivekananda-rock.jpg'), () => const TourismScreen()),
-              (const Story(name: 'Threads', initials: 'NG', assetPath: 'assets/images/muttom-lighthouse.jpg'), () => const ThreadsScreen()),
-              (const Story(name: 'Food', initials: '🍛'), () => const DirectoryScreen('food')),
-              (const Story(name: 'Services', initials: '🧰'), () => const EverydayScreen()),
-              (const Story(name: 'Problems', initials: '⚠'), () => const ProblemsScreen()),
-              (const Story(name: 'Shops', initials: '🛍'), () => const LocalEconomyScreen()),
-              (const Story(name: 'Events', initials: '🎉'), () => const EventsScreen()),
-              (const Story(name: 'Travel', initials: '🌴'), () => const TransitScreen()),
-            ])
-              InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: () => Navigator.push(
-                      context, MaterialPageRoute(builder: (_) => page())),
-                  child: story),
-          ]),
-        ),
-      );
-}
-
-const _ribbonTitles = {
-  'Voice': 'Kumari Voice',
-  'Pulse': 'Kumari Pulse',
-  'Help': 'Kumari Help Network',
-  'Development': 'Development Watch',
-  'Mobility': 'Kumari Mobility',
-  'Blood': 'Blood Connect',
-  'Schools': 'Schools',
-  'Colleges': 'Colleges',
-  'Tourism': 'Tourism Guide',
-  'Polls': 'Citizen Polls',
-};
-
-class _HubRibbon extends StatelessWidget {
-  const _HubRibbon();
-  @override
-  Widget build(BuildContext context) {
-    const items = [
-      ('Voice', Icons.mic_rounded, Color(0xFF7C3AED)),
-      ('Pulse', Icons.monitor_heart_outlined, Color(0xFFEC4899)),
-      ('Help', Icons.handshake_outlined, Color(0xFF0891B2)),
-      ('Development', Icons.bar_chart_rounded, Color(0xFFF97316)),
-      ('Mobility', Icons.directions_bus_outlined, Color(0xFF2563EB)),
-      ('Blood', Icons.bloodtype_outlined, Color(0xFFDC2626)),
-      ('Schools', Icons.backpack_outlined, Color(0xFF1B3F8B)),
-      ('Colleges', Icons.school_outlined, Color(0xFF0B4F3F)),
-      ('Tourism', Icons.explore_outlined, Color(0xFF059669)),
-      ('Polls', Icons.how_to_vote_outlined, Color(0xFFDB2777)),
-    ];
-    return _GlassPanel(
-      padding: const EdgeInsets.fromLTRB(13, 11, 8, 10),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Expanded(
-              child: Text('Kumari Hub',
-                  style: TextStyle(
-                      fontSize: 20,
-                      letterSpacing: -.5,
-                      fontWeight: FontWeight.w900))),
-          TextButton(
-              onPressed: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const KumariHubScreen())),
-              child: const Text('View all →',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900))),
-        ]),
-        SizedBox(
-          height: 98,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: items.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 7),
-            itemBuilder: (_, i) {
-              final item = items[i];
-              return InkWell(
-                borderRadius: BorderRadius.circular(15),
-                onTap: () => const KumariHubScreen()._open(
-                    context,
-                    [...KumariHubScreen.signature, ...KumariHubScreen.explore]
-                        .firstWhere((f) => f.title == _ribbonTitles[item.$1])),
-                child: Container(
-                  width: 92,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                      color: item.$3.withValues(alpha: .10),
-                      border: Border.all(color: item.$3.withValues(alpha: .22)),
-                      borderRadius: BorderRadius.circular(20)),
-                  child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(item.$2, color: item.$3, size: 30),
-                        const SizedBox(height: 8),
-                        Text(item.$1,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.w800)),
-                      ]),
-                ),
-              );
-            },
-          ),
-        ),
-      ]),
-    );
-  }
 }
 
 class _GlassPanel extends StatelessWidget {
@@ -1754,16 +1745,13 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
                       children: [
                     Row(children: [
                       Flexible(
-                          child: Text(widget.post.authorName,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 15, fontWeight: FontWeight.w900))),
-                      if (widget.post.officialSource != null ||
-                          widget.post.badge != 'citizen') ...[
-                        const SizedBox(width: 4),
-                        const Icon(Icons.verified,
-                            color: Color(0xFF3B82F6), size: 16),
-                      ],
+                          child: GestureDetector(
+                              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => UserProfileScreen(widget.post.authorId))),
+                              child: Text(widget.post.authorName,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      fontSize: 15, fontWeight: FontWeight.w900)))),
+                      Tick(widget.post.officialSource != null ? 'official' : widget.post.badge),
                     ]),
                     const SizedBox(height: 2),
                     Text(
@@ -1957,199 +1945,6 @@ class _PostCommentsSheetState extends State<_PostCommentsSheet> {
   }
 }
 
-class _ExplorePreview extends StatelessWidget {
-  const _ExplorePreview();
-  @override
-  Widget build(BuildContext context) => _GlassPanel(
-        padding: const EdgeInsets.all(10),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                  Text('Explore Kanyakumari',
-                      style:
-                          TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
-                  Text('Places, services, shops, schools & more',
-                      style: TextStyle(fontSize: 10, color: Colors.black45)),
-                ])),
-            IconButton(
-                onPressed: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const MapScreen())),
-                icon: const Icon(Icons.open_in_full, size: 18)),
-          ]),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: SizedBox(
-              height: 382,
-              child: FlutterMap(
-                options: const MapOptions(
-                    initialCenter: LatLng(8.1833, 77.4119), initialZoom: 10.2),
-                children: [
-                  TileLayer(
-                      urlTemplate:
-                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'com.nammakumari.app'),
-                  MarkerLayer(markers: const [
-                    Marker(
-                        point: LatLng(8.1833, 77.4119),
-                        width: 42,
-                        height: 42,
-                        child:
-                            _MapBubble(Icons.location_city, Color(0xFF7C3AED))),
-                    Marker(
-                        point: LatLng(8.0883, 77.5385),
-                        width: 42,
-                        height: 42,
-                        child: _MapBubble(Icons.explore, Color(0xFFEC4899))),
-                    Marker(
-                        point: LatLng(8.125, 77.325),
-                        width: 42,
-                        height: 42,
-                        child: _MapBubble(Icons.restaurant, Color(0xFF0891B2))),
-                  ]),
-                  const RichAttributionWidget(
-                    attributions: [TextSourceAttribution('OpenStreetMap')],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          AuroraGlassButton(
-              onPressed: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const MapScreen())),
-              icon: Iconsax.map_1,
-              label: 'Open interactive map'),
-        ]),
-      );
-}
-
-class _MapBubble extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  const _MapBubble(this.icon, this.color);
-  @override
-  Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: color,
-            border: Border.all(color: Colors.white, width: 3),
-            boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 7)]),
-        child: Icon(icon, color: Colors.white, size: 18),
-      );
-}
-
-class _DistrictRightRail extends StatelessWidget {
-  const _DistrictRightRail();
-  @override
-  Widget build(BuildContext context) => Column(children: [
-        _GlassPanel(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [
-              Icon(Icons.notifications_active_outlined, color: pulse, size: 18),
-              SizedBox(width: 6),
-              Text('Official alerts',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
-            ]),
-            const SizedBox(height: 5),
-            _AlertRow(Icons.warning_amber_rounded, 'Disaster alerts for your area',
-                'SACHET, National Disaster Management Authority',
-                () => openLink('https://sachet.ndma.gov.in/')),
-            _AlertRow(Icons.cloud_outlined, 'Weather warnings',
-                'India Meteorological Department',
-                () => openLink('https://mausam.imd.gov.in/')),
-            _AlertRow(Icons.account_balance_outlined, 'District notices',
-                'Kanniyakumari district office',
-                () => openLink('https://kanniyakumari.nic.in/')),
-          ]),
-        ),
-        const SizedBox(height: 10),
-        _GlassPanel(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [
-              Icon(Icons.graphic_eq_rounded, color: green),
-              SizedBox(width: 7),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text('Kumari FM 101.0',
-                        style: TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w900)),
-                    Text('Akashvani Nagercoil',
-                        style: TextStyle(fontSize: 9.5, color: Colors.black45)),
-                  ])),
-            ]),
-            const SizedBox(height: 12),
-            Row(children: [
-              InkWell(
-                onTap: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const FmScreen())),
-                child: const CircleAvatar(
-                    backgroundColor: green,
-                    child: Icon(Icons.play_arrow_rounded, color: Colors.white)),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    for (var i = 0; i < 18; i++)
-                      Container(
-                        width: 2,
-                        height: 7.0 + (i % 5) * 3,
-                        color: i.isEven ? green : const Color(0xFFC4B5FD),
-                      ),
-                  ],
-                ),
-              ),
-            ]),
-          ]),
-        ),
-      ]);
-}
-
-
-class _AlertRow extends StatelessWidget {
-  final IconData icon;
-  final String title, meta;
-  final VoidCallback onTap;
-  const _AlertRow(this.icon, this.title, this.meta, this.onTap);
-  @override
-  Widget build(BuildContext context) => InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Row(children: [
-          Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                  color: const Color(0xFFFFF1F2),
-                  borderRadius: BorderRadius.circular(9)),
-              child: Icon(icon, color: pulse, size: 15)),
-          const SizedBox(width: 7),
-          Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                Text(title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 10, fontWeight: FontWeight.w800)),
-                Text(meta,
-                    style: const TextStyle(fontSize: 6, color: Colors.black45)),
-              ])),
-          const Icon(Icons.chevron_right, size: 14, color: Colors.black38),
-        ]),
-      ));
-}
 
 void openHomeFeature(BuildContext context, String feature) {
   final Widget screen = switch (feature) {
@@ -2320,6 +2115,24 @@ class KumariHubScreen extends StatelessWidget {
         Icons.campaign_rounded, Color(0xFF8A1C1C), false),
     _HubFeature('Stays and vehicle rental', 'Rooms, packages, cars and bikes',
         Icons.hotel_rounded, Color(0xFF1D4ED8), false),
+    _HubFeature('Green Kumari', 'Plant trees and skip plastic',
+        Icons.park_rounded, Color(0xFF3F6212), false),
+    _HubFeature('Food prices', 'Compare meals and dishes',
+        Icons.restaurant_menu_rounded, Color(0xFFB45309), false),
+    _HubFeature('Grocery prices', 'Tomato, rice, milk and more',
+        Icons.local_grocery_store_rounded, Color(0xFF15803D), false),
+    _HubFeature('Movies', 'Theatres and today\'s shows',
+        Icons.local_movies_rounded, Color(0xFF9F1239), false),
+    _HubFeature('Games', 'Game cafes, VR, turfs and play zones',
+        Icons.sports_esports_rounded, Color(0xFF6D28D9), false),
+    _HubFeature('Hospitals', 'Names, areas and phone numbers',
+        Icons.local_hospital_rounded, Color(0xFFBE123C), false),
+    _HubFeature('Parks & play', 'Children\'s parks, grounds and places to relax',
+        Icons.park_rounded, Color(0xFF15803D), false),
+    _HubFeature('Sea & rain', 'Waves, wind and rain for the harbours',
+        Icons.waves_rounded, Color(0xFF0E7490), false),
+    _HubFeature('Charity', 'Give function food to those who need it',
+        Icons.volunteer_activism_rounded, Color(0xFF14532D), false),
     _HubFeature('Home food', 'Buy from neighbours, or cook and earn',
         Icons.soup_kitchen_rounded, Color(0xFF9A3412), false),
     _HubFeature('Salons and stylists', 'Prices, reviews and booking',
@@ -2356,6 +2169,15 @@ class KumariHubScreen extends StatelessWidget {
       'Stays and vehicle rental' => const TravelScreen(),
       'Home food' => const HomeFoodScreen(),
       'City problems' => const ProblemsScreen(),
+      'Charity' => const CharityScreen(),
+      'Sea & rain' => const SeaScreen(),
+      'Hospitals' => const ShopsScreen(kind: 'hospital'),
+      'Parks & play' => const ShopsScreen(kind: 'park'),
+      'Games' => const ShopsScreen(kind: 'games'),
+      'Food prices' => const PricesScreen('food'),
+      'Grocery prices' => const PricesScreen('grocery'),
+      'Movies' => const MoviesScreen(),
+      'Green Kumari' => const GreenScreen(),
       'Blood Connect' => const BoardScreen(blood: true),
       'Lost & Found' => const BoardScreen(),
       'Everyday services' => const EverydayScreen(),

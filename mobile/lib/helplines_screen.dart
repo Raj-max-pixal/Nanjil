@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'ui/gen_z.dart';
+import 'share_location.dart';
 
 class _Helpline {
   final String number;
@@ -101,6 +102,7 @@ class HelplinesScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
+            const ShareMyLocation(),
             for (var i = 0; i < _helplines.length; i++)
               Reveal(
                 index: i + 1,

@@ -19,7 +19,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field, field_validator, model_validator
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from .alerts import moderators, notify
@@ -49,15 +49,16 @@ MAX_UPCOMING = 4
 HOLDS_CHAIR = ("requested", "confirmed")
 OPEN = (*HOLDS_CHAIR, "ready")
 SHOP_KINDS = ("grocery", "mall", "market", "clothes", "jewellery", "electronics", "home", "books", "bakery", "food", "craft",
-              "print", "laundry", "tailor", "repair", "garage", "medical", "optical", "photo", "tuition", "gym", "pet", "courier", "water", "other")
+              "print", "laundry", "tailor", "repair", "garage", "medical", "optical", "photo", "tuition", "gym", "pet", "courier", "water", "theatre", "games", "hospital", "park", "other")
 # Places with many sellers have nobody to take one order. Medicines need a
 # prescription checked in person, and classes and gyms have nothing to collect.
-VISIT_ONLY = ("mall", "market", "medical", "tuition", "gym", "school", "college")
+VISIT_ONLY = ("mall", "market", "medical", "tuition", "gym", "theatre", "games", "hospital", "park", "school", "college")
 MAX_QUANTITY = 50
 MAX_COPIES = 1000
 # Booked by date: rooms by the night, vehicles by the day, or a package.
 RENT_KINDS = ("stay", "vehicle")
 HOME = "homefood"
+PRICE_KINDS = {"food": ("food", "bakery", HOME), "grocery": ("grocery", "mall", "market")}
 EDUCATION_KINDS = ("school", "college")
 STREAMS = {"school": ("govt", "state", "matric", "cbse", "icse", "other"), "college": ("engineering", "arts", "medical", "polytechnic", "other")}
 # Where each social page must live, so a link always goes where its button says.
@@ -346,6 +347,16 @@ class Quote(BaseModel):
     free: int
 
 
+class Price(BaseModel):
+    item: str
+    price: int
+    details: str
+    shop_id: str
+    shop: str
+    area: str
+    kind: str
+
+
 class Dish(BaseModel):
     """Something a home cook is making, without where they live."""
 
@@ -533,6 +544,18 @@ class SalonRepository:
             .order_by(SpotPhotoRecord.created_at)).all())
         return [ServiceItem(id=s.id, name=s.name, price=s.price, minutes=s.minutes, details=s.details, unit=s.unit, days=s.days,
                             stock=s.stock, food=s.food, for_day=s.for_day, photo_id=photos.get(f"item:{s.id}")) for s in rows]
+
+    def prices(self, words: str, group: str) -> list[Price]:
+        """The same thing across the shops that list it, cheapest first. Only prices the owners wrote."""
+        wanted = f"%{words.strip().lower().replace('%', '').replace('_', '')}%"
+        rows = self.session.execute(
+            select(SalonServiceRecord, SalonRecord).join(SalonRecord, SalonRecord.id == SalonServiceRecord.salon_id)
+            .where(SalonRecord.status == "approved", SalonRecord.owner_id.is_not(None), SalonRecord.kind.in_(PRICE_KINDS[group]),
+                   func.lower(SalonServiceRecord.name).like(wanted),
+                   or_(SalonServiceRecord.stock.is_(None), SalonServiceRecord.stock > 0),
+                   or_(SalonServiceRecord.for_day.is_(None), SalonServiceRecord.for_day >= now_ist().date()))
+            .order_by(SalonServiceRecord.price, SalonServiceRecord.name).limit(60)).all()
+        return [Price(item=s.name, price=s.price, details=s.details, shop_id=r.id, shop=r.name, area=r.area, kind=r.kind) for s, r in rows]
 
     def dishes(self) -> list[Dish]:
         """What home cooks still have, from today on, soonest first."""
@@ -934,6 +957,11 @@ def list_salons(session: Db) -> list[SalonSummary]:
 @router.get("/shops", response_model=list[SalonSummary])
 def list_shops(session: Db, kind: Literal["stay", "vehicle", "homefood", "education", "school", "college"] | None = None) -> list[SalonSummary]:
     return SalonRepository(session).approved(SHOP_KINDS if kind is None else EDUCATION_KINDS if kind == "education" else (kind,))
+
+
+@router.get("/prices", response_model=list[Price])
+def compare_prices(q: Annotated[str, Query(min_length=2, max_length=40)], session: Db, group: Literal["food", "grocery"] = "food") -> list[Price]:
+    return SalonRepository(session).prices(q, group)
 
 
 @router.get("/homefood", response_model=list[Dish])

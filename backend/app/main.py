@@ -19,6 +19,9 @@ from .salons import router as salons_router, seed_salons
 from .alerts import router as alerts_router
 from .account import router as account_router
 from .board import purge as purge_board, router as board_router
+from .green import router as green_router
+from .social import router as social_router
+from .food_share import purge as purge_food, router as food_router
 from .dams import router as dams_router
 from .events import router as events_router, seed_events
 from .problems import no_phone_number, router as problems_router
@@ -37,6 +40,7 @@ async def lifespan(_: FastAPI):
         seed_salons(session)
         seed_events(session)
         purge_board(session)
+        purge_food(session)
     yield
 
 app = FastAPI(title="Namma Kumari API", version="0.2.0", description="Community, civic and local services platform for Kanyakumari.", lifespan=lifespan)
@@ -65,6 +69,8 @@ app.include_router(alerts_router)
 app.include_router(problems_router)
 app.include_router(events_router)
 app.include_router(board_router)
+app.include_router(food_router)
+app.include_router(green_router)
 app.include_router(account_router)
 
 
@@ -120,6 +126,9 @@ def my_profile(user: Annotated[dict, Depends(get_current_user)], session: Annota
 @app.get("/api/v1/users/me/posts", response_model=list[Post])
 def my_posts(user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)], saved: bool = False) -> list[Post]:
     return CommunityRepository(session).own_posts(user["id"], saved)
+
+
+app.include_router(social_router)
 
 
 @app.get("/api/v1/feed", response_model=list[Post])
