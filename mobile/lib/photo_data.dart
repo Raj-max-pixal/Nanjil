@@ -35,6 +35,17 @@ class OwnPhoto extends Photo {
   String get source => '';
 }
 
+/// Free-licence photos of listed shops, markets, hospitals and colleges, by listing id.
+/// Each was looked at and shows that very place. A visitor's own photo comes first.
+const listedPhotos = <String, Photo>{
+  'shop-vadasery-market': Photo('5/57/Vadasery_market.JPG', 4608, 'Meenkulambu', 'CC BY-SA 3.0'),
+  'shop-hospital-gmch': Photo('e/e3/KGMC-kanyakumari_govt_medical_college.jpg', 720, 'Dr.mano06', 'CC0'),
+  'edu-kgmc': Photo('e/e3/KGMC-kanyakumari_govt_medical_college.jpg', 720, 'Dr.mano06', 'CC0'),
+  'edu-ponjesly': Photo('f/f9/Ponjesly.jpg', 3218, 'Samemohamed', 'CC BY-SA 3.0'),
+  'edu-kk-20': Photo('c/c5/Ruben_matriculation_school%2C_colleges%2C_teacher_training_institutes.jpg', 2304, 'Sujithshivam511', 'CC BY-SA 4.0'),
+  'edu-kk-335': Photo('f/f8/St.thomas_High_School_Netta%2C_kanyakumari_District_Tamilnadu.jpg', 3072, 'Sujithshivam511', 'CC BY-SA 4.0'),
+};
+
 const spotPhotos = <String, List<Photo>>{
   'eraniel-palace': [
     Photo('0/0b/Eraniel_palace_view_from_the_entrance.jpg', 5184, 'Signalarun', 'CC BY-SA 4.0'),
