@@ -107,6 +107,9 @@ with sync_playwright() as p:
         pg.keyboard.press('Enter'); pg.wait_for_timeout(1500)
         if pg.locator('input').count() >= 2: hit('Sign in'); pg.wait_for_timeout(2500)
         print('AFTER-LOGIN', [x['label'] for x in items() if x['label']][:30], flush=True)
+    if '--dump' in sys.argv:
+        for h in pg.evaluate("[...(document.querySelector('flt-semantics-host')||document).querySelectorAll('*')].slice(0,140).map(e=>{const c=e.cloneNode(false);const r=e.getBoundingClientRect();return c.outerHTML.replace(/style=\"[^\"]*\"/,'').slice(0,170)+' :: '+(e.childElementCount?'':e.textContent.slice(0,40))+' @'+[r.x,r.y,r.width,r.height].map(Math.round)})"): print('DUMP', h.replace('\n', ' '))
+        b.close(); sys.exit()
     queue = collections.deque([()]); known = set()
     while queue and time.time() - T0 < BUDGET:
         path = queue.popleft(); trail[:] = [l for l, _ in path] or ['home']

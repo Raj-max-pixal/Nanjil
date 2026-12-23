@@ -25,7 +25,7 @@ for w in call('GET', '/admin/workers/pending', tok=adm) or []: call('POST', f"/a
 pr = call('GET', '/services/providers') or []
 if pr: call('POST', '/bookings', dict(provider_id=pr[0]['id'], service_type='Electrician', description='Kitchen light is not working', locality='Nagercoil'), a)
 for who in (a, b): call('POST', '/complaints', dict(title='Street light not working', category='Street light', description='The light near the bus stop is off at night.', locality='Nagercoil', urgency='normal'), who)
-e = call('POST', '/city-events', dict(title='Free yoga class', kind='health', place='Anna Stadium', town='Nagercoil', summary='Open morning class for everyone.', day=day(3), end_day=day(3), time='6:30 AM'), b)
+e = call('POST', '/city-events', dict(title='Free yoga class', kind='health', place='Anna Stadium', town='Nagercoil', summary='Open morning class for everyone.', day=day(3), end_day=day(3), time='06:30'), b)
 if e: call('POST', f"/admin/city-events/{e['id']}/decision", dict(approve=True), adm)
 call('POST', '/board', dict(kind='lost', category='keys', title='Lost bike keys', details='Two keys on a red ring', town='Nagercoil', place='Vadasery bus stand', day=day(0), phone='9000000000'), b)
 call('PUT', '/charity/mine', dict(name='Test Elders Home', kind='elders', town='Nagercoil', about='Home for elders, test entry.', phone='9000000001'), b)
