@@ -857,6 +857,16 @@ void main() {
     await tester.tap(find.text('Compare these 2'));
     await tester.pumpAndSettle();
     expect(find.text('Not known. Ask them.'), findsWidgets);
+    await show(EducationScreen('school', places: [
+      for (var i = 10; i < 50; i++) edu('s$i', 'Town School $i', 'school', 'govt', {'status': 'Up to Class 12'}),
+      edu('z', 'Zion School', 'school', 'state', {'status': 'A', 'results': 'All passed'}),
+    ]));
+    expect(find.text('41 schools'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Zion School')).dy, lessThan(tester.getTopLeft(find.text('Town School 10')).dy));
+    await tester.enterText(find.byType(TextField), 'school 49');
+    await tester.pump();
+    expect(find.text('Town School 49'), findsOneWidget);
+    expect(find.text('1 school'), findsOneWidget);
     await show(SalonDetailScreen('a', loaded: a));
     expect(find.text('Instagram'), findsOneWidget);
     expect(find.text('Facebook'), findsNothing);

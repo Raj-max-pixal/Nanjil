@@ -59,7 +59,7 @@ MAX_COPIES = 1000
 RENT_KINDS = ("stay", "vehicle")
 HOME = "homefood"
 EDUCATION_KINDS = ("school", "college")
-STREAMS = {"school": ("cbse", "state", "icse", "other"), "college": ("engineering", "arts", "medical", "polytechnic", "other")}
+STREAMS = {"school": ("govt", "state", "matric", "cbse", "icse", "other"), "college": ("engineering", "arts", "medical", "polytechnic", "other")}
 # Where each social page must live, so a link always goes where its button says.
 SOCIAL = {"facebook": ("facebook.com", "fb.com"), "instagram": ("instagram.com",), "youtube": ("youtube.com", "youtu.be"),
           "linkedin": ("linkedin.com",), "x": ("x.com", "twitter.com"), "whatsapp": ("wa.me", "whatsapp.com")}
@@ -932,7 +932,7 @@ def list_salons(session: Db) -> list[SalonSummary]:
 
 
 @router.get("/shops", response_model=list[SalonSummary])
-def list_shops(session: Db, kind: Literal["stay", "vehicle", "homefood", "education"] | None = None) -> list[SalonSummary]:
+def list_shops(session: Db, kind: Literal["stay", "vehicle", "homefood", "education", "school", "college"] | None = None) -> list[SalonSummary]:
     return SalonRepository(session).approved(SHOP_KINDS if kind is None else EDUCATION_KINDS if kind == "education" else (kind,))
 
 

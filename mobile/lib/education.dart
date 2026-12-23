@@ -17,10 +17,12 @@ const _small = TextStyle(fontSize: 13.5, height: 1.45, color: salonMuted);
 /// Boards and kinds of college. The key is what the server keeps.
 const streams = <String, Map<String, (String, String)>>{
   'school': {
+    'govt': ('Government', 'அரசுப் பள்ளி'),
+    'state': ('Other state board', 'மற்ற மாநிலப் பாடத்திட்டம்'),
+    'matric': ('Matriculation', 'மெட்ரிகுலேஷன்'),
     'cbse': ('CBSE', 'சிபிஎஸ்இ'),
-    'state': ('State board', 'மாநிலப் பாடத்திட்டம்'),
     'icse': ('ICSE', 'ஐசிஎஸ்இ'),
-    'other': ('Other school', 'மற்ற பள்ளி'),
+    'other': ('Board not known', 'பாடத்திட்டம் தெரியவில்லை'),
   },
   'college': {
     'engineering': ('Engineering', 'பொறியியல்'),
@@ -113,6 +115,10 @@ class _EducationScreenState extends State<EducationScreen> {
   LatLng? _here;
   final _picked = <String>{};
 
+  /// Long lists open a page at a time.
+  static const _page = 30;
+  int _limit = _page;
+
   @override
   void initState() {
     super.initState();
@@ -122,7 +128,7 @@ class _EducationScreenState extends State<EducationScreen> {
   Future<void> _load() async {
     setState(() => _failed = false);
     try {
-      final rows = await ApiClient.instance.getShops('education');
+      final rows = await ApiClient.instance.getShops(_kind);
       if (mounted) setState(() => _all = rows.map(Salon.fromJson).toList());
     } catch (_) {
       if (mounted) setState(() => _failed = _all == null);
@@ -151,6 +157,12 @@ class _EducationScreenState extends State<EducationScreen> {
                 .contains(q))
           s
     ];
+    // Places we can tell more about come first, then by name.
+    int detail(Salon s) => s.eduItems.length > 1 ? 0 : 1;
+    rows.sort((a, b) {
+      final d = detail(a).compareTo(detail(b));
+      return d != 0 ? d : a.name.compareTo(b.name);
+    });
     if (_here != null) {
       rows.sort((a, b) => salonDistance(a, _here!).$1.compareTo(salonDistance(b, _here!).$1));
     }
@@ -243,18 +255,27 @@ class _EducationScreenState extends State<EducationScreen> {
                 ]),
               ),
               TextField(
-                  onChanged: (v) => setState(() => _q = v.trim()),
+                  onChanged: (v) => setState(() {
+                        _q = v.trim();
+                        _limit = _page;
+                      }),
                   decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.search_rounded),
-                      hintText: tr('Name, course, town…', 'பெயர், பாடம், ஊர்…'))),
+                      hintText: _school ? tr('School name or town…', 'பள்ளி அல்லது ஊர்…') : tr('Name, course, town…', 'பெயர், பாடம், ஊர்…'))),
               const SizedBox(height: 10),
               Wrap(spacing: 7, runSpacing: 7, children: [
                 salonChip(tr('All', 'அனைத்தும்'), _stream.isEmpty,
-                    () => setState(() => _stream = '')),
+                    () => setState(() {
+                          _stream = '';
+                          _limit = _page;
+                        })),
                 for (final x in streams[_kind]!.keys)
                   if ((_all ?? const <Salon>[]).any((s) => s.kind == _kind && s.stream == x))
                     salonChip(streamName(_kind, x), _stream == x,
-                        () => setState(() => _stream = x)),
+                        () => setState(() {
+                              _stream = x;
+                              _limit = _page;
+                            })),
                 NearMeChip(here: _here, onChanged: (v) => setState(() => _here = v)),
               ]),
               const SizedBox(height: 12),
@@ -273,8 +294,21 @@ class _EducationScreenState extends State<EducationScreen> {
                     title: tr('Nothing matches', 'பொருந்தவில்லை'),
                     body: tr('Try another word, or add it yourself.', 'வேறு சொல்லை முயலவும், அல்லது நீங்களே சேர்க்கவும்.'),
                     actions: [(_school ? tr('Add a school', 'பள்ளி சேர்') : tr('Add a college', 'கல்லூரி சேர்'), _add)])
-              else
-                for (final s in shown) _card(s),
+              else ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                      _school
+                          ? tr(shown.length == 1 ? '1 school' : '${shown.length} schools', '${shown.length} பள்ளிகள்')
+                          : tr(shown.length == 1 ? '1 college' : '${shown.length} colleges', '${shown.length} கல்லூரிகள்'),
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                ),
+                for (final s in shown.take(_limit)) _card(s),
+                if (shown.length > _limit)
+                  OutlinedButton(
+                      onPressed: () => setState(() => _limit += _page),
+                      child: Text(tr('Show more', 'மேலும் காட்டு'))),
+              ],
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton(
@@ -287,8 +321,12 @@ class _EducationScreenState extends State<EducationScreen> {
                         : tr('Looking for a school? See Schools', 'பள்ளி தேடுகிறீர்களா? பள்ளிகள் பக்கம்'))),
               ),
               Text(
-                  tr('This is a starting list, not every ${_school ? 'school' : 'college'} here. The order is by name and is not a ranking. We take no money to list anyone.',
-                      'இது தொடக்கப் பட்டியல்; அனைத்தும் இதில் இல்லை. பெயர் வரிசை மட்டுமே, தரவரிசை அல்ல. பட்டியலிட யாரிடமும் பணம் பெறுவதில்லை.'),
+                  tr(_school
+                          ? 'Most schools are from the district education department list, read on 23 Dec 2026. Some may have moved, changed their name or closed. Those we know more about come first. This is not a ranking, and we take no money to list anyone.'
+                          : 'This is a starting list, not every college here. Those we know more about come first. This is not a ranking, and we take no money to list anyone.',
+                      _school
+                          ? 'பெரும்பாலான பள்ளிகள் மாவட்டக் கல்வித் துறைப் பட்டியலிலிருந்து (23 டிச 2026). சில மாறியிருக்கலாம் அல்லது மூடப்பட்டிருக்கலாம். அதிக விவரம் உள்ளவை முதலில். இது தரவரிசை அல்ல; பட்டியலிட யாரிடமும் பணம் பெறுவதில்லை.'
+                          : 'இது தொடக்கப் பட்டியல்; அனைத்தும் இதில் இல்லை. அதிக விவரம் உள்ளவை முதலில். இது தரவரிசை அல்ல; பட்டியலிட யாரிடமும் பணம் பெறுவதில்லை.'),
                   style: const TextStyle(fontSize: 12.5, height: 1.5, color: salonMuted)),
             ],
           );

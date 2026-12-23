@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from app import account
@@ -22,10 +24,17 @@ def test_the_list_is_well_formed():
             assert clean_link(link, SOCIAL[name]) == link, link
 
 
+def test_the_district_list_keeps_personal_numbers_out():
+    listed = [e for e in EDUCATION if e["id"].startswith("edu-kk-")]
+    assert len(listed) > 480 and len({e["name"] for e in listed}) == len(listed)
+    assert all(len(e["name"]) <= 120 and (not e["phone"] or re.fullmatch(r"0465[12]\d{6}", e["phone"])) for e in listed)
+
+
 def test_schools_have_their_own_list(client, db):  # noqa: F811
     rows = client.get(f"{API}/shops?kind=education").json()
     assert len(rows) == len(EDUCATION) and all(r["kind"] in EDUCATION_KINDS and r["facts"]["items"] for r in rows)
     assert not {r["id"] for r in client.get(f"{API}/shops").json()} & {r["id"] for r in rows}
+    assert {r["kind"] for r in client.get(f"{API}/shops?kind=college").json()} == {"college"}
     one = client.get(f"{API}/salons/edu-holycross").json()
     assert one["links"]["instagram"].startswith("https://www.instagram.com/") and one["bookable"] is False
 
