@@ -553,6 +553,24 @@ class ApiClient {
       _authorized('POST', '/admin/problem-flags/$kind/$id',
           body: {'remove': remove});
 
+  // Charity ------------------------------------------------------------------
+  Future<Map<String, dynamic>> getCharity() async => await hasSessionSafe()
+      ? _authorized('GET', '/charity')
+      : _request('GET', '/charity');
+
+  Future<void> saveCharity(Map<String, dynamic> charity) => _authorized('PUT', '/charity/mine', body: charity);
+
+  Future<void> leaveCharity() => _authorized('DELETE', '/charity/mine');
+
+  Future<void> offerFood(Map<String, dynamic> gift) => _authorized('POST', '/charity/food', body: gift);
+
+  Future<void> actOnFood(String id, String action) => _authorized('POST', '/charity/food/$id/$action');
+
+  Future<List<Map<String, dynamic>>> getCharitiesToCheck() => _authorizedList('/admin/charities');
+
+  Future<void> decideCharity(String id, bool approve) =>
+      _authorized('POST', '/admin/charities/$id/${approve ? 'approve' : 'reject'}');
+
   // Lost and found, blood ---------------------------------------------------
   Future<List<Map<String, dynamic>>> getBoard({bool blood = false, bool mine = false}) async {
     if (mine) return _authorizedList('/board/mine');

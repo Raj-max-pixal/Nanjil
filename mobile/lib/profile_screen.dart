@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'charity.dart';
 import 'city_prefs.dart';
 import 'board.dart';
 import 'compose.dart';
@@ -284,6 +285,10 @@ class _MineState extends State<_Mine> {
               OutlinedButton(
                   onPressed: () => _go(const ReviewBoardScreen()),
                   child: Text(tr('Review lost, found and blood', 'தொலைந்தவை, இரத்தப் பதிவுகளை ஆய்வு செய்க'))),
+            if (ApiClient.instance.canModerate)
+              OutlinedButton(
+                  onPressed: () => _go(const ReviewCharityScreen()),
+                  child: Text(tr('Review charities', 'அறக்கட்டளைகளை ஆய்வு செய்க'))),
           ]),
           const SizedBox(height: 18),
           Material(

@@ -855,3 +855,41 @@ class BloodDonorRecord(Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True)
     blood_group: Mapped[str] = mapped_column(String(3), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class CharityRecord(Base):
+    """A home, shelter or volunteer group that collects leftover function food."""
+
+    __tablename__ = "charities"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    owner_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    kind: Mapped[str] = mapped_column(String(12))
+    town: Mapped[str] = mapped_column(String(80))
+    about: Mapped[str] = mapped_column(String(500))
+    phone: Mapped[str] = mapped_column(String(15))
+    status: Mapped[str] = mapped_column(String(10), default="pending", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class FoodGiftRecord(Base):
+    """Leftover food from a function, waiting for a charity."""
+
+    __tablename__ = "food_gifts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    donor_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), index=True)
+    charity_id: Mapped[str | None] = mapped_column(ForeignKey("charities.id", ondelete="SET NULL"), index=True)
+    occasion: Mapped[str] = mapped_column(String(16))
+    food: Mapped[str] = mapped_column(String(300))
+    people: Mapped[int] = mapped_column(Integer)
+    veg: Mapped[bool] = mapped_column(Boolean)
+    cooked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    pickup_by: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    town: Mapped[str] = mapped_column(String(80))
+    # Shown only to the charity that accepts, and wiped when it is over.
+    address: Mapped[str] = mapped_column(String(240), default="")
+    phone: Mapped[str] = mapped_column(String(15), default="")
+    status: Mapped[str] = mapped_column(String(10), default="open", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)

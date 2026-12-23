@@ -27,6 +27,7 @@ import 'package:namma_kumari/home_food.dart';
 import 'package:namma_kumari/join_city_screen.dart';
 import 'package:namma_kumari/main.dart';
 import 'package:namma_kumari/notices.dart';
+import 'package:namma_kumari/charity.dart';
 import 'package:namma_kumari/problems.dart';
 import 'package:namma_kumari/profile_screen.dart';
 import 'package:namma_kumari/salon_booking.dart';
@@ -48,7 +49,7 @@ void main() {
     expect(find.text('Your city,\nall in one place.'), findsOneWidget);
     expect(find.text('Emergency help, 24/7'), findsOneWidget);
     expect(find.text('Government services'), findsWidgets);
-    expect(find.text('New post'), findsOneWidget);
+    expect(find.text('Charity'), findsOneWidget);
     expect(find.text('Kumari Hub'), findsWidgets);
     expect(find.text('For you'), findsOneWidget);
   });
@@ -1024,4 +1025,34 @@ void main() {
     expect(documentMime(Uint8List.fromList(utf8.encode('<html><script>'))),
         isNull);
   });
+
+  testWidgets('keeps a donor address to the charity page, and groups the home features', (tester) async {
+    Map<String, dynamic> gift({bool mine = false, bool taken = false, String status = 'open'}) => {
+          'id': 'g$mine$taken', 'occasion': 'housewarming', 'food': 'Rice and sambar', 'people': 40, 'veg': true,
+          'cooked_at': '2026-12-23T06:00:00Z', 'pickup_by': '2026-12-23T09:00:00Z', 'town': 'Nagercoil', 'status': status,
+          'ended': false, 'mine': mine, 'taken_by_me': taken,
+          'address': mine || taken ? '12 Test Street' : '', 'phone': taken ? '9876500022' : '', 'other_name': 'Anbu Home',
+        };
+    const home = {'name': 'Anbu Home', 'kind': 'elders', 'town': 'Nagercoil', 'about': 'Forty elders eat here.', 'phone': '9876500011', 'status': 'approved'};
+    Future<void> show(Widget page) async {
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: page));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    for (final width in [340.0, 1000.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 3200));
+      await show(CharityScreen(loaded: {
+        'charities': [home], 'my_charity': home,
+        'waiting': [gift()], 'mine': [gift(taken: true, status: 'taken'), gift(mine: true)],
+      }));
+      expect(find.text('We will collect'), findsOneWidget);
+      expect(find.text('Call 9876500022'), findsOneWidget);
+      expect(find.text('6 AM'), findsNothing);
+      for (final page in [const GiveFoodScreen(), const JoinCharityScreen(), const Scaffold(body: SingleChildScrollView(child: HomeCategories()))]) {
+        await show(page);
+      }
+    }
+    await tester.binding.setSurfaceSize(null);
+  });
+
 }

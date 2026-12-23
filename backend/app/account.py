@@ -10,9 +10,12 @@ from sqlalchemy.orm import Session
 
 from .board import _erase as erase_board_post
 from .db import get_session
+from .food_share import release as release_food
 from .media_service import MEDIA_ROOT
 from .models import (
     BoardPostRecord,
+    CharityRecord,
+    FoodGiftRecord,
     CityPersonRecord,
     ComplaintRecord,
     IdentityRecord,
@@ -72,6 +75,10 @@ def erase(session: Session, user_id: str) -> None:
         problem.reporter_id, problem.show_name = None, False
     for post in session.scalars(select(BoardPostRecord).where(BoardPostRecord.author_id == user_id)).all():
         erase_board_post(session, post)
+    for charity in session.scalars(select(CharityRecord).where(CharityRecord.owner_id == user_id)).all():
+        release_food(session, charity)
+        session.delete(charity)
+    session.execute(delete(FoodGiftRecord).where(FoodGiftRecord.donor_id == user_id))
     # A shop they added goes with its items, orders and photos. One that was already
     # listed here goes back to its listing, and keeps the reviews others wrote.
     for salon in session.scalars(select(SalonRecord).where(SalonRecord.owner_id == user_id)).all():

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'charity.dart';
 import 'city_prefs.dart';
 import 'core/api_client.dart';
 import 'events.dart';
@@ -31,6 +32,10 @@ Future<void> openAlertPage(BuildContext context, String go) async {
         MaterialPageRoute(builder: (_) => BoardPostScreen(go.substring(6))));
     return;
   }
+  if (go == 'charity') {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const CharityScreen()));
+    return;
+  }
   if (go == 'schools' || go == 'colleges' || go == 'education') {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => EducationScreen(go == 'colleges' ? 'college' : 'school')));
     return;
@@ -43,6 +48,7 @@ Future<void> openAlertPage(BuildContext context, String go) async {
   final screen = switch (go) {
     'board-mine' => const BoardScreen(mine: true),
     'board-review' => const ReviewBoardScreen(),
+    'charity-review' => const ReviewCharityScreen(),
     'bookings' => const MySalonBookingsScreen(),
     'desk' => const SalonDeskScreen(),
     'review' => const ReviewSalonsScreen(),
