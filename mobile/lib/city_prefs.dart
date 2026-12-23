@@ -1,10 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 import 'theme.dart';
 
-/// App-wide reading preferences. They last until the app is closed.
+/// App-wide reading preferences, kept on this device.
 final tamilOn = ValueNotifier<bool>(false);
 final textScale = ValueNotifier<double>(1);
 final highContrast = ValueNotifier<bool>(false);
+
+const _store = FlutterSecureStorage();
+
+/// Reads the saved language, text size and contrast, then saves every change.
+Future<void> loadReadingPrefs() async {
+  try {
+    final kept = (await _store.read(key: 'reading') ?? '').split('|');
+    if (kept.length == 3) {
+      tamilOn.value = kept[0] == 'ta';
+      textScale.value = (double.tryParse(kept[1]) ?? 1).clamp(.8, 1.6);
+      highContrast.value = kept[2] == '1';
+    }
+  } catch (_) {
+    // No storage, for example a private window: use the normal settings.
+  }
+  Listenable.merge([tamilOn, textScale, highContrast]).addListener(() async {
+    try {
+      await _store.write(key: 'reading', value: '${tamilOn.value ? 'ta' : 'en'}|${textScale.value}|${highContrast.value ? 1 : 0}');
+    } catch (_) {}
+  });
+}
 
 String tr(String en, String ta) => tamilOn.value && ta.isNotEmpty ? ta : en;
 

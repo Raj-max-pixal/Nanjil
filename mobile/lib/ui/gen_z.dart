@@ -373,7 +373,7 @@ class _NavButton extends StatelessWidget {
         child: Center(
           child: AnimatedContainer(
             duration: d,
-            curve: Curves.easeOutBack,
+            curve: Curves.easeOutCubic,
             width: selected ? 46 : 40,
             height: selected ? 46 : 40,
             decoration: BoxDecoration(

@@ -13,7 +13,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 import 'package:namma_kumari/core/api_client.dart';
+import 'package:namma_kumari/city_prefs.dart';
 import 'package:namma_kumari/main.dart';
+import 'package:namma_kumari/theme.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
@@ -223,10 +225,67 @@ void main() {
       return b.toString();
     }
 
+    // Words that nearly vanish into what is behind them.
+    void readable(String theme) {
+      double ratio(Color a, Color b) {
+        final x = a.computeLuminance() + .05, y = b.computeLuminance() + .05;
+        return x > y ? x / y : y / x;
+      }
+
+      for (final e in find.byType(RichText).evaluate()) {
+        final w = e.widget as RichText;
+        final text = w.text.toPlainText();
+        TextStyle? st = w.text.style;
+        if (st?.color == null && w.text is TextSpan) {
+          w.text.visitChildren((c) {
+            st = c.style ?? st;
+            return st?.color == null;
+          });
+        }
+        final color = st?.color;
+        if (color == null || color.a < .2 || text.trim().isEmpty) continue;
+        Color? back;
+        var gradient = false;
+        e.visitAncestorElements((a) {
+          final w = a.widget;
+          Color? c;
+          if (w is DecoratedBox && w.decoration is BoxDecoration) {
+            final d = w.decoration as BoxDecoration;
+            if (d.gradient != null || d.image != null) gradient = true;
+            c = d.color;
+          } else if (w is ColoredBox) {
+            c = w.color;
+          } else if (w is Material && w.type != MaterialType.transparency) {
+            c = w.color;
+          } else if (w is Stack && back == null) {
+            gradient = true;
+          }
+          if (c != null && c.a > .75) back = c;
+          return back == null && !gradient;
+        });
+        if (gradient || back == null) continue;
+        final x = ratio(Color.alphaBlend(color, back!), back!);
+        if (x < 2.4) {
+          final isIcon = text.length == 1 && text.codeUnitAt(0) > 0xDFFF || (st?.fontFamily ?? '').contains('con');
+          final chain = <String>[];
+          e.visitAncestorElements((a) {
+            final n = a.widget.runtimeType.toString();
+            if (RegExp(r'(Screen|Card|Sheet|Box|Head|Tile|Panel|Section|Bar|Button|Chip)$').hasMatch(n) && !RegExp(r'^(SizedBox|DecoratedBox|ColoredBox|ConstrainedBox|_)').hasMatch(n)) chain.add(n);
+            return chain.length < 3;
+          });
+          note('faint-$theme', '${isIcon ? 'icon' : '"${text.length > 40 ? text.substring(0, 40) : text}"'} #${color.toARGB32().toRadixString(16)} on #${back!.toARGB32().toRadixString(16)} (${x.toStringAsFixed(1)}) in ${chain.join('<')}');
+        }
+      }
+    }
+
     final saved = <String, String>{};
     Future<void> boot() async {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
+      tamilOn.value = false;
+      textScale.value = 1;
+      highContrast.value = false;
+      if (skin.value != skins.first) await chooseSkin(skins.first);
       if (saved.isNotEmpty) FlutterSecureStorage.setMockInitialValues({...saved});
       await tester.pumpWidget(NammaKumariApp(key: UniqueKey()));
       await settle(4);
@@ -301,6 +360,14 @@ void main() {
         }
         tester.view.physicalSize = tall;
         await settle();
+        readable('classic');
+        for (final id in const ['midnight', 'glacier', 'blush', 'navy']) {
+          await chooseSkin(skins.firstWhere((s) => s.id == id));
+          await tester.pump(const Duration(milliseconds: 500));
+          readable(id);
+        }
+        await chooseSkin(skins.first);
+        await settle();
         final all = words(tester.binding.rootElement!, max: 6000);
         final sad = RegExp(r'[^.!?]{0,60}(did not load|[Cc]ould not|went wrong|[Tt]ry again)[^.!?]{0,60}').firstMatch(all);
         if (sad != null) note('says-error', '${sad[0]} on $key');
@@ -329,7 +396,7 @@ void main() {
             final after = look();
             if (after == before && requests == r0 && effects == e0) note('no-effect', '${t.label} on $key');
             final next = screenKey();
-            final tab = const ['{Clips}', '{Hub}', '{Map}', '{Profile}'].contains(t.label) && path.isEmpty;
+            final tab = RegExp(r'^\W*(Clips|Hub|Map|Profile)\W*$').hasMatch(t.label) && path.isEmpty;
             if ((tab || next != key && next.isNotEmpty) && !t.label.contains('Back') && path.length < 5 && !filled) {
               final many = visits[tab ? t.label : next] = (visits[tab ? t.label : next] ?? 0) + 1;
               if (many <= 2) queue.add([...path, (t.label, t.nth)]);

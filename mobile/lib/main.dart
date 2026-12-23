@@ -65,6 +65,7 @@ Future<void> main() async {
   await ApiClient.instance.prepareStorage().timeout(const Duration(seconds: 1), onTimeout: () {});
   // Read the chosen theme first, but never hold the app back for it.
   await loadSkin().timeout(const Duration(milliseconds: 600), onTimeout: () {});
+  await loadReadingPrefs().timeout(const Duration(milliseconds: 600), onTimeout: () {});
   runApp(const NammaKumariApp());
 }
 
@@ -538,6 +539,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   prefixIcon: const Icon(Icons.lock_outline),
                                   hintText: 'Password',
                                   suffixIcon: IconButton(
+                                      tooltip: hidePassword ? 'Show password' : 'Hide password',
                                       onPressed: () => setState(
                                           () => hidePassword = !hidePassword),
                                       icon: Icon(hidePassword
@@ -663,8 +665,9 @@ class _AppShellState extends State<AppShell> {
   void create() => showModalBottomSheet(
         context: context,
         showDragHandle: true,
+        isScrollControlled: true,
         builder: (_) => SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -979,6 +982,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
         actions: [
           if (title == null)
             IconButton(
+              tooltip: 'Clips',
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const ReelsScreen()),
@@ -986,6 +990,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
               icon: const Icon(Icons.smart_display_outlined, size: 27),
             ),
           IconButton(
+            tooltip: 'Messages',
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const MessagesScreen()),
@@ -1714,7 +1719,7 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
     return '${difference.inDays}d';
   }
 
-  Widget _action(IconData icon, String? count, VoidCallback onTap,
+  Widget _action(IconData icon, String name, String? count, VoidCallback onTap,
           {Color color = ink}) =>
       InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -1722,7 +1727,7 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 22, color: color),
+            Icon(icon, size: 22, color: fore(color), semanticLabel: name),
             if (count != null) ...[
               const SizedBox(width: 6),
               Text(count,
@@ -1796,7 +1801,7 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
                         borderRadius: BorderRadius.circular(18)),
                     child: Text(following ? 'Following' : 'Follow',
                         style: TextStyle(
-                            color: following ? ink : lime,
+                            color: following ? fore(ink) : lime,
                             fontSize: 12,
                             fontWeight: FontWeight.w900)),
                   ),
@@ -1829,15 +1834,15 @@ class _CompactSocialPostState extends State<_CompactSocialPost> {
           Padding(
             padding: const EdgeInsets.fromLTRB(6, 6, 10, 8),
             child: Row(children: [
-              _action(liked ? Icons.favorite : Icons.favorite_border,
+              _action(liked ? Icons.favorite : Icons.favorite_border, 'Like',
                   '$likeCount', _toggleLike,
                   color: liked ? pulse : ink),
-              _action(Icons.mode_comment_outlined, '$commentCount',
+              _action(Icons.mode_comment_outlined, 'Comments', '$commentCount',
                   _openComments),
-              _action(Icons.send_outlined, null,
+              _action(Icons.send_outlined, 'Share', null,
                   () => _sharePost(context, widget.post)),
               const Spacer(),
-              _action(saved ? Icons.bookmark : Icons.bookmark_border, null,
+              _action(saved ? Icons.bookmark : Icons.bookmark_border, 'Save', null,
                   _toggleSave,
                   color: saved ? green : ink),
             ]),
@@ -1947,6 +1952,7 @@ class _PostCommentsSheetState extends State<_PostCommentsSheet> {
                 )),
                 const SizedBox(width: 7),
                 IconButton.filled(
+                    tooltip: 'Send comment',
                     onPressed: sending ? null : _send,
                     icon: sending
                         ? const SizedBox(
@@ -2310,6 +2316,7 @@ class KumariHubScreen extends StatelessWidget {
                             hintText: 'Search anything in Kanyakumari…',
                             prefixIcon: const Icon(Icons.search),
                             suffixIcon: IconButton(
+                              tooltip: 'Search by voice',
                               onPressed: () => openVoice(context),
                               icon: Icon(Icons.mic_rounded,
                                   color: fore(Color(0xFF7C3AED))),
@@ -2924,6 +2931,7 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
                           filled: true,
                           fillColor: const Color(0x801D2227),
                           suffixIcon: IconButton(
+                              tooltip: 'Post',
                               onPressed: posting ? null : postThread,
                               icon: posting
                                   ? const Padding(
@@ -5532,6 +5540,7 @@ class _ReviewSheetState extends State<_ReviewSheet> {
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             for (var i = 1; i <= 5; i++)
               IconButton(
+                tooltip: '$i of 5',
                 onPressed: () => setState(() => stars = i),
                 icon: Icon(i <= stars ? Icons.star_rounded : Icons.star_border_rounded,
                     color: Colors.amber, size: 34),
