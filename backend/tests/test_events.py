@@ -68,3 +68,17 @@ def test_dates_links_and_built_in_events_are_protected(client, people, calendar)
     assert client.post(f"{API}/admin/city-events/pongal-2027/decision", json={"approve": False, "review_note": "x"}, headers=admin).status_code == 409
     assert client.post(f"{API}/city-events/pongal-2027/going", headers=owner).json()["i_go"] is True
     assert client.delete(f"{API}/city-events/pongal-2027/going", headers=owner).json()["going"] == 0
+
+
+def test_anyone_can_share_a_past_festival_photo_after_a_check(client, people, calendar):  # noqa: F811
+    _, maria, admin = people
+    send = lambda spot: client.post(f"{API}/spot-photos", headers=maria, files={"photo": ("a.jpg", picture(), "image/jpeg")},  # noqa: E731
+                                    data={"spot_id": spot, "caption": "2024, the car on East Street", "own_photo": "true"})
+    assert send("fest:nothing").status_code == 422
+    sent = send("fest:suchindram-margazhi")
+    assert sent.status_code == 201, sent.text
+    where = f"{API}/spot-photos?spot_id=fest:suchindram-margazhi"
+    assert client.get(where).json() == []
+    client.post(f"{API}/admin/spot-photos/{sent.json()['id']}/decision", json={"approve": True}, headers=admin)
+    assert client.get(where).json()[0]["caption"].startswith("2024")
+    assert client.get(f"{API}/spot-photos").json() == []

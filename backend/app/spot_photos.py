@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .events_catalog import EVENTS
 from .models import CityEventRecord, ComplaintRecord, PostRecord, SalonRecord, SalonServiceRecord, SpotPhotoRecord
 from .trust import add_audit
 
@@ -108,6 +109,9 @@ def schema(r: SpotPhotoRecord) -> SpotPhoto:
                      status=r.status, review_note=r.review_note, created_at=r.created_at)
 
 
+# Every festival in the calendar, whatever the year.
+FESTIVALS = frozenset(e["id"].rsplit("-", 1)[0] for e in EVENTS)
+
 # A salon can have many photos: "salon:<id>". One photo can belong to a post or a problem report: "post:<id>", "report:<id>".
 TARGETS = {"post": (PostRecord, "author_id", "image_url"), "report": (ComplaintRecord, "reporter_id", "photo_url"),
            "event": (CityEventRecord, "submitted_by", "photo_url")}
@@ -144,7 +148,7 @@ class SpotPhotoRepository:
 
     def approved(self, spot_id: str | None, limit: int) -> list[SpotPhoto]:
         where = [SpotPhotoRecord.status == "approved"]
-        if spot_id and spot_id.startswith("salon:"):
+        if spot_id and spot_id.startswith(("salon:", "fest:")):
             where.append(SpotPhotoRecord.spot_id == spot_id)
         else:
             where.append(~SpotPhotoRecord.spot_id.contains(":"))
@@ -177,6 +181,10 @@ class SpotPhotoRepository:
         if spot_id.startswith("salon:"):
             salon = self.session.get(SalonRecord, spot_id[6:])
             if salon is None or not (salon.status == "approved" or salon.owner_id == user["id"]):
+                raise ValueError("invalid_spot")
+        elif spot_id.startswith("fest:"):
+            # Photos of a yearly festival from past years, from anyone.
+            if spot_id[5:] not in FESTIVALS:
                 raise ValueError("invalid_spot")
         elif spot_id.startswith("item:"):
             # A room, vehicle, dish or product: only its owner may show it.
