@@ -449,6 +449,16 @@ class AuditLogRecord(Base):
     )
 
 
+class UserProfileRecord(Base):
+    """The line about themselves and the picture a person chose to show."""
+
+    __tablename__ = "user_profiles"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True)
+    bio: Mapped[str] = mapped_column(String(160), default="")
+    avatar_url: Mapped[str | None] = mapped_column(String(200))
+
+
 class VerificationRequestRecord(Base):
     """A user's request for a verification badge, reviewed by an administrator."""
 

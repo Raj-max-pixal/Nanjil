@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .events_catalog import EVENTS
-from .models import BoardPostRecord, CityEventRecord, ComplaintRecord, PostRecord, SalonRecord, SalonServiceRecord, SpotPhotoRecord
+from .models import BoardPostRecord, UserProfileRecord, CityEventRecord, ComplaintRecord, PostRecord, SalonRecord, SalonServiceRecord, SpotPhotoRecord
 from .trust import add_audit
 
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
@@ -114,7 +114,8 @@ FESTIVALS = frozenset(e["id"].rsplit("-", 1)[0] for e in EVENTS)
 
 # A salon can have many photos: "salon:<id>". One photo can belong to a post or a problem report: "post:<id>", "report:<id>".
 TARGETS = {"board": (BoardPostRecord, "author_id", "photo_url"), "post": (PostRecord, "author_id", "image_url"), "report": (ComplaintRecord, "reporter_id", "photo_url"),
-           "event": (CityEventRecord, "submitted_by", "photo_url")}
+           "event": (CityEventRecord, "submitted_by", "photo_url"),
+           "avatar": (UserProfileRecord, "user_id", "avatar_url")}
 
 
 class SpotPhotoRepository:
@@ -192,6 +193,16 @@ class SpotPhotoRepository:
             salon = self.session.get(SalonRecord, item.salon_id) if item else None
             if salon is None or salon.owner_id != user["id"]:
                 raise ValueError("invalid_spot")
+        elif spot_id.startswith("avatar:"):
+            # A profile picture: only your own, and a new one replaces the old.
+            if spot_id[7:] != user["id"]:
+                raise ValueError("invalid_spot")
+            if self.session.get(UserProfileRecord, user["id"]) is None:
+                self.session.add(UserProfileRecord(user_id=user["id"]))
+            for old in self.session.scalars(select(SpotPhotoRecord).where(
+                    SpotPhotoRecord.spot_id == spot_id, SpotPhotoRecord.status == "pending")):
+                self.session.delete(old)
+            self.session.flush()
         elif spot_id not in SPOT_IDS:
             target = self._target(spot_id)
             if target is None or getattr(target[0], target[1]) != user["id"]:
@@ -226,6 +237,10 @@ class SpotPhotoRepository:
             raise ValueError("reason_required")
         record.status = "approved" if approve else "rejected"
         record.review_note = note
+        if approve and record.spot_id.startswith("avatar:"):
+            for old in self.session.scalars(select(SpotPhotoRecord).where(
+                    SpotPhotoRecord.spot_id == record.spot_id, SpotPhotoRecord.id != record.id, SpotPhotoRecord.status == "approved")):
+                self.session.delete(old)
         self._show(record, approve)
         if not approve:
             # Keep the decision, not the picture.
