@@ -16,6 +16,8 @@ import 'core/api_client.dart';
 import 'charity.dart';
 import 'city_guide.dart';
 import 'city_prefs.dart';
+import 'friends.dart' show ChatScreen;
+import 'workers.dart';
 import 'community_photos.dart';
 import 'compose.dart';
 import 'dams.dart';
@@ -3614,7 +3616,9 @@ class _ServicesScreenState extends State<ServicesScreen> {
     'Plumber',
     'Cleaning',
     'AC repair',
-    'Mechanic'
+    'Mechanic',
+    'Carpenter',
+    'Painter'
   ];
   List<ProviderSummary> providers = const [];
 
@@ -3812,7 +3816,7 @@ class _ProviderCard extends StatelessWidget {
                             fontSize: 11, color: fore(Colors.black54))),
                     const SizedBox(height: 6),
                     Wrap(spacing: 8, runSpacing: 3, children: [
-                      Text('★ ${provider.rating}',
+                      Text(provider.rating == 0 ? 'New' : '★ ${provider.rating}',
                           style: TextStyle(
                               color: fore(Color(0xFFD97706)),
                               fontSize: 11,
@@ -3997,9 +4001,33 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     }
   }
 
-  Future<void> _cancel(BookingSummary booking) async {
+  Future<void> _cancel(BookingSummary booking) => _move(booking, 'cancelled');
+
+  /// A job booked with me, not one I booked.
+  bool _isMyJob(BookingSummary b) => b.workerUserId != null && b.workerUserId == ApiClient.instance.currentUser?.id;
+
+  Widget _bookingActions(BookingSummary b) {
+    final job = _isMyJob(b);
+    final open = b.status == 'confirmed' || b.status == 'in_progress';
+    final other = job ? b.customerId : b.workerUserId;
+    Widget act(String label, String status) => TextButton(onPressed: () => _move(b, status), child: Text(label));
+    return Wrap(spacing: 8, children: [
+      if (job && b.status == 'requested') ...[act('Accept', 'confirmed'), act('Decline', 'declined')],
+      if (job && b.status == 'confirmed') act('Start work', 'in_progress'),
+      if (job && b.status == 'in_progress') act('Mark done', 'completed'),
+      if (!job && (b.status == 'requested' || b.status == 'confirmed'))
+        TextButton.icon(onPressed: () => _cancel(b), icon: const Icon(Icons.close, size: 15), label: const Text('Cancel request')),
+      if (open && other != null && other.isNotEmpty)
+        TextButton.icon(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(other, job ? b.customerName : b.providerName))),
+            icon: const Icon(Icons.chat_bubble_outline_rounded, size: 15),
+            label: const Text('Message')),
+    ]);
+  }
+
+  Future<void> _move(BookingSummary booking, String status) async {
     try {
-      final updated = await ApiClient.instance.cancelBooking(booking.id);
+      final updated = await ApiClient.instance.setBookingStatus(booking.id, status);
       if (!mounted) return;
       setState(() {
         final index = bookings.indexWhere((item) => item.id == booking.id);
@@ -4027,10 +4055,19 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Book a worker', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              Row(children: [
+                const Expanded(child: Text('Book a worker', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+                TextButton.icon(
+                    onPressed: () async {
+                      await Navigator.push(context, MaterialPageRoute(builder: (_) => const JoinWorkerScreen()));
+                      if (mounted) await _load();
+                    },
+                    icon: const Icon(Icons.badge_outlined, size: 17),
+                    label: const Text('Join as a worker')),
+              ]),
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final (i, kind) in const [(1, 'Electrician'), (2, 'Plumber'), (3, 'Cleaning'), (4, 'AC repair'), (5, 'Mechanic'), (0, 'All workers')])
+                for (final (i, kind) in const [(1, 'Electrician'), (2, 'Plumber'), (3, 'Cleaning'), (4, 'AC repair'), (5, 'Mechanic'), (6, 'Carpenter'), (7, 'Painter'), (0, 'All workers')])
                   ActionChip(
                       label: Text(kind),
                       onPressed: () async {
@@ -4067,8 +4104,6 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                           itemBuilder: (_, i) {
                             final booking = bookings[i];
                             final color = _statusColor(booking.status);
-                            final cancellable = booking.status == 'requested' ||
-                                booking.status == 'confirmed';
                             return AuroraGlassSurface(
                               margin: const EdgeInsets.only(bottom: 9),
                               padding: const EdgeInsets.all(14),
@@ -4116,14 +4151,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                               color: fore(green),
                                               fontWeight: FontWeight.w800)),
                                     ],
-                                    if (cancellable) ...[
-                                      const SizedBox(height: 9),
-                                      TextButton.icon(
-                                          onPressed: () => _cancel(booking),
-                                          icon:
-                                              const Icon(Icons.close, size: 15),
-                                          label: const Text('Cancel request')),
-                                    ],
+                                    if (_isMyJob(booking)) Text('Job from ${booking.customerName}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                                    _bookingActions(booking),
                                   ]),
                             );
                           },

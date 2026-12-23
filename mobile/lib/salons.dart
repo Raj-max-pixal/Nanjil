@@ -736,6 +736,12 @@ class SalonCard extends StatelessWidget {
                                   : Icons.event_rounded,
                               size: 18),
                           label: Text(s.askLabel)),
+                    // Only real photos of this place, sent by people who took them.
+                    if (s.photoId == null)
+                      OutlinedButton.icon(
+                          onPressed: () => openSharePhoto(context, spotId: 'salon:${s.id}'),
+                          icon: const Icon(Icons.add_a_photo_rounded, size: 18),
+                          label: Text(tr('Add a photo', 'படம் சேர்'))),
                     if (!s.isHome)
                       OutlinedButton.icon(
                         onPressed: () => salonRoute(s),

@@ -22,6 +22,7 @@ from .board import purge as purge_board, router as board_router
 from .green import router as green_router
 from .social import router as social_router
 from .chat import router as chat_router
+from .workers import router as workers_router
 from .food_share import purge as purge_food, router as food_router
 from .dams import router as dams_router
 from .events import router as events_router, seed_events
@@ -131,6 +132,7 @@ def my_posts(user: Annotated[dict, Depends(get_current_user)], session: Annotate
 
 app.include_router(social_router)
 app.include_router(chat_router)
+app.include_router(workers_router)
 
 
 @app.get("/api/v1/feed", response_model=list[Post])

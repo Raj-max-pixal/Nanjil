@@ -689,7 +689,9 @@ class ServiceRepository:
         self, category: str | None = None, locality: str | None = None
     ) -> list[Provider]:
         query = select(ServiceProviderRecord).where(
-            ServiceProviderRecord.is_available.is_(True)
+            ServiceProviderRecord.is_available.is_(True),
+            # A worker's own listing shows only after it has been checked.
+            or_(ServiceProviderRecord.is_verified.is_(True), ServiceProviderRecord.provider_user_id.is_(None)),
         )
         if category:
             query = query.where(
@@ -716,8 +718,10 @@ class ServiceRepository:
         return ServiceBooking(
             id=record.id,
             customer_id=record.customer_id,
+            customer_name=getattr(self.session.get(UserRecord, record.customer_id), "full_name", ""),
             provider_id=record.provider_id,
             provider_name=provider.name,
+            worker_user_id=provider.provider_user_id,
             service_type=record.service_type,
             description=record.description,
             locality=record.locality,
@@ -732,7 +736,8 @@ class ServiceRepository:
         self, customer_id: str, payload: BookingCreate
     ) -> ServiceBooking:
         provider = self.get_provider(payload.provider_id)
-        if not provider.is_available:
+        unchecked = provider.provider_user_id is not None and not provider.is_verified
+        if not provider.is_available or unchecked or provider.provider_user_id == customer_id:
             raise ValueError("provider_unavailable")
         record = ServiceBookingRecord(
             id=str(uuid4()),

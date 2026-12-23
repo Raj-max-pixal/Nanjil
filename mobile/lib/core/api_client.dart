@@ -437,9 +437,14 @@ class ProviderSummary {
 class BookingSummary {
   final String id, providerId, providerName, serviceType, description, locality;
   final String status, createdAt, updatedAt;
+  final String customerId, customerName;
+  final String? workerUserId;
   final String? preferredAt;
   final int? quotedPrice;
   const BookingSummary({
+    this.customerId = '',
+    this.customerName = '',
+    this.workerUserId,
     required this.id,
     required this.providerId,
     required this.providerName,
@@ -453,6 +458,9 @@ class BookingSummary {
     required this.quotedPrice,
   });
   factory BookingSummary.fromJson(Map<String, dynamic> json) => BookingSummary(
+        customerId: json['customer_id'] as String? ?? '',
+        customerName: json['customer_name'] as String? ?? '',
+        workerUserId: json['worker_user_id'] as String?,
         id: json['id'] as String,
         providerId: json['provider_id'] as String,
         providerName: json['provider_name'] as String,
@@ -1338,6 +1346,15 @@ class ApiClient {
     final data = await _authorizedList('/bookings');
     return data.map(BookingSummary.fromJson).toList();
   }
+
+  Future<BookingSummary> setBookingStatus(String bookingId, String status) async =>
+      BookingSummary.fromJson(await _authorized('PATCH', '/bookings/$bookingId', body: {'status': status}));
+
+  Future<Map<String, dynamic>> myWorkerListing() => _authorized('GET', '/me/worker');
+
+  Future<void> saveWorkerListing(Map<String, dynamic> listing) => _authorized('PUT', '/me/worker', body: listing);
+
+  Future<void> leaveWork() => _authorized('DELETE', '/me/worker');
 
   Future<BookingSummary> cancelBooking(String bookingId) async =>
       BookingSummary.fromJson(await _authorized('PATCH', '/bookings/$bookingId',

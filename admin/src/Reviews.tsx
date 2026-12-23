@@ -54,6 +54,10 @@ export function Moderation() {
       id: p.id, title: p.name, lines: [`${words(p.category)} · ${p.locality}`, p.address, p.summary],
       choices: approve(`/admin/places/${p.id}/decision`),
     }))}/>
+    <Queue<any[]> title="Workers" path="/admin/workers/pending" items={(list) => list.map((w) => ({
+      id: w.id, title: `${w.name} (@${w.username})`, lines: [`${w.category} · ${w.locality}`, w.about, w.starting_price == null ? '' : `From ₹${w.starting_price}`],
+      choices: approve(`/admin/workers/${w.id}/decision`),
+    }))}/>
     <Queue<any[]> title="Kumari People" path="/admin/city/people/pending" items={(list) => list.map((p) => ({
       id: p.id, title: p.name, lines: [p.headline, `${p.building} · ${p.town}`, p.link],
       choices: approve(`/admin/city/people/${p.id}/decision`),
