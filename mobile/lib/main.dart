@@ -1337,7 +1337,6 @@ class _GenZTopBar extends StatelessWidget {
                   Text('Kanyakumari',
                       style:
                           TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
-                  Icon(Icons.keyboard_arrow_down, size: 17),
                 ]),
               ),
             const NoticeBell(),
