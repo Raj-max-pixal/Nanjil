@@ -802,6 +802,9 @@ class SalonRepository:
         r = self.session.get(SalonRecord, b.salon_id) if b else None
         if b is None or r is None or user_id not in (b.customer_id, r.owner_id):
             raise _error(404, "booking_not_found", "This booking was not found.")
+        # One change at a time, so portions are never counted twice.
+        self.session.scalar(select(SalonRecord.id).where(SalonRecord.id == r.id).with_for_update())
+        self.session.refresh(b)
         now = now_ist()
         owner, customer = user_id == r.owner_id, user_id == b.customer_id
         if b.items:
