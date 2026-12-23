@@ -4,44 +4,27 @@ on:
   workflow_dispatch:
   push: {branches: [full-check]}
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    defaults: {run: {working-directory: mobile}}
-    steps:
-      - uses: actions/checkout@v4
-      - id: built
-        uses: actions/cache@v4
-        with: {path: mobile/build/web, key: "webtest-${{ hashFiles('mobile/lib/**', 'mobile/web/**', 'mobile/pubspec.*') }}"}
-      - if: steps.built.outputs.cache-hit != 'true'
-        uses: subosito/flutter-action@v2
-        with: {channel: stable, cache: true}
-      - if: steps.built.outputs.cache-hit != 'true'
-        run: flutter pub get
-      - if: steps.built.outputs.cache-hit != 'true'
-        run: flutter build web --debug --no-wasm-dry-run --dart-define=API_BASE_URL=http://127.0.0.1:8099/api/v1
-      - uses: actions/upload-artifact@v4
-        with: {name: web, path: mobile/build/web, retention-days: 1}
   press:
-    needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        mode: [phone, desktop, guest]
-        shard: [0, 1, 2, 3, 4, 5]
+        mode: [phone, guest, desktop]
+        shard: [0, 1, 2, 3]
     env: {RATE_LIMIT_ENABLED: 'false', SEED_DEMO_DATA: 'false', DATABASE_URL: 'sqlite:////tmp/qa.sqlite3', JWT_SECRET: only-for-this-throwaway-test-server-000, MEDIA_UPLOAD_SECRET: only-for-this-throwaway-test-server-111, ADMIN_PASSWORD: throwaway-test-admin}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.13'}
-      - uses: actions/download-artifact@v4
-        with: {name: web, path: web}
-      - run: pip install -q -r backend/requirements.txt playwright && playwright install --with-deps chromium > /dev/null
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable, cache: true}
+      - run: pip install -q -r backend/requirements.txt
       - run: |
           (cd backend && nohup python -m uvicorn app.main:app --port 8099 > /tmp/api.log 2>&1 &)
-          (cd web && nohup python -m http.server 8098 > /dev/null 2>&1 &)
-          sleep 12; python qa/seed.py
-      - run: python qa/crawl.py ${{ matrix.mode }} ${{ matrix.shard }} 6 30
+          sleep 10; python qa/seed.py
+      - run: flutter test test/button_check.dart --dart-define=API_BASE_URL=http://127.0.0.1:8099/api/v1
+        working-directory: mobile
+        env: {MODE: '${{ matrix.mode }}', SHARD: '${{ matrix.shard }}', SHARDS: '4', MINUTES: '6'}
       - if: always()
         run: grep -n -A25 "Traceback" /tmp/api.log | head -120 || true
