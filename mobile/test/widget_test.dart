@@ -732,11 +732,16 @@ void main() {
           'time': time, 'holiday': holiday, 'price': mine ? 'Free' : '', 'phone': mine ? '9445519644' : '', 'photo_url': null,
           'status': status, 'review_note': null, 'cancelled': cancelled, 'mine': mine, 'going': 3, 'i_go': false,
         });
+    final car = event('suchindram-car-${n.year}', 'Car festival', 0, 0, basis: 'news');
+    expect(car.series, 'suchindram-margazhi');
+    expect(event('pongal-2027', 'Pongal', 30, 32).past, hasLength(2));
+    expect(event('mandaikadu-kodai-2027', 'Kodai', 60, 69).past, isEmpty);
     final now = event('a', 'Car festival', -2, 3, basis: 'news', holiday: 'local');
     final later = event('b', 'Harvest day', 40, 40, holiday: 'state');
     final guess = event('c', 'Temple Kodai', 60, 69, basis: 'expected');
     final own = event('d', 'Open chess day', 1, 1, basis: 'organiser', time: '09:30', mine: true);
     final off = event('e', 'Rained off', 5, 5, basis: 'organiser', mine: true, cancelled: true);
+    expect(own.series, isEmpty);
     final all = [now, own, off, later, guess];
     for (final tamil in [true, false]) {
       tamilOn.value = tamil;
@@ -745,7 +750,7 @@ void main() {
         for (final page in [
           EventsScreen(events: all),
           const EventsScreen(events: []),
-          for (final e in all) EventScreen(e.id, loaded: e),
+          for (final e in [...all, car]) EventScreen(e.id, loaded: e),
           const AddEventScreen(),
           Scaffold(body: SingleChildScrollView(child: EventsSection(events: all))),
         ]) {
@@ -755,6 +760,15 @@ void main() {
       }
     }
     await tester.binding.setSurfaceSize(const Size(420, 3200));
+    await tester.pumpWidget(
+        MaterialApp(key: UniqueKey(), home: EventsScreen(events: all)));
+    await tester.pump();
+    await tester.pumpWidget(
+        MaterialApp(key: UniqueKey(), home: EventScreen(car.id, loaded: car)));
+    await tester.pump();
+    expect(find.text('Photos from past years'), findsOneWidget);
+    expect(find.textContaining('December 2020'), findsOneWidget);
+    expect(find.textContaining('Balurbala'), findsOneWidget);
     await tester.pumpWidget(
         MaterialApp(key: UniqueKey(), home: EventsScreen(events: all)));
     await tester.pump();

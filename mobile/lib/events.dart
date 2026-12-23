@@ -6,9 +6,11 @@ import 'package:flutter/foundation.dart' show Uint8List;
 
 import 'city_guide.dart' show FestivalsScreen;
 import 'city_prefs.dart';
+import 'community_photos.dart' show openSharePhoto, salonNames;
 import 'compose.dart' show PhotoBox, sendPhoto;
 import 'core/api_client.dart';
 import 'empty_state.dart';
+import 'event_photos.dart';
 import 'gov_services.dart' show dial;
 import 'platform/web_tools.dart';
 import 'problems.dart' show townName;
@@ -16,6 +18,7 @@ import 'salons.dart'
     show SalonBox, SalonHead, SalonPage, clockOf, istNow, isoDay, monthName, niceDay, niceTime, salonChip, salonError, salonInk, salonLime, salonMuted, saySalon, weekdayName;
 import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
+import 'ui/photo_ui.dart' show PhotoFill, openPhoto;
 import 'ui/auth_prompt.dart';
 
 const _site = 'https://namma-kumari-web-2kf8.onrender.com';
@@ -77,6 +80,13 @@ class CityEvent {
 
   String get title => _titleTa.isEmpty ? _title : tr(_title, _titleTa);
   String get summary => _summaryTa.isEmpty ? _summary : tr(_summary, _summaryTa);
+  /// The same festival every year. Empty for one-off events people add.
+  String get series => basis == 'organiser'
+      ? ''
+      : id == 'suchindram-car-${day.year}'
+          ? 'suchindram-margazhi'
+          : id.replaceFirst(RegExp(r'-\d{4}$'), '');
+  List<FestivalPhoto> get past => festivalPhotos[series] ?? const [];
   bool get several => end.isAfter(day);
   String get where => [
         if (place.isNotEmpty) place,
@@ -188,8 +198,8 @@ class EventCard extends StatelessWidget {
         child: Material(
           color: Colors.white,
           borderRadius: BorderRadius.circular(24),
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
-            borderRadius: BorderRadius.circular(24),
             onTap: () async {
               await Navigator.push(
                   context,
@@ -197,7 +207,19 @@ class EventCard extends StatelessWidget {
                       builder: (_) => EventScreen(e.id, preview: e)));
               onBack?.call();
             },
-            child: Padding(
+            child: Column(children: [
+              if (e.photoUrl != null || e.past.isNotEmpty)
+                SizedBox(
+                  height: 130,
+                  width: double.infinity,
+                  child: e.photoUrl != null
+                      ? Image.network(e.photoUrl!,
+                          fit: BoxFit.cover,
+                          excludeFromSemantics: true,
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink())
+                      : PhotoFill(e.past.first.photo),
+                ),
+              Padding(
               padding: const EdgeInsets.all(13),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 _DateBlock(e),
@@ -220,6 +242,7 @@ class EventCard extends StatelessWidget {
                 ),
               ]),
             ),
+            ]),
           ),
         ),
       );
@@ -599,6 +622,7 @@ class _EventScreenState extends State<EventScreen> {
           ]),
         ]),
       ),
+      if (e.series.isNotEmpty) PastPhotos(e),
       if (live)
         SalonBox(
           color: const Color(0xFFE6DFF6),
@@ -659,6 +683,133 @@ class _EventScreenState extends State<EventScreen> {
           ]),
         ),
     ];
+  }
+}
+
+/// Photos from past years: freely licensed ones, and those people share here.
+class PastPhotos extends StatefulWidget {
+  final CityEvent e;
+  final List<CommunityPhoto>? shared;
+  const PastPhotos(this.e, {super.key, this.shared});
+  @override
+  State<PastPhotos> createState() => _PastPhotosState();
+}
+
+class _PastPhotosState extends State<PastPhotos> {
+  late List<CommunityPhoto> _shared = widget.shared ?? const [];
+  String get _target => 'fest:${widget.e.series}';
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.shared == null) _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final rows = await ApiClient.instance.getSpotPhotos(spotId: _target);
+      if (mounted) setState(() => _shared = rows);
+    } catch (_) {
+      // The other photos still show.
+    }
+  }
+
+  Future<void> _add() async {
+    salonNames[_target] = widget.e.title;
+    await openSharePhoto(context, spotId: _target);
+    if (mounted) _load();
+  }
+
+  void _open(CommunityPhoto p) => showDialog<void>(
+      context: context,
+      builder: (c) => Dialog(
+            backgroundColor: Colors.black,
+            clipBehavior: Clip.antiAlias,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Flexible(
+                  child: InteractiveViewer(
+                      child: Image.network(p.url(),
+                          semanticLabel: p.caption,
+                          errorBuilder: (_, __, ___) => const SizedBox(height: 120)))),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                    '${p.caption.isEmpty ? '' : '${p.caption}\n'}${tr('Photo: ${p.name}', 'படம்: ${p.name}')}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4)),
+              ),
+              TextButton(
+                  style: TextButton.styleFrom(foregroundColor: salonLime),
+                  onPressed: () => Navigator.pop(c),
+                  child: Text(tr('Close', 'மூடு'))),
+            ]),
+          ));
+
+  Widget _tile(Widget image, String caption, String credit, VoidCallback tap) =>
+      SizedBox(
+        width: 250,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: tap,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: SizedBox(height: 165, width: 250, child: image)),
+            const SizedBox(height: 7),
+            if (caption.isNotEmpty)
+              Text(caption,
+                  style: const TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w800)),
+            Text(credit, style: const TextStyle(fontSize: 12.5, color: salonMuted)),
+          ]),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final free = widget.e.past;
+    final all = [for (final f in free) f.photo];
+    final none = _shared.isEmpty && !free.any((f) => f.festival);
+    return SalonBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SalonHead(tr('Photos from past years', 'முந்தைய ஆண்டுகளின் படங்கள்')),
+        if (none)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+                tr('We have no festival photos yet. Did you take some in an earlier year? Be the first to share.',
+                    'இன்னும் திருவிழாப் படங்கள் இல்லை. முந்தைய ஆண்டில் எடுத்தீர்களா? முதலில் பகிருங்கள்.'),
+                style: const TextStyle(fontSize: 14, height: 1.45, color: salonMuted)),
+          ),
+        if (_shared.isNotEmpty || free.isNotEmpty) ...[
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+              for (final p in _shared)
+                _tile(
+                    Image.network(p.url(thumb: true),
+                        fit: BoxFit.cover,
+                        semanticLabel: p.caption,
+                        errorBuilder: (_, __, ___) =>
+                            const ColoredBox(color: Color(0xFFE6DFF6))),
+                    p.caption,
+                    tr('Photo: ${p.name}', 'படம்: ${p.name}'),
+                    () => _open(p)),
+              for (final (i, f) in free.indexed)
+                _tile(PhotoFill(f.photo), f.caption, tr('Photo: ${f.photo.credit}', 'படம்: ${f.photo.credit}'),
+                    () => openPhoto(context, all, i)),
+            ]),
+          ),
+          const SizedBox(height: 12),
+        ],
+        FilledButton.icon(
+            onPressed: _add,
+            icon: const Icon(Icons.add_a_photo_rounded, size: 18),
+            label: Text(tr('Add your photo from any year', 'எந்த ஆண்டின் படத்தையும் சேர்'))),
+        const SizedBox(height: 6),
+        Text(tr('Share only photos you took. Each one is checked before it shows.', 'நீங்கள் எடுத்த படங்களை மட்டும் பகிரவும். ஒவ்வொன்றும் சரிபார்த்த பின் தோன்றும்.'),
+            style: const TextStyle(fontSize: 13, height: 1.4, color: salonMuted)),
+      ]),
+    );
   }
 }
 

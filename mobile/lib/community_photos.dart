@@ -28,6 +28,9 @@ String _spotName(String id) {
     if (s.id == id) return tr(s.name, spotInfo[id]?.ta ?? '');
   }
   if (id.startsWith('post:')) return tr('Photo on a post', 'பதிவின் படம்');
+  if (id.startsWith('fest:')) {
+    return salonNames[id] ?? tr('Photo of a festival', 'திருவிழாவின் படம்');
+  }
   if (id.startsWith('event:')) return tr('Photo of an event', 'நிகழ்ச்சியின் படம்');
   if (id.startsWith('report:')) {
     return tr('Photo on a problem report', 'புகாரின் படம்');
@@ -224,7 +227,9 @@ class _SharePhotoScreenState extends State<SharePhotoScreen> {
                       controller: _caption,
                       maxLength: 200,
                       decoration: InputDecoration(
-                          labelText: tr('Caption (optional)', 'விளக்கம் (விருப்பம்)'))),
+                          labelText: _spot?.startsWith('fest:') ?? false
+                              ? tr('Which year, and what does it show?', 'எந்த ஆண்டு, என்ன காட்சி?')
+                              : tr('Caption (optional)', 'விளக்கம் (விருப்பம்)'))),
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,
