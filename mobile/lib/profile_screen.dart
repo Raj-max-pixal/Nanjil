@@ -62,17 +62,29 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable:
-            Listenable.merge([ApiClient.instance.userChanges, tamilOn]),
+            Listenable.merge([ApiClient.instance.userChanges, tamilOn, skin]),
         builder: (context, _) {
           final user = ApiClient.instance.currentUser;
           return Scaffold(
             backgroundColor: Colors.transparent,
             appBar: AppBar(
-                title: Text(user == null
-                    ? tr('Profile', 'சுயவிவரம்')
-                    : '@${user.username}'),
-                actions: const [
-                  Padding(
+                // As on Instagram, the name at the top left opens the account menu.
+                title: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => _menu(context, user),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Flexible(
+                        child: Text(user == null ? tr('Profile', 'சுயவிவரம்') : '@${user.username}',
+                            overflow: TextOverflow.ellipsis)),
+                    const Icon(Icons.keyboard_arrow_down_rounded),
+                  ]),
+                ),
+                actions: [
+                  IconButton(
+                      tooltip: tr('Themes', 'தோற்றங்கள்'),
+                      onPressed: () => showSkinPicker(context),
+                      icon: const Icon(Icons.palette_outlined)),
+                  const Padding(
                       padding: EdgeInsets.only(right: 12),
                       child: Center(child: LangToggle()))
                 ]),
@@ -88,6 +100,33 @@ class ProfileScreen extends StatelessWidget {
         },
       );
 }
+
+void _menu(BuildContext context, SessionUser? user) => showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    builder: (sheet) {
+      Widget row(IconData icon, String label, VoidCallback go) => ListTile(
+          leading: Icon(icon),
+          title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+          onTap: () {
+            Navigator.pop(sheet);
+            go();
+          });
+      return SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          row(Icons.palette_outlined, tr('Themes', 'தோற்றங்கள்'), () => showSkinPicker(context)),
+          row(Icons.text_fields_rounded, tr('Text size and contrast', 'எழுத்து அளவு, வண்ணம்'), () => showReadingSettings(context)),
+          if (user == null)
+            row(Icons.login_rounded, tr('Sign in or join', 'உள்நுழைக / இணைக'), () => _signIn(context))
+          else
+            row(Icons.logout_rounded, tr('Log out', 'வெளியேறு'), () async {
+              await ApiClient.instance.logout();
+              if (!context.mounted) return;
+              Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => const AuthGate()), (_) => false);
+            }),
+        ]),
+      );
+    });
 
 Future<void> _signIn(BuildContext context) => showModalBottomSheet<bool>(
     context: context,

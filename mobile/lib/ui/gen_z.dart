@@ -53,6 +53,9 @@ class _AnimatedMeshBackdropState extends State<AnimatedMeshBackdrop>
     super.dispose();
   }
 
+  // The soft colours behind the pages fade right down in the other themes.
+  Color _glow(Color c) => skin.value.classic ? c : skin.value.primary.withValues(alpha: c.a * .25);
+
   Widget _blob(Alignment a, Color color, double radius) => Align(
         alignment: a,
         child: IgnorePointer(
@@ -71,7 +74,7 @@ class _AnimatedMeshBackdropState extends State<AnimatedMeshBackdrop>
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-        color: paint(Color(0xFFF6F3FF)),
+        color: skin.value.bg,
         child: Stack(fit: StackFit.expand, children: [
           AnimatedBuilder(
             animation: _c,
@@ -79,13 +82,13 @@ class _AnimatedMeshBackdropState extends State<AnimatedMeshBackdrop>
               final t = _c.value * 2 * math.pi;
               return Stack(fit: StackFit.expand, children: [
                 _blob(Alignment(-.9 + .25 * math.sin(t), -.8 + .2 * math.cos(t)),
-                    const Color(0x66A78BFA), 260),
+                    _glow(const Color(0x66A78BFA)), 260),
                 _blob(Alignment(.95 + .12 * math.cos(t), -.3 + .3 * math.sin(t)),
-                    const Color(0x55FF8FB8), 240),
+                    _glow(const Color(0x55FF8FB8)), 240),
                 _blob(Alignment(.2 + .3 * math.sin(t + 2), .95),
-                    const Color(0x4D67E8F9), 280),
+                    _glow(const Color(0x4D67E8F9)), 280),
                 _blob(Alignment(-.7 + .2 * math.cos(t + 1), .6),
-                    const Color(0x40FFC48A), 220),
+                    _glow(const Color(0x40FFC48A)), 220),
               ]);
             },
           ),
@@ -304,7 +307,7 @@ class FloatingPillNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = dark ? Colors.white70 : const Color(0xFF6B6480);
+    final fg = dark ? Colors.white70 : fore(const Color(0xFF6B6480));
     return SafeArea(
       top: false,
       child: Padding(
