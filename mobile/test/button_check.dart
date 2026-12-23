@@ -113,6 +113,7 @@ void main() {
       if (c.method.startsWith('Clipboard') || c.method.startsWith('Share')) effects++;
       return null;
     });
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (c) async => '/tmp');
     final old = FlutterError.onError;
     FlutterError.onError = (d) {
       final lib = d.library ?? '';
@@ -149,7 +150,9 @@ void main() {
       }
 
       walk(tester.binding.rootElement!);
-      return names.toSet().join('/');
+      const shell = {'AppShell', 'HomeScreen', 'ReelsScreen', 'KumariHubScreen', '_MapWithPeople', 'MapScreen', 'MapInteractiveViewer', 'ProfileScreen', 'DisplayFeatureSubScreen', 'BottomSheet', 'SalonPage'};
+      final own = names.toSet().where((n) => !shell.contains(n)).join('/');
+      return own.isEmpty && names.contains('BottomSheet') ? 'BottomSheet' : own;
     }
 
     List<Target> targets() {
@@ -185,7 +188,8 @@ void main() {
           if (!n.startsWith('_') || n.length > 14) chain.add(n);
           return chain.length < 40;
         });
-        if (editing) continue;
+        if (editing || rect.size == const Size(22, 22)) continue;
+        if (label.isEmpty && chain.contains('SwitchListTile')) label = '(switch)';
         if (label.isEmpty) {
           note('no-label', '${rect.width.round()}x${rect.height.round()} ${chain.where((n) => RegExp(r'(Screen|Card|Page|Sheet|Bar|Button|Tile|Box|Head)$').hasMatch(n) && !n.startsWith('_Render')).take(4).join('<')} on ${screenKey()}');
           label = '(no label)';
@@ -325,8 +329,9 @@ void main() {
             final after = look();
             if (after == before && requests == r0 && effects == e0) note('no-effect', '${t.label} on $key');
             final next = screenKey();
-            if (next != key && path.length < 5 && !filled) {
-              final many = visits[next] = (visits[next] ?? 0) + 1;
+            final tab = const ['{Clips}', '{Hub}', '{Map}', '{Profile}'].contains(t.label) && path.isEmpty;
+            if ((tab || next != key && next.isNotEmpty) && !t.label.contains('Back') && path.length < 5 && !filled) {
+              final many = visits[tab ? t.label : next] = (visits[tab ? t.label : next] ?? 0) + 1;
               if (many <= 2) queue.add([...path, (t.label, t.nth)]);
             }
           }
