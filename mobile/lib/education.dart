@@ -67,7 +67,7 @@ class EduFactsBox extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(f.value.$3, size: 22, color: _green),
+                  Icon(f.value.$3, size: 22, color: fore(_green)),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -328,7 +328,7 @@ class _EducationScreenState extends State<EducationScreen> {
                       _school
                           ? 'பெரும்பாலான பள்ளிகள் மாவட்டக் கல்வித் துறைப் பட்டியலிலிருந்து (23 டிச 2026). சில மாறியிருக்கலாம் அல்லது மூடப்பட்டிருக்கலாம். அதிக விவரம் உள்ளவை முதலில். இது தரவரிசை அல்ல; பட்டியலிட யாரிடமும் பணம் பெறுவதில்லை.'
                           : 'இது தொடக்கப் பட்டியல்; அனைத்தும் இதில் இல்லை. அதிக விவரம் உள்ளவை முதலில். இது தரவரிசை அல்ல; பட்டியலிட யாரிடமும் பணம் பெறுவதில்லை.'),
-                  style: const TextStyle(fontSize: 12.5, height: 1.5, color: salonMuted)),
+                  style: TextStyle(fontSize: 12.5, height: 1.5, color: fore(salonMuted))),
             ],
           );
         },
@@ -350,13 +350,13 @@ class CompareScreen extends StatelessWidget {
                 SalonBox(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Icon(f.value.$3, size: 22, color: _green),
+                      Icon(f.value.$3, size: 22, color: fore(_green)),
                       const SizedBox(width: 10),
                       Expanded(child: SalonHead(tr(f.value.$1, f.value.$2))),
                     ]),
                     for (final s in places) ...[
                       const SizedBox(height: 8),
-                      Text(s.name, style: const TextStyle(fontWeight: FontWeight.w900, color: _green)),
+                      Text(s.name, style: TextStyle(fontWeight: FontWeight.w900, color: fore(_green))),
                       Text(s.eduItems[f.key] ?? tr('Not known. Ask them.', 'தெரியவில்லை. கேளுங்கள்.'),
                           style: TextStyle(
                               fontSize: 14.5,
@@ -417,7 +417,7 @@ class BeforeYouJoinScreen extends StatelessWidget {
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       SizedBox(
                           width: 28,
-                          child: Text('${i + 1}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _green))),
+                          child: Text('${i + 1}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: fore(_green)))),
                       Expanded(child: Text(tr(x.$1, x.$2), style: const TextStyle(fontSize: 14.5, height: 1.45))),
                     ]),
                   ),

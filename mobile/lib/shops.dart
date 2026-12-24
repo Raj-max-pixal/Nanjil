@@ -277,8 +277,8 @@ class _ShopsScreenState extends State<ShopsScreen> {
               Text(
                   tr('This is not a full list. Names and places are from © OpenStreetMap contributors and the chains\' own websites, checked 22 and 23 Dec 2026. Shops can move or close, so check before you go. Distances are straight-line.',
                       'இது முழுப் பட்டியல் அல்ல. பெயர், இடம்: © OpenStreetMap பங்களிப்பாளர்கள், நிறுவன இணையதளங்கள் (22, 23 டிச 2026). கடைகள் மாறலாம் அல்லது மூடப்படலாம்; செல்லும் முன் பார்க்கவும். தூரம் நேர்கோட்டில்.'),
-                  style: const TextStyle(
-                      fontSize: 12.5, height: 1.5, color: salonMuted)),
+                  style: TextStyle(
+                      fontSize: 12.5, height: 1.5, color: fore(salonMuted))),
             ],
           );
         },

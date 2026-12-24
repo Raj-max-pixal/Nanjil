@@ -76,6 +76,17 @@ EDUCATION = (
     _place("ponjesly", "college", "engineering", "Ponjesly College of Engineering", "Nagercoil", {
         "status": "Private, affiliated to Anna University. TNEA code 4981.", "admission": TNEA, "fees": ENGINEERING_FEE,
     }, [("List of colleges, Wikipedia", WIKI + "List_of_colleges_in_Kanyakumari_district"), FEE_SOURCE], address="Near Parvathipuram, Vetturnimadam Post, Nagercoil 629003"),
+    _place("macet", "college", "engineering", "Marthandam College of Engineering and Technology", "Marthandam", {
+        "status": "Private, affiliated to Anna University. Started in 2006. TNEA code 4984.", "admission": TNEA, "fees": ENGINEERING_FEE,
+    }, [("Wikipedia", WIKI + "Marthandam_College_of_Engineering_and_Technology"), ("List of colleges, Wikipedia", WIKI + "List_of_colleges_in_Kanyakumari_district"), FEE_SOURCE],
+        address="College Road, Kuttakuzhi, Veeyannoor Post 629177", website="http://www.macet.edu.in", latitude=8.31161, longitude=77.26458),
+    _place("noorul", "college", "engineering", "Noorul Islam Centre for Higher Education", "Thuckalay", {
+        "status": "Private deemed university since 2008. Began in 1989 as Noorul Islam College of Engineering.",
+    }, [("Target Study", "https://targetstudy.com/university/14713/noorul-islam-university/")], address="Kumaracoil, Thuckalay"),
+    _place("stjudes", "college", "arts", "St. Jude's College, Thoothoor", "Thoothoor", {
+        "status": "Arts and science college.",
+    }, [("List of colleges, Wikipedia", WIKI + "List_of_colleges_in_Kanyakumari_district"), ("NPTEL", "https://archive.nptel.ac.in/LocalChapter/statistics/3193")],
+        address="Opposite SBI, Thoothoor 629176", latitude=8.2675, longitude=77.14313),
     _place("vins", "college", "engineering", "VINS Christian College of Engineering", "Nagercoil", {
         "status": "Private, affiliated to Anna University. TNEA code 4982.", "admission": TNEA, "fees": ENGINEERING_FEE,
     }, [("List of colleges, Wikipedia", WIKI + "List_of_colleges_in_Kanyakumari_district"), FEE_SOURCE], address="VINS Nagar, Chunkankadai, Nagercoil 629807"),
@@ -132,8 +143,8 @@ EDUCATION = (
         "after": "The school counts more than 35,000 former students. Over 2,000 study there now.",
         "facilities": "17-acre campus with room for sport. NCC Army wing since 1999.",
         "benefits": "Fee waivers and a morning meal for children who need them, with help from the alumni association.",
-    }, [("School website", "https://carmelhsschool.in/"), ("Wikipedia", WIKI + "Carmel_Higher_Secondary_School")],
-        address="Rajakkamangalam Road, Ramanputhur, Nagercoil 629002", phone="04652264765", website="https://carmelhsschool.in/",
+    }, [("Wikipedia", WIKI + "Carmel_Higher_Secondary_School")],
+        address="Rajakkamangalam Road, Ramanputhur, Nagercoil 629002", phone="04652264765",
         links={"linkedin": "https://www.linkedin.com/company/carmel-higher-secondary-school-nagercoil"}),
     _place("scotths", "school", "state", "Scott Christian Higher Secondary School", "Nagercoil", {
         "status": "Church of South India school. Started in 1819, one of the oldest in the old Travancore state.",
@@ -162,7 +173,7 @@ EDUCATION = (
     }, [("School website", "https://nvksvidyalaya.in/"), DISTRICT], address="Vettuvenni, Marthandam 629165", phone="04651274125", website="https://nvksvidyalaya.in/"),
     _place("christuraja", "school", "matric", "Christuraja Matriculation Higher Secondary School", "Marthandam", {
         "status": "Matriculation school, up to Class 12. Started on 10 August 1971.",
-    }, [("School website", "http://www.christurajamhss.com/frm_Contact_Us.aspx"), DISTRICT],
+    }, [("School website", "http://www.christurajamhss.com"), DISTRICT],
         address="North Street, Christurajapuram, Marthandam 629165", phone="04651270556", website="http://www.christurajamhss.com"),
     _place("shis", "school", "icse", "Sacred Heart International School", "Marthandam", {
         "status": "ICSE up to Class 10 and ISC for Classes 11 and 12, from Pre-KG. Started in 2010.",

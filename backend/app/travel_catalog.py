@@ -126,5 +126,5 @@ TRAVEL: list[dict] = [
          ]),
     dict(id="ride-kumari-self-drive", kind="vehicle", name="Kumari Self Drive", area="Nagercoil",
          address="MS Road, near CSI School, Vettornimadam, Nagercoil", phone="9626066661", hours=ALWAYS,
-         website="https://kumariselfdrive.in/", about="Self-drive cars and bikes."),
+         about="Self-drive cars and bikes."),
 ]

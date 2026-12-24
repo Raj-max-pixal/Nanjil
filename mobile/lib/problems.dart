@@ -525,7 +525,10 @@ class _ProblemScreenState extends State<ProblemScreen> {
 
   Future<void> _comment() => _signed(() async {
         final body = _text.text.trim();
-        if (body.isEmpty) return;
+        if (body.isEmpty) {
+          if (mounted) saySalon(context, tr('Write a comment first.', 'முதலில் கருத்து எழுதவும்.'));
+          return;
+        }
         if (await _run(() => ApiClient.instance.commentOnProblem(widget.id, body))) {
           _text.clear();
         }

@@ -59,7 +59,7 @@ class _TransitMatrixScreenState extends State<TransitMatrixScreen> {
                             fontWeight: FontWeight.w800,
                             color: _view == v.$1
                                 ? _lime
-                                : const Color(0xFF4B4458)),
+                                : fore(Color(0xFF4B4458))),
                         onSelected: (_) => setState(() => _view = v.$1),
                       ),
                   ]),
@@ -73,15 +73,15 @@ class _TransitMatrixScreenState extends State<TransitMatrixScreen> {
                               'ஒவ்வொரு நிலையத்தில் இருந்தும் சுற்றுலா இடங்களுக்கான பேருந்துகள். பக்கவாட்டில் நகர்த்தவும்.')
                           : tr('Read from the town on the left to the town on top. Tap a box to see that trip.',
                               'இடதுபுற ஊரில் இருந்து மேலே உள்ள ஊருக்கு. விவரம் காணக் கட்டத்தைத் தட்டவும்.'),
-                      style: const TextStyle(fontSize: 13, color: _muted)),
+                      style: TextStyle(fontSize: 13, color: fore(_muted))),
                   const SizedBox(height: 10),
                   if (_view == 3) _nearest() else if (_view == 2) _buses() else _towns(),
                   const SizedBox(height: 14),
                   Text(
                       tr('Distances follow OpenStreetMap roads. Times are for a car without traffic, so a bus takes longer. Bus numbers come from the district website and can change: ask the conductor before you board. "–" means the site lists no bus.',
                           'தூரம் OpenStreetMap சாலைகளின்படி. நேரம் நெரிசல் இல்லாத கார் பயணத்திற்கு; பேருந்தில் கூடுதல் நேரம் ஆகும். பேருந்து எண்கள் மாவட்ட இணையதளத்தில் இருந்து; மாறக்கூடும். ஏறும் முன் நடத்துநரிடம் கேட்கவும். "–" என்றால் தளத்தில் பேருந்து குறிப்பிடப்படவில்லை.'),
-                      style: const TextStyle(
-                          fontSize: 12.5, height: 1.5, color: _muted)),
+                      style: TextStyle(
+                          fontSize: 12.5, height: 1.5, color: fore(_muted))),
                 ],
               ),
             ),
@@ -133,7 +133,7 @@ class _TransitMatrixScreenState extends State<TransitMatrixScreen> {
                         style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: i == _to ? _lime : _muted)),
+                            color: i == _to ? _lime : fore(_muted))),
                   ]),
                   const SizedBox(height: 9),
                   ClipRRect(
@@ -280,7 +280,7 @@ class _TransitMatrixScreenState extends State<TransitMatrixScreen> {
               style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: v.isEmpty ? _muted : fore(_ink))),
+                  color: v.isEmpty ? fore(_muted) : fore(_ink))),
         );
       },
     );

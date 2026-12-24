@@ -454,7 +454,7 @@ class _EventsScreenState extends State<EventsScreen> {
               Text(
                   tr('Dates were checked on 23 Dec 2026 and can change. Confirm with the temple, church, mosque or organiser before you travel.',
                       'தேதிகள் 23 டிச 2026 அன்று பார்க்கப்பட்டன; மாறலாம். பயணத்துக்கு முன் கோயில், தேவாலயம், பள்ளிவாசல் அல்லது ஏற்பாட்டாளரிடம் உறுதி செய்யவும்.'),
-                  style: const TextStyle(fontSize: 12.5, height: 1.5, color: salonMuted)),
+                  style: TextStyle(fontSize: 12.5, height: 1.5, color: fore(salonMuted))),
             ],
           );
         },
@@ -588,7 +588,7 @@ class _EventScreenState extends State<EventScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(icon, size: 20, color: _plum),
+                Icon(icon, size: 20, color: fore(_plum)),
                 const SizedBox(width: 10),
                 Expanded(child: Text(text, style: const TextStyle(fontSize: 15.5, height: 1.35))),
               ]),

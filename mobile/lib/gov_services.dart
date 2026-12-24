@@ -177,7 +177,7 @@ class _GovServicesScreenState extends State<GovServicesScreen> {
                 s
           ];
           return Scaffold(
-            backgroundColor: _bg,
+            backgroundColor: paint(_bg),
             appBar: AppBar(
                 title: Text(tr('Government services', 'அரசு சேவைகள்')),
                 actions: const [
@@ -246,7 +246,7 @@ class _GovServicesScreenState extends State<GovServicesScreen> {
         labelStyle: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 12.5,
-            color: _g == id ? _lime : const Color(0xFF4B4458)),
+            color: _g == id ? _lime : fore(Color(0xFF4B4458))),
         onSelected: (_) => setState(() => _g = id),
       );
 }

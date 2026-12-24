@@ -23,7 +23,7 @@ Widget _page(BuildContext context, String en, String ta,
     ValueListenableBuilder<bool>(
       valueListenable: tamilOn,
       builder: (context, _, __) => Scaffold(
-        backgroundColor: _bg,
+        backgroundColor: paint(_bg),
         appBar: AppBar(title: Text(tr(en, ta)), actions: const [
           Padding(
               padding: EdgeInsets.only(right: 12),

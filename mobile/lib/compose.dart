@@ -210,7 +210,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                               fontWeight: FontWeight.w800,
                               color: _category == c
                                   ? _lime
-                                  : const Color(0xFF4B4458)),
+                                  : fore(Color(0xFF4B4458))),
                           onSelected: (_) => setState(() => _category = c)),
                   ]),
                   const SizedBox(height: 14),
@@ -220,10 +220,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       onPressed: _busy ? null : _share,
                       child: _busyOr(_busy, 'Post')),
                   const SizedBox(height: 10),
-                  const Text(
+                  Text(
                       'Your words show straight away. Photos show after a moderator checks them.',
                       style: TextStyle(
-                          fontSize: 13, height: 1.45, color: _muted)),
+                          fontSize: 13, height: 1.45, color: fore(_muted))),
                 ]),
           ),
         ),
@@ -333,7 +333,7 @@ class _ReportScreenState extends State<ReportScreen> {
                       ChoiceChip(
                           avatar: Icon(k.value.$2,
                               size: 17,
-                              color: _kind == k.key ? _lime : _muted),
+                              color: _kind == k.key ? _lime : fore(_muted)),
                           label: Text(problemKind(k.key)),
                           selected: _kind == k.key,
                           showCheckmark: false,
@@ -341,7 +341,7 @@ class _ReportScreenState extends State<ReportScreen> {
                               fontWeight: FontWeight.w800,
                               color: _kind == k.key
                                   ? _lime
-                                  : const Color(0xFF4B4458)),
+                                  : fore(Color(0xFF4B4458))),
                           onSelected: (_) => setState(() => _kind = k.key)),
                   ]),
                   const SizedBox(height: 16),
@@ -399,8 +399,8 @@ class _ReportScreenState extends State<ReportScreen> {
                   Text(
                       tr('Everyone can read this. Write about the problem, not about private people. Leave out phone numbers. In danger, call 112.',
                           'இதை அனைவரும் படிக்கலாம். பிரச்சனையைப் பற்றி மட்டும் எழுதவும்; தனிநபர் பெயர், தொலைபேசி எண் வேண்டாம். ஆபத்தில் 112 அழைக்கவும்.'),
-                      style: const TextStyle(
-                          fontSize: 13, height: 1.45, color: _muted)),
+                      style: TextStyle(
+                          fontSize: 13, height: 1.45, color: fore(_muted))),
                 ]),
           ),
         ),

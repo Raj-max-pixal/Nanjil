@@ -130,7 +130,7 @@ class HelplinesScreen extends StatelessWidget {
                                       .withValues(alpha: .12),
                                   borderRadius: BorderRadius.circular(14)),
                               child: Icon(_helplines[i].icon,
-                                  color: _helplines[i].color),
+                                  color: fore(_helplines[i].color)),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -151,10 +151,10 @@ class HelplinesScreen extends StatelessWidget {
                                     fontSize:
                                         _helplines[i].number.length > 5 ? 14 : 20,
                                     fontWeight: FontWeight.w900,
-                                    color: _helplines[i].color)),
+                                    color: fore(_helplines[i].color))),
                             const SizedBox(width: 6),
                             Icon(Icons.call_rounded,
-                                color: _helplines[i].color, size: 20),
+                                color: fore(_helplines[i].color), size: 20),
                           ]),
                         ),
                       ),

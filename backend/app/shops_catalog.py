@@ -57,6 +57,11 @@ SHOPS: list[dict] = [
             "Medical College Road, Asaripallam, Nagercoil 629201", "https://kgmc.ac.in/contact-us/", "04652223201"),
     *[_listed("hospital", slug, name, area, area, _DISTRICT, phone) for slug, name, area, phone in _HOSPITALS],
     *[_listed("park", *park) for park in _PARKS],
+    # Named and placed from a free-licence photo of the building, which the app also shows.
+    {**_listed("hospital", "alba", "Alba Hospital", "Marthandam", "Marthandam", "https://commons.wikimedia.org/wiki/File:Hospital_in_Marthandam.jpg"), "latitude": 8.30686, "longitude": 77.22128},
+    {**_listed("hospital", "william-children", "William Children Hospital", "Marthandam", "Marthandam", "https://commons.wikimedia.org/wiki/File:Children_hospital_in_Marthandam.jpg"), "latitude": 8.30650, "longitude": 77.22369},
+    {**_listed("hospital", "mookambika", "Sree Mookambika Medical College Hospital", "Kulasekharam", "Kulasekharam", "https://commons.wikimedia.org/wiki/File:Sree_Mookambika_Medical_college_Hospital_in_Kulasekharam.jpg"), "latitude": 8.35498, "longitude": 77.32921},
+    {**_listed("jewellery", "jos-alukkas", "Jos Alukkas", "Marthandam", "Marthandam", "https://commons.wikimedia.org/wiki/File:Jos_Alukkas_jewellery,_marthadam,_kanyakumari_District,_tamilnadu..jpg"), "latitude": 8.30716, "longitude": 77.22100},
     _games("champions", "Champions Sportz World (football and box cricket turf)", "Therekalputhoor",
            "F Block, 2nd Floor, Appta Market, Therekalputhoor", "https://turftown.in/nagercoil/sports-venue/champions-sportz-world-therakalputhoor-cricket"),
     _games("elite", "Elite Sports Club (football and box cricket turf)", "Vetturnimadam", "Amman Kovil Street, Edyanvalai, Vetturnimadam",

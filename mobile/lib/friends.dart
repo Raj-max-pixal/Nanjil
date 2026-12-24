@@ -93,7 +93,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
               decoration: InputDecoration(
                   labelText: tr('Add a friend by username', 'பயனர்பெயரால் நண்பரைச் சேர்'),
                   prefixText: '@',
-                  suffixIcon: IconButton(onPressed: _find, icon: const Icon(Icons.search_rounded)))),
+                  suffixIcon: IconButton(tooltip: tr('Find', 'தேடு'), onPressed: _find, icon: const Icon(Icons.search_rounded)))),
           const SizedBox(height: 6),
           Text(tr('When you both follow each other, you can message and, if you choose, see each other on the map.', 'இருவரும் ஒருவரையொருவர் பின்தொடர்ந்தால் செய்தி அனுப்பலாம்; விரும்பினால் வரைபடத்தில் பார்க்கலாம்.'), style: _small),
           const SizedBox(height: 14),

@@ -523,8 +523,31 @@ class ApiClient {
         : 'http://10.0.2.2:8000/api/v1';
   }
 
+  /// A saved value, or null. One that can no longer be read is thrown away.
+  Future<String?> _kept(String key) async {
+    try {
+      return await _storage.read(key: key);
+    } catch (_) {
+      try {
+        await _storage.delete(key: key);
+      } catch (_) {
+        // Nothing more to do: it counts as not saved.
+      }
+      return null;
+    }
+  }
+
+  /// Makes the browser's storage key before anything else is saved.
+  Future<void> prepareStorage() async {
+    try {
+      if (await _kept('ready') == null) await _storage.write(key: 'ready', value: '1');
+    } catch (_) {
+      // Private windows may refuse storage. The app still opens.
+    }
+  }
+
   Future<bool> hasSession() async =>
-      (await _storage.read(key: 'access_token')) != null;
+      (await _kept('access_token')) != null;
 
   // City problems ----------------------------------------------------------
   Future<List<Map<String, dynamic>>> getProblems({bool mine = false}) async =>
@@ -688,7 +711,7 @@ class ApiClient {
 
   Future<Set<String>> readSavedPlaces() async => {
         for (final id in jsonDecode(
-            await _storage.read(key: 'saved_places') ?? '[]') as List<dynamic>)
+            await _kept('saved_places') ?? '[]') as List<dynamic>)
           id as String
       };
 
@@ -812,7 +835,7 @@ class ApiClient {
 
   /// The mobile number typed last time, kept only on this device.
   Future<String> readMyPhone() async =>
-      await _storage.read(key: 'my_phone') ?? '';
+      await _kept('my_phone') ?? '';
   Future<void> writeMyPhone(String phone) =>
       _storage.write(key: 'my_phone', value: phone);
 
@@ -829,7 +852,7 @@ class ApiClient {
     } on ApiException {
       String? kept;
       try {
-        kept = await _storage.read(key: 'dams');
+        kept = await _kept('dams');
       } catch (_) {}
       if (kept == null) rethrow;
       return {
@@ -841,7 +864,7 @@ class ApiClient {
   }
 
   Future<DateTime?> noticesSeenAt() async =>
-      DateTime.tryParse(await _storage.read(key: 'notices_seen') ?? '');
+      DateTime.tryParse(await _kept('notices_seen') ?? '');
 
   Future<void> markNoticesSeen(DateTime at) =>
       _storage.write(key: 'notices_seen', value: at.toUtc().toIso8601String());
@@ -894,7 +917,7 @@ class ApiClient {
       };
       return;
     }
-    final verifier = await _storage.read(key: 'oauth_verifier');
+    final verifier = await _kept('oauth_verifier');
     await _storage.delete(key: 'oauth_verifier');
     if (verifier == null) return;
     try {
@@ -915,7 +938,7 @@ class ApiClient {
 
   Future<Uint8List> getDocument(String id) async {
     await me(); // refreshes an expired token first
-    final token = await _storage.read(key: 'access_token');
+    final token = await _kept('access_token');
     final r = await http.get(Uri.parse('$baseUrl/vault/documents/$id'),
         headers: {'Authorization': 'Bearer $token'});
     if (r.statusCode != 200) {
@@ -930,7 +953,7 @@ class ApiClient {
       required String meta,
       required Uint8List data}) async {
     await me();
-    final token = await _storage.read(key: 'access_token');
+    final token = await _kept('access_token');
     final request =
         http.MultipartRequest('POST', Uri.parse('$baseUrl/vault/documents'))
           ..headers['Authorization'] = 'Bearer $token'
@@ -961,7 +984,7 @@ class ApiClient {
   Future<bool> restoreSession() async {
     await finishSocialSignIn();
     if (!await hasSession()) return false;
-    final known = await _storage.read(key: 'user');
+    final known = await _kept('user');
     if (known != null) {
       // Open straight away and check with the server behind the scenes.
       try {
@@ -1124,7 +1147,7 @@ class ApiClient {
   Future<Uint8List> getReviewImage(String id) async {
     // Any signed-in call refreshes an expired token first.
     await me();
-    final token = await _storage.read(key: 'access_token');
+    final token = await _kept('access_token');
     final r = await http.get(Uri.parse('$baseUrl/admin/spot-photos/$id/image'),
         headers: {'Authorization': 'Bearer $token'});
     if (r.statusCode != 200) {
@@ -1140,7 +1163,7 @@ class ApiClient {
     required Uint8List bytes,
   }) async {
     await me();
-    final token = await _storage.read(key: 'access_token');
+    final token = await _kept('access_token');
     final request =
         http.MultipartRequest('POST', Uri.parse('$baseUrl/spot-photos'))
           ..headers['Authorization'] = 'Bearer $token'
@@ -1380,7 +1403,7 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? body,
   }) async {
-    var token = await _storage.read(key: 'access_token');
+    var token = await _kept('access_token');
     if (token == null) throw const ApiException('Please sign in to continue.');
     try {
       return await _request(method, path, body: body, token: token);
@@ -1408,7 +1431,7 @@ class ApiClient {
   }
 
   Future<List<Map<String, dynamic>>> _authorizedList(String path) async {
-    var token = await _storage.read(key: 'access_token');
+    var token = await _kept('access_token');
     if (token == null) throw const ApiException('Please sign in to continue.');
     try {
       final response = await _read(Uri.parse('$baseUrl$path'), {
@@ -1449,9 +1472,9 @@ class ApiClient {
       _renewing ??= _renew(used).whenComplete(() => _renewing = null);
 
   Future<String> _renew(String used) async {
-    final current = await _storage.read(key: 'access_token');
+    final current = await _kept('access_token');
     if (current != null && current != used) return current;
-    final refreshToken = await _storage.read(key: 'refresh_token');
+    final refreshToken = await _kept('refresh_token');
     if (refreshToken == null) {
       throw const ApiException(
           'Your session has expired. Please sign in again.');
@@ -1464,7 +1487,7 @@ class ApiClient {
     } on ApiException catch (error) {
       if (error.statusCode == 401) {
         // Another tab may have renewed it a moment ago.
-        final latest = await _storage.read(key: 'access_token');
+        final latest = await _kept('access_token');
         if (latest != null && latest != used) return latest;
         await logout();
       }
@@ -1474,14 +1497,13 @@ class ApiClient {
   }
 
   Future<void> _saveTokens(Map<String, dynamic> data) async {
-    await Future.wait([
-      _storage.write(
-          key: 'access_token', value: data['access_token'] as String),
-      _storage.write(
-          key: 'refresh_token', value: data['refresh_token'] as String),
-      if (data['user'] != null)
-        _storage.write(key: 'user', value: jsonEncode(data['user'])),
-    ]);
+    // One at a time: on a new browser the first write makes the key that locks
+    // the others, and writing together can leave them unreadable.
+    await _storage.write(key: 'access_token', value: data['access_token'] as String);
+    await _storage.write(key: 'refresh_token', value: data['refresh_token'] as String);
+    if (data['user'] != null) {
+      await _storage.write(key: 'user', value: jsonEncode(data['user']));
+    }
   }
 
   /// The free server sleeps when idle and restarts on every update, and for up to

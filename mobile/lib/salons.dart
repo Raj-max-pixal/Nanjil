@@ -288,7 +288,7 @@ class SalonPage extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 40),
         children: children);
     return Scaffold(
-      backgroundColor: salonPage,
+      backgroundColor: paint(salonPage),
       appBar: AppBar(title: Text(title), actions: const [
         Padding(
             padding: EdgeInsets.only(right: 12),
@@ -636,8 +636,8 @@ class _SalonsScreenState extends State<SalonsScreen> {
               Text(
                   tr('This is not a full list. Details come from the salons\' own websites and © OpenStreetMap contributors, checked 23 Dec 2026. Reviews here are written by people in this app. Distances are straight-line.',
                       'இது முழுப் பட்டியல் அல்ல. விவரங்கள் கடைகளின் இணையதளங்கள், © OpenStreetMap பங்களிப்பாளர்களிடமிருந்து; 23 டிச 2026 அன்று பார்க்கப்பட்டது. விமர்சனங்கள் இந்த ஆப் பயனர்களுடையவை. தூரம் நேர்கோட்டில்.'),
-                  style: const TextStyle(
-                      fontSize: 12.5, height: 1.5, color: salonMuted)),
+                  style: TextStyle(
+                      fontSize: 12.5, height: 1.5, color: fore(salonMuted))),
             ],
           );
         },
@@ -973,8 +973,9 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
         if (s.sourceUrl.isNotEmpty)
           TextButton(
               onPressed: () => openLink(s.sourceUrl),
-              child: Text(tr('Listed from © OpenStreetMap contributors',
-                  'ஆதாரம்: © OpenStreetMap பங்களிப்பாளர்கள்'))),
+              child: Text(s.sourceUrl.contains('openstreetmap.org')
+                  ? tr('Listed from © OpenStreetMap contributors', 'ஆதாரம்: © OpenStreetMap பங்களிப்பாளர்கள்')
+                  : tr('Where these details come from', 'இந்த விவரங்களின் ஆதாரம்'))),
       ];
 
   Widget _photos(Salon s) {

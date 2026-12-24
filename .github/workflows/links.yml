@@ -1,0 +1,10 @@
+# Lists web addresses in the app that no longer answer. Run it by hand from the Actions tab.
+name: links
+on:
+  workflow_dispatch:
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 qa/links.py

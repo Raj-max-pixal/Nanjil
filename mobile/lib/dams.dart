@@ -788,7 +788,7 @@ class _DamDetailScreenState extends State<DamDetailScreen> {
     final low = h.map((r) => r.level).reduce(math.min);
     final high = h.map((r) => r.level).reduce(math.max);
     final list = h.reversed.take(_all ? h.length : 5).toList();
-    const label = TextStyle(fontSize: 12.5, color: _muted);
+    final label = TextStyle(fontSize: 12.5, color: fore(_muted));
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(

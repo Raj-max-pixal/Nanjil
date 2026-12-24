@@ -130,4 +130,4 @@ def test_prices_are_compared_across_shops_that_listed_them(client, people, db): 
     assert len([s for s in client.get(f"{API}/shops").json() if s["kind"] == "theatre"]) == 6
     assert len([s for s in client.get(f"{API}/shops").json() if s["kind"] == "games"]) == 6
     kinds = [s["kind"] for s in client.get(f"{API}/shops").json()]
-    assert kinds.count("hospital") == 10 and kinds.count("park") == 6
+    assert kinds.count("hospital") == 13 and kinds.count("park") == 6
