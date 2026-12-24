@@ -201,7 +201,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
                         Text(
                             '${n.author} · ${n.createdAt.toLocal().toString().substring(0, 16)}',
                             style: TextStyle(
-                                fontSize: 12.5, color: salonMuted)),
+                                fontSize: 12.5, color: fore(salonMuted))),
                       ]),
                 ),
             ],

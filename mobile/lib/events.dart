@@ -811,7 +811,7 @@ class _PastPhotosState extends State<PastPhotos> {
             label: Text(tr('Add your photo from any year', 'எந்த ஆண்டின் படத்தையும் சேர்'))),
         const SizedBox(height: 6),
         Text(tr('Share only photos you took. Each one is checked before it shows.', 'நீங்கள் எடுத்த படங்களை மட்டும் பகிரவும். ஒவ்வொன்றும் சரிபார்த்த பின் தோன்றும்.'),
-            style: TextStyle(fontSize: 13, height: 1.4, color: salonMuted)),
+            style: TextStyle(fontSize: 13, height: 1.4, color: fore(salonMuted))),
       ]),
     );
   }

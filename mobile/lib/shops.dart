@@ -268,7 +268,7 @@ class _ShopsScreenState extends State<ShopsScreen> {
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Text(
                       tr('${shown.length} places, nearest first', '${shown.length} இடங்கள், அருகிலுள்ளது முதலில்'),
-                      style: TextStyle(fontSize: 13.5, color: salonMuted)),
+                      style: TextStyle(fontSize: 13.5, color: fore(salonMuted))),
                 ),
                 for (final s in shown)
                   SalonCard(s, distance: salonDistance(s, _from), onBack: _load),
@@ -493,7 +493,7 @@ class _OrderScreenState extends State<OrderScreen> {
                       Text(
                           tr('No time left on this day. Choose another.',
                               'இந்த நாளில் நேரம் இல்லை. வேறு நாளைத் தேர்ந்தெடுக்கவும்.'),
-                          style: TextStyle(color: salonMuted))
+                          style: TextStyle(color: fore(salonMuted)))
                     else
                       Align(
                         alignment: Alignment.centerLeft,

@@ -744,7 +744,7 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
               Text(
                   tr('Write only what you can show on paper. People see that you wrote it yourself. Leave out names of students.',
                       'ஆவணத்துடன் நிரூபிக்கக் கூடியதை மட்டும் எழுதவும். நீங்களே எழுதியது எனத் தெரியும். மாணவர் பெயர் வேண்டாம்.'),
-                  style: TextStyle(fontSize: 13.5, height: 1.45, color: salonMuted)),
+                  style: TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted))),
               const SizedBox(height: 10),
               for (final f in eduFacts.entries)
                 _field(_facts[f.key]!, tr(f.value.$1, f.value.$2), max: 600, lines: 2),

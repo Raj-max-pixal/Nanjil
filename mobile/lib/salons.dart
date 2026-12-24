@@ -1393,7 +1393,7 @@ class _ReviewSheetState extends State<_ReviewSheet> {
                   style: TextStyle(fontSize: 12.5, color: fore(salonMuted))),
             ),
           Text(tr('Your name is shown with your review.', 'உங்கள் பெயர் விமர்சனத்துடன் காட்டப்படும்.'),
-              style: TextStyle(fontSize: 12.5, color: salonMuted)),
+              style: TextStyle(fontSize: 12.5, color: fore(salonMuted))),
           if (_error.isNotEmpty)
             Padding(
                 padding: const EdgeInsets.only(top: 8),

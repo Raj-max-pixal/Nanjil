@@ -755,7 +755,7 @@ class _MySalonBookingsScreenState extends State<MySalonBookingsScreen> {
               style: const TextStyle(fontSize: 14.5, height: 1.5)),
           if (b.reason.isNotEmpty)
             Text(tr('Reason: ${b.reason}', 'காரணம்: ${b.reason}'),
-                style: TextStyle(fontSize: 14, color: salonMuted)),
+                style: TextStyle(fontSize: 14, color: fore(salonMuted))),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (b.active && !b.past) ...[
