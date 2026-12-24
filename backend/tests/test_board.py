@@ -133,7 +133,7 @@ def test_deleting_an_account_takes_everything(client, db, people, crowd):  # noq
 
 
 def test_a_listed_shop_goes_back_to_its_listing(client, db, people, shop, monkeypatch):  # noqa: F811
-    from test_salons import NOW
+    from tests.test_salons import NOW
     monkeypatch.setattr(salons, "now_ist", lambda: NOW)
     monkeypatch.setattr(account, "now_ist", salons.now_ist)
     owner, maria, _ = people
