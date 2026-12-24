@@ -7,7 +7,6 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api_client.dart';
-import '../theme.dart';
 
 /// Lets a visitor explore first. Two seconds after the app opens a sign-in
 /// sheet slides up. It can be skipped, and it comes back every
