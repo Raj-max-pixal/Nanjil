@@ -2,7 +2,6 @@
 name: buttons
 on:
   workflow_dispatch:
-  push: {branches: [full-check]}
 jobs:
   press:
     runs-on: ubuntu-latest

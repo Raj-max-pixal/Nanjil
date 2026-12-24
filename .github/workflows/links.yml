@@ -2,7 +2,6 @@
 name: links
 on:
   workflow_dispatch:
-  push: {branches: [link-check]}
 jobs:
   links:
     runs-on: ubuntu-latest

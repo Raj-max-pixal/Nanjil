@@ -312,8 +312,8 @@ class _BookSalonScreenState extends State<BookSalonScreen> {
                         style: const TextStyle(
                             fontSize: 22, fontWeight: FontWeight.w900)),
                     Text(_salon.address,
-                        style: const TextStyle(
-                            fontSize: 14, height: 1.45, color: salonMuted)),
+                        style: TextStyle(
+                            fontSize: 14, height: 1.45, color: fore(salonMuted))),
                     const SizedBox(height: 18),
                     SalonHead(tr('Service', 'சேவை')),
                     for (final s in _salon.services)
@@ -390,8 +390,8 @@ class _BookSalonScreenState extends State<BookSalonScreen> {
                     Text(
                         tr('Your name, number and note go to this salon only. You pay at the salon.',
                             'பெயர், எண், குறிப்பு இந்தக் கடைக்கு மட்டுமே செல்லும். கடையில் பணம் செலுத்தலாம்.'),
-                        style: const TextStyle(
-                            fontSize: 13, height: 1.45, color: salonMuted)),
+                        style: TextStyle(
+                            fontSize: 13, height: 1.45, color: fore(salonMuted))),
                     const SizedBox(height: 14),
                     if (_error.isNotEmpty)
                       Padding(
@@ -755,7 +755,7 @@ class _MySalonBookingsScreenState extends State<MySalonBookingsScreen> {
               style: const TextStyle(fontSize: 14.5, height: 1.5)),
           if (b.reason.isNotEmpty)
             Text(tr('Reason: ${b.reason}', 'காரணம்: ${b.reason}'),
-                style: TextStyle(fontSize: 14, color: fore(salonMuted))),
+                style: TextStyle(fontSize: 14, color: salonMuted)),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (b.active && !b.past) ...[

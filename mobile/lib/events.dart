@@ -454,7 +454,7 @@ class _EventsScreenState extends State<EventsScreen> {
               Text(
                   tr('Dates were checked on 23 Dec 2026 and can change. Confirm with the temple, church, mosque or organiser before you travel.',
                       'தேதிகள் 23 டிச 2026 அன்று பார்க்கப்பட்டன; மாறலாம். பயணத்துக்கு முன் கோயில், தேவாலயம், பள்ளிவாசல் அல்லது ஏற்பாட்டாளரிடம் உறுதி செய்யவும்.'),
-                  style: const TextStyle(fontSize: 12.5, height: 1.5, color: salonMuted)),
+                  style: TextStyle(fontSize: 12.5, height: 1.5, color: fore(salonMuted))),
             ],
           );
         },
@@ -588,7 +588,7 @@ class _EventScreenState extends State<EventScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(icon, size: 20, color: _plum),
+                Icon(icon, size: 20, color: fore(_plum)),
                 const SizedBox(width: 10),
                 Expanded(child: Text(text, style: const TextStyle(fontSize: 15.5, height: 1.35))),
               ]),
@@ -811,7 +811,7 @@ class _PastPhotosState extends State<PastPhotos> {
             label: Text(tr('Add your photo from any year', 'எந்த ஆண்டின் படத்தையும் சேர்'))),
         const SizedBox(height: 6),
         Text(tr('Share only photos you took. Each one is checked before it shows.', 'நீங்கள் எடுத்த படங்களை மட்டும் பகிரவும். ஒவ்வொன்றும் சரிபார்த்த பின் தோன்றும்.'),
-            style: TextStyle(fontSize: 13, height: 1.4, color: fore(salonMuted))),
+            style: TextStyle(fontSize: 13, height: 1.4, color: salonMuted)),
       ]),
     );
   }

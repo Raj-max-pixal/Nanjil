@@ -147,7 +147,7 @@ class _Body extends StatelessWidget {
                 ? Text(p.group,
                     style: const TextStyle(
                         color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900))
-                : Icon(itemKinds[p.category]?.$3 ?? Icons.more_horiz_rounded, color: _slate),
+                : Icon(itemKinds[p.category]?.$3 ?? Icons.more_horiz_rounded, color: fore(_slate)),
           ),
           const SizedBox(width: 12),
           Expanded(

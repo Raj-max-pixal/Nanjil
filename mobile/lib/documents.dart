@@ -352,7 +352,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
 
   List<Widget> _gate(bool isNew) => [
         Icon(isNew ? Icons.enhanced_encryption_rounded : Icons.lock_rounded,
-            size: 40, color: const Color(0xFF7C3AED)),
+            size: 40, color: fore(const Color(0xFF7C3AED))),
         const SizedBox(height: 12),
         Text(
             isNew
@@ -365,7 +365,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                 ? tr('Choose a document password, different from your sign-in password. You set it once.',
                     'உள்நுழைவுக் கடவுச்சொல்லில் இருந்து வேறுபட்ட ஆவணக் கடவுச்சொல்லைத் தேர்வு செய்யவும். ஒருமுறை அமைத்தால் போதும்.')
                 : tr('Enter your document password.', 'ஆவணக் கடவுச்சொல்லை உள்ளிடவும்.'),
-            style: const TextStyle(fontSize: 15, height: 1.5, color: _muted)),
+            style: TextStyle(fontSize: 15, height: 1.5, color: fore(_muted))),
         const SizedBox(height: 18),
         TextField(
           controller: _password,

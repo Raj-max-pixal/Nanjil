@@ -620,7 +620,7 @@ class _ESevaiScreenState extends State<ESevaiScreen> {
               Text(
                   tr('Centres are from the state list of April 2023 and charges from two district office pages. They can change, so check before you travel far. This is not a government app.',
                       'மையங்கள்: அரசுப் பட்டியல், ஏப்ரல் 2023. கட்டணம்: இரு மாவட்ட அலுவலகப் பக்கங்கள். மாறலாம்; தூரம் செல்லும் முன் சரிபார்க்கவும். இது அரசு செயலி அல்ல.'),
-                  style: const TextStyle(fontSize: 12.5, height: 1.5, color: salonMuted)),
+                  style: TextStyle(fontSize: 12.5, height: 1.5, color: fore(salonMuted))),
             ],
           );
         },

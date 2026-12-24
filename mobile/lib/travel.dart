@@ -249,8 +249,8 @@ class _TravelScreenState extends State<TravelScreen> {
                           'இது முழுப் பட்டியல் அல்ல. விடுதிகளின் பெயர், இடம், எண்: © OpenStreetMap பங்களிப்பாளர்கள். தூரம் நேர்கோட்டில்.')
                       : tr('This is not a full list, and we have not checked these firms. Details are from their own websites, read 23 Dec 2026.',
                           'இது முழுப் பட்டியல் அல்ல; இந்த நிறுவனங்களை நாங்கள் சரிபார்க்கவில்லை. விவரங்கள் அவர்களின் இணையதளங்களிலிருந்து, 23 டிச 2026.'),
-                  style: const TextStyle(
-                      fontSize: 12.5, height: 1.5, color: salonMuted)),
+                  style: TextStyle(
+                      fontSize: 12.5, height: 1.5, color: fore(salonMuted))),
             ],
           );
         },
@@ -375,7 +375,7 @@ class RentLine extends StatelessWidget {
             style: TextStyle(
                 fontSize: 15.5,
                 fontWeight: FontWeight.w800,
-                color: dark ? Colors.white : salonInk)),
+                color: dark ? Colors.white : fore(salonInk))),
         Text('₹${v.price} ${unitText(v)}',
             style: TextStyle(
                 fontSize: 15,
@@ -387,7 +387,7 @@ class RentLine extends StatelessWidget {
               style: TextStyle(
                   fontSize: 13.5,
                   height: 1.4,
-                  color: dark ? const Color(0xFFD9D4E8) : salonMuted)),
+                  color: dark ? const Color(0xFFD9D4E8) : fore(salonMuted))),
       ]);
 }
 

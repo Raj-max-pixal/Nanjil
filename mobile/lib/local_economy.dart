@@ -117,7 +117,7 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
         labelStyle: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w800,
-            color: on ? _lime : const Color(0xFF4B4458)),
+            color: on ? _lime : fore(Color(0xFF4B4458))),
         onSelected: (_) => tap(),
       );
 
@@ -290,7 +290,7 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
       Text(
           tr('All five have a geographical indication (GI) tag. Ask the seller for proof of origin.',
               'ஐந்தும் புவிசார் குறியீடு (GI) பெற்றவை. வாங்கும்போது அசல் சான்றைக் கேட்கவும்.'),
-          style: const TextStyle(fontSize: 13, color: _muted)),
+          style: TextStyle(fontSize: 13, color: fore(_muted))),
       _cta(
           tr('Prices, reviews and orders', 'விலை, விமர்சனம், ஆர்டர்'),
           tr('Every shop and restaurant has its own page with route and photos.',

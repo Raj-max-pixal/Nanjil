@@ -1541,7 +1541,7 @@ class _GenZFeedState extends State<_GenZFeed> {
                             style: TextStyle(
                                 color: widget.selected == i
                                     ? lime
-                                    : const Color(0xFF4B4458),
+                                    : fore(Color(0xFF4B4458)),
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800)),
                       ),
@@ -5927,7 +5927,7 @@ class _Action extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(vertical: 5),
         leading: CircleAvatar(
           backgroundColor: paint(Color(0xFFE2F2EC)),
-          foregroundColor: green,
+          foregroundColor: fore(green),
           child: Icon(icon),
         ),
         title: Text(

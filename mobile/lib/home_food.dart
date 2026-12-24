@@ -244,8 +244,8 @@ class _HomeFoodScreenState extends State<HomeFoodScreen> {
               Text(
                   tr('Cooks must give a food safety (FSSAI) registration number, and a moderator checks it before they can sell. We do not inspect kitchens. If you have an allergy, ask the cook before you order.',
                       'சமைப்பவர்கள் உணவுப் பாதுகாப்பு (FSSAI) பதிவு எண் தர வேண்டும்; விற்கும் முன் அது சரிபார்க்கப்படும். சமையலறைகளை நாங்கள் ஆய்வு செய்வதில்லை. ஒவ்வாமை இருந்தால் ஆர்டர் செய்யும் முன் கேட்கவும்.'),
-                  style: const TextStyle(
-                      fontSize: 13, height: 1.5, color: salonMuted)),
+                  style: TextStyle(
+                      fontSize: 13, height: 1.5, color: fore(salonMuted))),
             ],
           );
         },
