@@ -51,15 +51,17 @@ with sync_playwright() as p:
 
     @part('phone')
     def _():
-        W, H = 390, 844; pg = app(W, H); pg.wait_for_timeout(8000); jpg(pg, 'home')
+        W, H = 390, 844; pg = app(W, H); pg.wait_for_timeout(8000)
         for i in range(40): scroll(pg, 300, W, H); pg.wait_for_timeout(700)   # load every part first
         for i in range(60): scroll(pg, -400, W, H); pg.wait_for_timeout(60)
         pg.wait_for_timeout(2500); r = Reel(pg, 'home'); r.snap(8)
         for i in range(96): scroll(pg, 300, W, H); pg.wait_for_timeout(140); r.snap()
         gif('home', r.frames, 9, 280, 80)
         for i in range(60): scroll(pg, -400, W, H); pg.wait_for_timeout(60)
-        for tab in ('Hub', 'Map', 'Profile'):
-            if pg.tap(tab, False): pg.wait_for_timeout(5000); jpg(pg, tab.lower())
+        for tab in ('Map', 'Profile'):
+            if pg.tap(tab, False):
+                pg.wait_for_timeout(5000)
+                if tab == 'Map': jpg(pg, 'map')
         r = Reel(pg, 'themes')
         if pg.tap('Themes', False):
             pg.wait_for_timeout(1000); r.snap(6)
@@ -73,7 +75,7 @@ with sync_playwright() as p:
     def _():
         W, H = 390, 844
         pg = app(W, H)
-        for label, name, deeper in (('Schools & colleges', 'schools', 'Colleges'), ('Events', 'events', ''), ('Food & shops', 'shops', ''), ('Government services', 'gov', ''), ('Hospitals', 'hospitals', ''), ('Travel & stay', 'travel', 'Open the matrix'), ('Green Kumari', 'green', '')):
+        for label, name, deeper in (('Schools & colleges', 'schools', 'Colleges'), ('Events', 'events', ''), ('Food & shops', 'shops', ''), ('Government services', 'gov', ''), ('Hospitals', 'hospitals', ''), ('Travel & stay', 'travel', 'Open the matrix')):
             pg.goto(WEB + '/?x=code')
             for _ in range(60):
                 pg.wait_for_timeout(500)
@@ -120,7 +122,4 @@ with sync_playwright() as p:
             pg.click('#turnr')
             for _ in range(8): pg.wait_for_timeout(120); r.snap()
         gif('pixel', r.frames, 9, 600, 64); pg.context.close()
-    @part('city')
-    def _():
-        pg = world(960, 540); pg.goto(WEB + '/city/index.html', timeout=90000, wait_until='domcontentloaded'); pg.wait_for_timeout(45000); jpg(pg, 'city')
     b.close()

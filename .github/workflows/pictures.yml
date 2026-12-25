@@ -2,7 +2,6 @@
 name: pictures
 on:
   workflow_dispatch:
-  push: {branches: [full-home], paths: [qa/pictures.py]}
 permissions: {contents: write}
 jobs:
   pictures:
