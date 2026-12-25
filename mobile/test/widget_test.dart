@@ -50,13 +50,15 @@ import 'package:namma_kumari/voice_screen.dart';
 void main() {
   testWidgets('shows the social feed and Instagram-style navigation',
       (tester) async {
+    // Tall enough for the whole home page to be on screen at once.
+    await tester.binding.setSurfaceSize(const Size(430, 12000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const MaterialApp(home: AppShell()));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Your city,\nall in one place.'), findsOneWidget);
-    expect(find.text('Emergency help, 24/7'), findsOneWidget);
-    expect(find.text('Government services'), findsWidgets);
-    expect(find.text('Charity'), findsOneWidget);
-    expect(find.text('Kumari Hub'), findsWidgets);
+    for (final part in ['Emergency help, 24/7', 'Government services', 'Charity', 'Kumari Hub', 'Kumari People', 'City problems', 'Transit matrix', 'Home food', 'Official alerts and radio']) {
+      expect(find.text(part), findsWidgets, reason: part);
+    }
     expect(find.text('For you'), findsOneWidget);
   });
 

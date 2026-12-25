@@ -55,8 +55,8 @@ with sync_playwright() as p:
         for i in range(40): scroll(pg, 300, W, H); pg.wait_for_timeout(700)   # load every part first
         for i in range(60): scroll(pg, -400, W, H); pg.wait_for_timeout(60)
         pg.wait_for_timeout(2500); r = Reel(pg, 'home'); r.snap(8)
-        for i in range(84): scroll(pg, 105, W, H); pg.wait_for_timeout(120); r.snap()
-        gif('home', r.frames, 10, 300, 96)
+        for i in range(96): scroll(pg, 300, W, H); pg.wait_for_timeout(140); r.snap()
+        gif('home', r.frames, 9, 280, 80)
         for i in range(60): scroll(pg, -400, W, H); pg.wait_for_timeout(60)
         for tab in ('Hub', 'Map', 'Profile'):
             if pg.tap(tab, False): pg.wait_for_timeout(5000); jpg(pg, tab.lower())
@@ -73,16 +73,19 @@ with sync_playwright() as p:
     def _():
         W, H = 390, 844
         pg = app(W, H)
-        for label, name in (('Schools & colleges', 'schools'), ('Events', 'events'), ('Food & shops', 'shops'), ('Government services', 'gov'), ('Emergency help, 24/7', 'emergency'), ('Travel & stay', 'travel')):
+        for label, name, deeper in (('Schools & colleges', 'schools', 'Colleges'), ('Events', 'events', ''), ('Food & shops', 'shops', ''), ('Government services', 'gov', ''), ('Hospitals', 'hospitals', ''), ('Travel & stay', 'travel', 'Open the matrix'), ('Green Kumari', 'green', '')):
             pg.goto(WEB + '/?x=code')
             for _ in range(60):
                 pg.wait_for_timeout(500)
                 if pg.evaluate("!!document.querySelector('flt-semantics-placeholder')"): break
             pg.evaluate("document.querySelector('flt-semantics-placeholder')?.click()"); pg.wait_for_timeout(4000)
             for _ in range(8):
-                if any(i['tap'] and i['label'] == label and 60 < i['y'] < H - 130 for i in pg.items()): break
-                scroll(pg, 220, W, H); pg.wait_for_timeout(500)
-            if pg.tap(label): pg.wait_for_timeout(5000); jpg(pg, name)
+                if any(i['tap'] and i['label'] == label and 90 < i['y'] < H - 210 for i in pg.items()): break
+                scroll(pg, 180, W, H); pg.wait_for_timeout(1500)
+            if pg.tap(label):
+                pg.wait_for_timeout(2500)
+                if deeper: pg.tap(deeper, False)
+                pg.wait_for_timeout(5000); jpg(pg, name)
         pg.context.close()
 
     @part('desktop')
@@ -98,27 +101,26 @@ with sync_playwright() as p:
         for view, tm in (('aerial', 'sunrise'), ('statue', 'sunrise'), ('rocks', 'day'), ('beach', 'sunset')):
             pg.evaluate(f"window.s.setTime('{tm}');window.s.goTo('{view}')")
             for i in range(18): pg.wait_for_timeout(110); r.snap()
-        gif('statue', r.frames, 9, 640, 128)
+        gif('statue', r.frames, 9, 600, 128); pg.context.close()
     @part('walk')
     def _():
         pg = world(720, 405); pg.goto(WEB + '/walk/index.html')
         for _ in range(120):
             pg.wait_for_timeout(1000)
             if pg.evaluate("!document.getElementById('hud').hidden"): break
-        pg.wait_for_timeout(6000); r = Reel(pg, 'walk'); pg.keyboard.down('Shift'); pg.keyboard.down('w')
-        for i in range(60):
-            if i == 25: pg.keyboard.down('d')
-            if i == 32: pg.keyboard.up('d')
-            pg.wait_for_timeout(200); r.snap()
-        gif('walk', r.frames, 9, 640, 128)
+        pg.wait_for_timeout(6000); pg.add_style_tag(content='#note,#prompt,#quests,#invite,#toast{display:none!important}'); r = Reel(pg, 'walk')
+        pg.mouse.move(360, 150); pg.mouse.down(); pg.mouse.move(360, 235, steps=3); x = 360   # look down a little, then all the way round
+        for i in range(50):
+            x += 21; pg.mouse.move(x, 235); pg.wait_for_timeout(120); r.snap()
+        pg.mouse.up(); gif('walk', r.frames, 9, 600, 128); pg.context.close()
     @part('pixel')
     def _():
-        pg = world(720, 405); pg.goto(WEB + '/pixel/index.html'); pg.wait_for_timeout(15000); r = Reel(pg, 'pixel'); r.snap(5)
+        pg = world(720, 405); pg.goto(WEB + '/pixel/index.html', timeout=90000, wait_until='domcontentloaded'); pg.wait_for_timeout(15000); r = Reel(pg, 'pixel'); r.snap(5)
         for i in range(5):
             pg.click('#turnr')
             for _ in range(8): pg.wait_for_timeout(120); r.snap()
-        gif('pixel', r.frames, 9, 640, 64)
+        gif('pixel', r.frames, 9, 600, 64); pg.context.close()
     @part('city')
     def _():
-        pg = world(960, 540); pg.goto(WEB + '/city/index.html'); pg.wait_for_timeout(45000); jpg(pg, 'city')
+        pg = world(960, 540); pg.goto(WEB + '/city/index.html', timeout=90000, wait_until='domcontentloaded'); pg.wait_for_timeout(45000); jpg(pg, 'city')
     b.close()
