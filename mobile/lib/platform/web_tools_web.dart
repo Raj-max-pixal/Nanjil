@@ -57,3 +57,7 @@ Future<bool> shareLink(String text, String url) async {
   }
   return true;
 }
+
+/// Only the Android app is opened by links. A web page reads its own address.
+Future<Uri?> firstLink() async => null;
+void onLink(void Function(Uri) then) {}

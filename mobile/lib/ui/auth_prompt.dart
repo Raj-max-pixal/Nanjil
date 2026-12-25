@@ -123,6 +123,22 @@ class _AuthSheetState extends State<AuthSheet> {
   final fullName = TextEditingController();
   final locality = TextEditingController(text: 'Nagercoil');
 
+  @override
+  void initState() {
+    super.initState();
+    ApiClient.instance.socialReturned.addListener(_cameBack);
+  }
+
+  /// The browser has sent the person back to the app after a social sign-in.
+  void _cameBack() {
+    if (!mounted) return;
+    if (ApiClient.instance.currentUser != null) {
+      Navigator.of(context).pop(true);
+    } else {
+      _toast(_takeNote());
+    }
+  }
+
   Future<void> _submit() async {
     final name = username.text.trim();
     final problem = name.isEmpty || password.text.isEmpty
@@ -188,7 +204,13 @@ class _AuthSheetState extends State<AuthSheet> {
     });
     try {
       final url = await ApiClient.instance.socialSignInUrl(provider);
-      if (await launchUrl(url, webOnlyWindowName: '_self')) return;
+      if (await launchUrl(url,
+          mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
+          webOnlyWindowName: '_self')) {
+        // In the app this sheet is still here when the browser comes back.
+        if (!kIsWeb && mounted) setState(() => loading = false);
+        return;
+      }
     } catch (_) {}
     if (mounted) {
       setState(() => loading = false);
@@ -211,8 +233,7 @@ class _AuthSheetState extends State<AuthSheet> {
             for (final p in s.data ?? const <String>[])
               if (_brands.containsKey(p)) p
           ];
-          // Finishing in the browser is only wired up for the website.
-          if (on.isEmpty || !kIsWeb) return const SizedBox.shrink();
+          if (on.isEmpty) return const SizedBox.shrink();
           return Column(children: [
             const SizedBox(height: 14),
             const Text('or continue with',
@@ -484,7 +505,9 @@ class _AuthSheetState extends State<AuthSheet> {
                   _socialButtons(),
                   TextButton(
                       onPressed: () => launchUrl(
-                          Uri.base.resolve('/privacy.html'),
+                          kIsWeb
+                              ? Uri.base.resolve('/privacy.html')
+                              : Uri.parse('https://namma-kumari-web-2kf8.onrender.com/privacy.html'),
                           webOnlyWindowName: '_blank'),
                       child: const Text('How we use your information',
                           style: TextStyle(
@@ -518,6 +541,7 @@ class _AuthSheetState extends State<AuthSheet> {
 
   @override
   void dispose() {
+    ApiClient.instance.socialReturned.removeListener(_cameBack);
     username.dispose();
     password.dispose();
     fullName.dispose();

@@ -74,6 +74,14 @@ def test_sign_in_only_returns_to_our_own_site(client, google):  # noqa: F811
     assert location.startswith(oauth.WEB_ORIGINS[0] + "/?")
 
 
+def test_sign_in_returns_to_the_android_app(client, google):  # noqa: F811
+    _, query = begin(client, web=oauth.APP_LINK)
+    location, answer = finish(client, "alice", query["state"][0])
+    assert location.startswith("naanjil://signin/?")
+    done = client.post(f"{AUTH}/oauth/exchange", json={"code": answer["login_code"][0], "verifier": VERIFIER})
+    assert done.status_code == 200
+
+
 KEY = {"salt": base64.b64encode(os.urandom(16)).decode(), "iterations": 600_000,
        "wrapped_key": base64.b64encode(os.urandom(60)).decode()}
 

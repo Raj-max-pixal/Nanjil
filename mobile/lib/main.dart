@@ -93,7 +93,7 @@ class NammaKumariApp extends StatelessWidget {
 
   Widget _app(Skin s) => MaterialApp(
         debugShowCheckedModeBanner: false,
-        title: 'Namma Kumari',
+        title: 'Naanjil',
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
             seedColor: brand(green),
