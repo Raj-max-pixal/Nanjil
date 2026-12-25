@@ -15,3 +15,7 @@ build/
 *.sqlite3
 *.db
 backend/media_uploads/
+
+docs/phone/
+mobile/out/
+mobile/test-phone.apk

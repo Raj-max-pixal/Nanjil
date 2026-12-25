@@ -3,7 +3,6 @@
 name: android
 on:
   workflow_dispatch:
-  push: {branches: [android-app]}
 permissions: {contents: write}
 jobs:
   apk:
@@ -48,10 +47,6 @@ jobs:
           profile: Nexus 5X
           disable-animations: true
           script: bash qa/phone.sh old
-      - if: github.ref == 'refs/heads/android-app'
-        run: |
-          git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add -A docs/phone && git commit -qm "Test phone pictures" && git push
       - if: github.ref == 'refs/heads/main'
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |

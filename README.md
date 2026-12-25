@@ -2,6 +2,7 @@
 
 <p align="center">
 <a href="https://namma-kumari-web-2kf8.onrender.com"><img alt="Open the app" src="https://img.shields.io/badge/OPEN_THE_APP-c8ff4d?style=for-the-badge&logoColor=black"></a>
+<a href="https://github.com/Raj-max-pixal/Nanjil/releases/latest/download/Naanjil.apk"><img alt="Download for Android" src="https://img.shields.io/badge/ANDROID_APP-3ddc84?style=for-the-badge&logo=android&logoColor=black"></a>
 <a href="https://namma-kumari-web-2kf8.onrender.com/walk/index.html?lat=8.1777&lng=77.4344"><img alt="Walk the city" src="https://img.shields.io/badge/WALK_THE_CITY_IN_3D-7c3aed?style=for-the-badge"></a>
 <a href="https://namma-kumari-web-2kf8.onrender.com/statue/index.html"><img alt="See the statue in 3D" src="https://img.shields.io/badge/STATUE_IN_3D-ff4d8d?style=for-the-badge"></a>
 <a href="https://namma-kumari-web-2kf8.onrender.com/pixel/index.html"><img alt="Pixel map" src="https://img.shields.io/badge/PIXEL_MAP-0f766e?style=for-the-badge"></a>
@@ -16,6 +17,8 @@
 **Naanjil** (நாஞ்சில்) is one app for everyday life in Nagercoil and Kanyakumari district: buses, shops, schools, dam levels, blood requests, city problems, festivals and government services, in English and Tamil. It also has a 3D city you can walk through.
 
 > **Try it now:** [nanjil.earth](https://nanjil.earth) or [the app on Render](https://namma-kumari-web-2kf8.onrender.com). It runs on a free server, so the first visit after a quiet spell can take up to a minute.
+
+> **On Android:** [download the app](https://github.com/Raj-max-pixal/Nanjil/releases/latest/download/Naanjil.apk) and open the file. Android asks you to allow installs from your browser, because the app is not from the Play Store. It needs Android 7 or newer.
 
 <table>
 <tr>
