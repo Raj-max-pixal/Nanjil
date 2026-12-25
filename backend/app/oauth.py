@@ -64,6 +64,8 @@ PROVIDERS = {
     },
 }
 WEB_ORIGINS = ("https://namma-kumari-web-2kf8.onrender.com", "https://nanjil.earth", "https://www.nanjil.earth")
+# The Android app. The one-time code is useless without the secret kept inside the app.
+APP_LINK = "naanjil://signin"
 COOKIE = "nk_oauth"
 router = APIRouter(prefix="/api/v1/auth")
 
@@ -103,7 +105,7 @@ def providers() -> list[str]:
 
 @router.get("/oauth/{provider}/start", dependencies=[Depends(login_limiter)])
 def start(provider: str, challenge: str, web: str = WEB_ORIGINS[0]) -> RedirectResponse:
-    if web not in WEB_ORIGINS:
+    if web != APP_LINK and web not in WEB_ORIGINS:
         web = WEB_ORIGINS[0]
     keys = _keys(provider)
     if keys is None or not re.fullmatch(r"[A-Za-z0-9_-]{43}", challenge):

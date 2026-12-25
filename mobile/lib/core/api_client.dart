@@ -884,6 +884,9 @@ class ApiClient {
 
   /// Why the last social sign-in did not finish, shown once.
   String signInNote = '';
+
+  /// Goes up each time a social sign-in comes back to the open app.
+  final socialReturned = ValueNotifier<int>(0);
   bool _returned = false;
 
   /// Leaves for the provider's own page. The secret stays in this browser.
@@ -897,15 +900,31 @@ class ApiClient {
         .encode((await Sha256().hash(utf8.encode(verifier))).bytes)
         .replaceAll('=', '');
     return Uri.parse('$baseUrl/auth/oauth/$provider/start').replace(
-        queryParameters: {'challenge': challenge, 'web': Uri.base.origin});
+        queryParameters: {'challenge': challenge, 'web': kIsWeb ? Uri.base.origin : 'naanjil://signin'});
   }
 
   /// Finishes a social sign-in when the provider has just sent someone back.
-  Future<void> finishSocialSignIn() async {
-    if (_returned) return;
-    _returned = true;
-    final code = Uri.base.queryParameters['login_code'];
-    final error = Uri.base.queryParameters['login_error'];
+  Future<void> finishSocialSignIn([Uri? link]) async {
+    if (link == null) {
+      if (_returned) return;
+      _returned = true;
+      // The app may be open already when the browser sends someone back to it.
+      onLink((uri) async {
+        signInNote = '';
+        await finishSocialSignIn(uri);
+        if (await hasSession()) {
+          try {
+            currentUser = await me();
+          } catch (_) {
+            signInNote = 'Sign-in did not finish. Please try again.';
+          }
+        }
+        socialReturned.value++;
+      });
+      link = await firstLink() ?? Uri.base;
+    }
+    final code = link.queryParameters['login_code'];
+    final error = link.queryParameters['login_error'];
     if (code == null && error == null) return;
     cleanAddressBar();
     if (error != null) {

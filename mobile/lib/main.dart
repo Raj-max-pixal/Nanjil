@@ -1,7 +1,9 @@
+import 'dart:async' show unawaited;
 import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -66,6 +68,8 @@ Future<void> main() async {
   // Read the chosen theme first, but never hold the app back for it.
   await loadSkin().timeout(const Duration(milliseconds: 600), onTimeout: () {});
   await loadReadingPrefs().timeout(const Duration(milliseconds: 600), onTimeout: () {});
+  // Draws behind the phone's bars on every Android version, as new phones do.
+  if (!kIsWeb) unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
   runApp(const NammaKumariApp());
 }
 
@@ -93,7 +97,7 @@ class NammaKumariApp extends StatelessWidget {
 
   Widget _app(Skin s) => MaterialApp(
         debugShowCheckedModeBanner: false,
-        title: 'Namma Kumari',
+        title: 'Naanjil',
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
             seedColor: brand(green),
@@ -119,6 +123,7 @@ class NammaKumariApp extends StatelessWidget {
             TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
           }),
           appBarTheme: AppBarTheme(
+            systemOverlayStyle: _systemBars(s),
             backgroundColor: paint(Color(0xD9FFFFFF)),
             surfaceTintColor: Colors.transparent,
             foregroundColor: fore(ink),
@@ -238,12 +243,22 @@ class NammaKumariApp extends StatelessWidget {
             data: media.copyWith(
                 textScaler: TextScaler.linear(
                     media.textScaler.scale(1) * 1.12)),
-            child: ReadingPrefs(child: AuroraAppBackdrop(child: child!)),
+            child: AnnotatedRegion<SystemUiOverlayStyle>(
+                value: _systemBars(s),
+                child: ReadingPrefs(child: AuroraAppBackdrop(child: child!))),
           );
         },
         home: const AuthGate(),
       );
 }
+
+/// See-through phone bars, with a clock that can be read on every theme.
+SystemUiOverlayStyle _systemBars(Skin s) =>
+    (s.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: s.dark ? Brightness.light : Brightness.dark,
+        systemNavigationBarContrastEnforced: false);
 
 class AuroraAppBackdrop extends StatelessWidget {
   final Widget child;
@@ -1051,7 +1066,7 @@ class _HomeScreenState extends State<HomeScreen> {
             final tablet = constraints.maxWidth >= 720;
             return Row(children: [
               Expanded(
-                child: RefreshIndicator(
+                child: SafeArea(bottom: false, child: RefreshIndicator(
                   onRefresh: () async {},
                   child: CustomScrollView(slivers: [
                     SliverToBoxAdapter(child: _GenZTopBar(compact: !desktop)),
@@ -1066,7 +1081,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ]),
-                ),
+                )),
               ),
             ]);
           },
