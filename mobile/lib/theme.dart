@@ -112,10 +112,16 @@ void showSkinPicker(BuildContext context) => showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      backgroundColor: Colors.transparent,
       builder: (_) => ValueListenableBuilder<Skin>(
         valueListenable: skin,
-        builder: (_, current, __) => ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
-          Text(tr('Choose a theme', 'தோற்றத்தைத் தேர்ந்தெடுக்கவும்'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+        // The sheet wears the chosen theme too, so its title can always be read.
+        builder: (_, current, __) => Material(
+          color: current.bg,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          clipBehavior: Clip.antiAlias,
+          child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 20, 16, 24), children: [
+          Text(tr('Choose a theme', 'தோற்றத்தைத் தேர்ந்தெடுக்கவும்'), style: TextStyle(color: current.ink, fontSize: 20, fontWeight: FontWeight.w900)),
           const SizedBox(height: 8),
           for (final s in skins)
             Padding(
@@ -140,5 +146,6 @@ void showSkinPicker(BuildContext context) => showModalBottomSheet<void>(
               ),
             ),
         ]),
+        ),
       ),
     );

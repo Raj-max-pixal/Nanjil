@@ -1011,6 +1011,37 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int tab = 0;
   final tabs = ['For you', 'Following', 'Official', 'Problems', 'Travel'];
+
+  /// Everything in the app, in the order people look for it.
+  List<Widget> _sections(bool tablet) => [
+        _AnimatedDistrictHero(compact: !tablet),
+        const _GenZStories(),
+        const HomeCategories(),
+        const _PeopleBanner(),
+        const LiveKumariCard(),
+        const SafetyLinks(),
+        const EventsSection(),
+        const ProblemsSection(),
+        Builder(builder: (context) => HomeTourismSection(services: _quickServices(context))),
+        const TicketsSection(),
+        Builder(builder: (context) => PhotoWall(onShare: () => openSharePhoto(context))),
+        const TravelSection(),
+        const TransitSection(),
+        const ShopsSection(),
+        const PriceTiles(),
+        const HomeFoodBanner(),
+        const SalonsBanner(),
+        const LocalEconomySection(),
+        const EducationSection(),
+        const EverydaySection(),
+        const GovSection(),
+        const DamsSection(),
+        const BoardSection(),
+        const _MapPreview(),
+        const _OfficialAndRadio(),
+        _GenZFeed(tabs: tabs, selected: tab, onSelected: (i) => setState(() => tab = i)),
+      ];
+
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
@@ -1024,25 +1055,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   onRefresh: () async {},
                   child: CustomScrollView(slivers: [
                     SliverToBoxAdapter(child: _GenZTopBar(compact: !desktop)),
+                    // Built as they scroll into view, so a long page still opens quickly.
                     SliverPadding(
                       padding: EdgeInsets.fromLTRB(
                           tablet ? 16 : 10, 4, tablet ? 16 : 10, 28),
-                      sliver: SliverToBoxAdapter(
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 1280),
-                            child: Column(children: [
-                              _AnimatedDistrictHero(compact: !tablet),
-                              const SizedBox(height: 12),
-                              const HomeCategories(),
-                              const SizedBox(height: 12),
-                              _GenZFeed(
-                                  tabs: tabs,
-                                  selected: tab,
-                                  onSelected: (i) => setState(() => tab = i)),
-                            ]),
-                          ),
-                        ),
+                      sliver: SliverList.builder(
+                        itemCount: _sections(tablet).length,
+                        itemBuilder: (context, i) => _HomePart(
+                            key: ValueKey(i), child: _sections(tablet)[i]),
                       ),
                     ),
                   ]),
@@ -1054,7 +1074,145 @@ class _HomeScreenState extends State<HomeScreen> {
       );
 }
 
-/// The home screen shows these. Everything else lives one tap inside.
+/// One part of the home page. It stays loaded once seen, so scrolling back is instant.
+class _HomePart extends StatefulWidget {
+  final Widget child;
+  const _HomePart({super.key, required this.child});
+  @override
+  State<_HomePart> createState() => _HomePartState();
+}
+
+class _HomePartState extends State<_HomePart> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1280),
+        child: Padding(padding: const EdgeInsets.only(bottom: 12), child: SizedBox(width: double.infinity, child: widget.child)),
+      ),
+    );
+  }
+}
+
+List<(String, IconData, Color, VoidCallback)> _quickServices(BuildContext context) => [
+      ('Hotels & stay', Icons.hotel_rounded, const Color(0xFF7C3AED), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TravelScreen()))),
+      ('Rent a vehicle', Icons.directions_car_rounded, const Color(0xFF1D4ED8), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TravelScreen(kind: 'vehicle')))),
+      ('Home food', Icons.soup_kitchen_rounded, const Color(0xFF9A3412), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HomeFoodScreen()))),
+      ('Hospitals', Icons.local_hospital_rounded, const Color(0xFFDC2626), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('hospital')))),
+      ('Transit', Icons.directions_bus_rounded, const Color(0xFF2563EB), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransitScreen()))),
+      ('Emergency', Icons.emergency_rounded, const Color(0xFFEA580C), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelplinesScreen()))),
+      ('Local news', Icons.newspaper_rounded, const Color(0xFF059669), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalNewsScreen()))),
+      ('Business', Icons.storefront_rounded, const Color(0xFFDB2777), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalEconomyScreen()))),
+      ('Transit matrix', Icons.grid_on_rounded, const Color(0xFF0EA5E9), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransitMatrixScreen()))),
+      ('Shops', Icons.shopping_bag_rounded, const Color(0xFF0F766E), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopsScreen()))),
+      ('Salons', Icons.content_cut_rounded, const Color(0xFF9D2F6B), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalonsScreen()))),
+      ('Dam levels', Icons.water_rounded, const Color(0xFF0369A1), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DamsScreen()))),
+      ('Restaurants', Icons.restaurant_rounded, const Color(0xFFB45309), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('food')))),
+      ('Festivals', Icons.celebration_rounded, const Color(0xFF9333EA), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EventsScreen()))),
+      ('Taste of Kumari', Icons.eco_rounded, const Color(0xFF15803D), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TasteScreen()))),
+      ('Police', Icons.local_police_rounded, const Color(0xFF1D4ED8), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('police')))),
+      ('City map', Icons.map_rounded, const Color(0xFF0891B2), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MapScreen()))),
+      ('Text & contrast', Icons.accessibility_new_rounded, const Color(0xFF475569), () => showReadingSettings(context)),
+    ];
+
+class _GenZStories extends StatelessWidget {
+  const _GenZStories();
+  @override
+  Widget build(BuildContext context) => _GlassPanel(
+        padding: const EdgeInsets.fromLTRB(12, 10, 4, 8),
+        child: SizedBox(
+          height: 92,
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            for (final (story, page) in <(Story, Widget Function())>[
+              (const Story(name: 'New post', initials: 'You', isMine: true, assetPath: 'assets/images/kanyakumari-sunrise.jpg'), () => const CreatePostScreen()),
+              (const Story(name: 'Tourism', initials: 'KK', assetPath: 'assets/images/vivekananda-rock.jpg'), () => const TourismScreen()),
+              (const Story(name: 'Threads', initials: 'NG', assetPath: 'assets/images/muttom-lighthouse.jpg'), () => const ThreadsScreen()),
+              (const Story(name: 'Food', initials: '🍛'), () => const DirectoryScreen('food')),
+              (const Story(name: 'Services', initials: '🧰'), () => const EverydayScreen()),
+              (const Story(name: 'Problems', initials: '⚠'), () => const ProblemsScreen()),
+              (const Story(name: 'Shops', initials: '🛍'), () => const LocalEconomyScreen()),
+              (const Story(name: 'Events', initials: '🎉'), () => const EventsScreen()),
+              (const Story(name: 'Travel', initials: '🌴'), () => const TransitScreen()),
+            ])
+              InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => Navigator.push(
+                      context, MaterialPageRoute(builder: (_) => page())),
+                  child: story),
+          ]),
+        ),
+      );
+}
+
+class _MapPreview extends StatelessWidget {
+  const _MapPreview();
+  @override
+  Widget build(BuildContext context) => _GlassPanel(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr('Kanyakumari on the map', 'வரைபடத்தில் கன்னியாகுமரி'),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: SizedBox(
+              height: 260,
+              child: FlutterMap(
+                // A still picture here, so a finger on it scrolls the page.
+                options: const MapOptions(
+                    initialCenter: LatLng(8.2, 77.4),
+                    initialZoom: 10,
+                    interactionOptions: InteractionOptions(flags: InteractiveFlag.none)),
+                children: [
+                  TileLayer(
+                      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'com.nammakumari.app'),
+                  const RichAttributionWidget(
+                    attributions: [TextSourceAttribution('OpenStreetMap contributors')],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          AuroraGlassButton(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MapScreen())),
+              icon: Iconsax.map_1,
+              label: tr('Open the map', 'வரைபடத்தைத் திற')),
+        ]),
+      );
+}
+
+class _OfficialAndRadio extends StatelessWidget {
+  const _OfficialAndRadio();
+  @override
+  Widget build(BuildContext context) => _GlassPanel(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr('Official alerts and radio', 'அதிகாரபூர்வ எச்சரிக்கை, வானொலி'),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          for (final (icon, title, by, open) in <(IconData, String, String, VoidCallback)>[
+            (Icons.warning_amber_rounded, tr('Disaster alerts', 'பேரிடர் எச்சரிக்கை'), 'SACHET, NDMA', () => openLink('https://sachet.ndma.gov.in/')),
+            (Icons.cloud_outlined, tr('Weather warnings', 'வானிலை எச்சரிக்கை'), 'India Meteorological Department', () => openLink('https://mausam.imd.gov.in/')),
+            (Icons.account_balance_outlined, tr('District notices', 'மாவட்ட அறிவிப்புகள்'), 'kanniyakumari.nic.in', () => openLink('https://kanniyakumari.nic.in/')),
+            (Icons.radio_rounded, 'Kumari FM 101.0', 'Akashvani Nagercoil', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FmScreen()))),
+          ])
+            ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(icon, color: fore(pulse)),
+                title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text(by),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: open),
+        ]),
+      );
+}
+
+/// Shortcuts near the top of the home page.
 class HomeCategories extends StatelessWidget {
   const HomeCategories({super.key});
 
@@ -1083,7 +1241,7 @@ class HomeCategories extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
         valueListenable: tamilOn,
         builder: (context, _, __) => LayoutBuilder(builder: (context, box) {
-          final across = box.maxWidth >= 900 ? 5 : 2;
+          final across = box.maxWidth >= 900 ? 9 : box.maxWidth >= 600 ? 6 : 3;
           final width = (box.maxWidth - (across - 1) * 10) / across;
           return Wrap(spacing: 10, runSpacing: 10, children: [
             for (final (en, ta, icon, color, page) in _all)
@@ -1096,14 +1254,15 @@ class HomeCategories extends StatelessWidget {
                     borderRadius: BorderRadius.circular(22),
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: page)),
                     child: Padding(
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.fromLTRB(10, 12, 8, 10),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Icon(icon, color: Colors.white, size: 28),
-                        const SizedBox(height: 10),
-                        Text(tr(en, ta),
+                        Icon(icon, color: Colors.white, size: 24),
+                        const SizedBox(height: 8),
+                        // Room for two lines, so every tile in a row is the same height.
+                        SizedBox(height: 34 * MediaQuery.textScalerOf(context).scale(10) / 10, child: Text(tr(en, ta),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white, fontSize: 14.5, height: 1.2, fontWeight: FontWeight.w900)),
+                            style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.2, fontWeight: FontWeight.w800))),
                       ]),
                     ),
                   ),
@@ -1187,26 +1346,7 @@ class CategoryPage extends StatelessWidget {
             const LiveKumariCard(),
             const DamsSection(),
             const TicketsSection(),
-            HomeTourismSection(services: [
-                                ('Hotels & stay', Icons.hotel_rounded, const Color(0xFF7C3AED), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TravelScreen()))),
-                                ('Rent a vehicle', Icons.directions_car_rounded, const Color(0xFF1D4ED8), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TravelScreen(kind: 'vehicle')))),
-                                ('Home food', Icons.soup_kitchen_rounded, const Color(0xFF9A3412), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HomeFoodScreen()))),
-                                ('Hospitals', Icons.local_hospital_rounded, const Color(0xFFDC2626), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('hospital')))),
-                                ('Transit', Icons.directions_bus_rounded, const Color(0xFF2563EB), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransitScreen()))),
-                                ('Emergency', Icons.emergency_rounded, const Color(0xFFEA580C), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelplinesScreen()))),
-                                ('Local news', Icons.newspaper_rounded, const Color(0xFF059669), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalNewsScreen()))),
-                                ('Business', Icons.storefront_rounded, const Color(0xFFDB2777), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalEconomyScreen()))),
-                                ('Transit matrix', Icons.grid_on_rounded, const Color(0xFF0EA5E9), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TransitMatrixScreen()))),
-                                ('Shops', Icons.shopping_bag_rounded, const Color(0xFF0F766E), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopsScreen()))),
-                                ('Salons', Icons.content_cut_rounded, const Color(0xFF9D2F6B), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalonsScreen()))),
-                                ('Dam levels', Icons.water_rounded, const Color(0xFF0369A1), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DamsScreen()))),
-                                ('Restaurants', Icons.restaurant_rounded, const Color(0xFFB45309), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('food')))),
-                                ('Festivals', Icons.celebration_rounded, const Color(0xFF9333EA), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EventsScreen()))),
-                                ('Taste of Kumari', Icons.eco_rounded, const Color(0xFF15803D), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TasteScreen()))),
-                                ('Police', Icons.local_police_rounded, const Color(0xFF1D4ED8), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('police')))),
-                                ('City map', Icons.map_rounded, const Color(0xFF0891B2), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MapScreen()))),
-                                ('Text & contrast', Icons.accessibility_new_rounded, const Color(0xFF475569), () => showReadingSettings(context)),
-                              ]),
+            HomeTourismSection(services: _quickServices(context)),
             PhotoWall(onShare: () => openSharePhoto(context)),
           ],
         'travel' => const [TravelSection(), TransitSection()],
