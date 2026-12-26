@@ -1588,7 +1588,9 @@ class ApiClient {
     for (var i = 0;; i++) {
       try {
         final response = await http.get(uri, headers: headers);
-        if (i == _wakeWaits.length || !const [502, 503, 504].contains(response.statusCode)) {
+        // While the server wakes up, the host answers for it with a web page.
+        final waking = const [502, 503, 504].contains(response.statusCode) || (response.headers['content-type'] ?? '').startsWith('text/html');
+        if (i == _wakeWaits.length || !waking) {
           return response;
         }
       } catch (_) {
