@@ -16,7 +16,7 @@ from .trust import TrustRepository, add_audit
 from .import_osm import import_places
 from .oauth import router as oauth_router
 from .salons import router as salons_router, seed_salons
-from .alerts import router as alerts_router
+from .alerts import WORDS, broadcast, follow_alert, notify, router as alerts_router
 from .account import router as account_router
 from .board import purge as purge_board, router as board_router
 from .green import router as green_router
@@ -219,7 +219,10 @@ def toggle_post_save(post_id: str, user: Annotated[dict, Depends(get_current_use
 @app.post("/api/v1/users/{user_id}/follow", response_model=FollowResponse)
 def toggle_user_follow(user_id: str, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> FollowResponse:
     try:
-        return CommunityRepository(session).toggle_follow(user["id"], user_id)
+        result = CommunityRepository(session).toggle_follow(user["id"], user_id)
+        if result.following:
+            follow_alert(session, user, user_id)
+        return result
     except KeyError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "user_not_found", "message": "User was not found."}) from None
     except ValueError:
@@ -271,7 +274,9 @@ def list_providers(session: Annotated[Session, Depends(get_session)], category: 
 @app.post("/api/v1/bookings", response_model=ServiceBooking, status_code=status.HTTP_201_CREATED)
 def create_booking(payload: BookingCreate, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> ServiceBooking:
     try:
-        return ServiceRepository(session).create_booking(user["id"], payload)
+        booking = ServiceRepository(session).create_booking(user["id"], payload)
+        notify(session, [booking.worker_user_id], "job_new", what=booking.service_type, place=booking.locality)
+        return booking
     except KeyError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "provider_not_found", "message": "Service provider was not found."}) from None
     except ValueError:
@@ -286,7 +291,13 @@ def list_bookings(user: Annotated[dict, Depends(get_current_user)], session: Ann
 @app.patch("/api/v1/bookings/{booking_id}", response_model=ServiceBooking)
 def update_booking(booking_id: str, payload: BookingUpdate, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> ServiceBooking:
     try:
-        return ServiceRepository(session).update_booking(booking_id, user["id"], user.get("roles", []), payload)
+        booking = ServiceRepository(session).update_booking(booking_id, user["id"], user.get("roles", []), payload)
+        by_customer = booking.customer_id == user["id"]
+        code = f"job_{booking.status.value}"
+        if code in WORDS:
+            notify(session, [booking.worker_user_id if by_customer else booking.customer_id], code,
+                   what=booking.service_type, place=booking.customer_name if by_customer else booking.provider_name)
+        return booking
     except KeyError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "booking_not_found", "message": "Booking was not found."}) from None
     except PermissionError:
@@ -566,7 +577,19 @@ def list_announcements(session: Annotated[Session, Depends(get_session)], locali
 
 @app.post("/api/v1/announcements", response_model=Announcement, status_code=status.HTTP_201_CREATED)
 def publish_announcement(payload: AnnouncementCreate, user: Annotated[dict, Depends(require_permission("announcement:create"))], session: Annotated[Session, Depends(get_session)]) -> Announcement:
-    return TrustRepository(session).create_announcement(user["id"], payload)
+    record = TrustRepository(session).create_announcement(user["id"], payload)
+    broadcast(session, record.title, record.body)
+    return record
+
+
+@app.delete("/api/v1/announcements/{announcement_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_announcement(announcement_id: str, user: Annotated[dict, Depends(require_permission("announcement:create"))], session: Annotated[Session, Depends(get_session)]) -> None:
+    try:
+        TrustRepository(session).end_announcement(announcement_id, user)
+    except KeyError:
+        raise _error(status.HTTP_404_NOT_FOUND, "announcement_not_found", "That announcement was not found.") from None
+    except PermissionError:
+        raise _error(status.HTTP_403_FORBIDDEN, "not_yours", "Only the person who published it can remove it.") from None
 
 
 @app.post("/api/v1/verification/requests", response_model=VerificationRequest, status_code=status.HTTP_201_CREATED, dependencies=[Depends(verification_limiter)])

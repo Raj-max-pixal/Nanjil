@@ -203,7 +203,7 @@ class _LocalEconomyScreenState extends State<LocalEconomyScreen> {
   Widget _mapButton(double lat, double lng) => IconButton(
       tooltip: tr('Open in Maps', 'வரைபடத்தில் திற'),
       onPressed: () => _map(lat, lng),
-      icon: const Icon(Icons.directions_rounded, color: _ink));
+      icon: Icon(Icons.directions_rounded, color: fore(_ink)));
 
   Widget _cta(String title, String sub, String button, VoidCallback go) =>
       Container(

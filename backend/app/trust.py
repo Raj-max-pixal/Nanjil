@@ -272,6 +272,16 @@ class TrustRepository:
             expires_at=record.expires_at,
         )
 
+    def end_announcement(self, announcement_id: str, actor: dict) -> None:
+        record = self.session.get(AnnouncementRecord, announcement_id)
+        if record is None:
+            raise KeyError("announcement_not_found")
+        if record.author_id != actor["id"] and "platform_admin" not in actor["roles"]:
+            raise PermissionError("not_yours")
+        record.expires_at = datetime.now(UTC)
+        add_audit(self.session, actor["id"], "announcement.remove", "announcement", record.id)
+        self.session.commit()
+
     def list_announcements(self, locality: str | None = None, limit: int = 30) -> list[Announcement]:
         now = datetime.now(UTC)
         query = (

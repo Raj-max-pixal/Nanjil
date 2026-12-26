@@ -110,7 +110,7 @@ class _CharityScreenState extends State<CharityScreen> {
         Text(tr('Cooked ${_when('${g['cooked_at']}')}', 'சமைத்தது ${_when('${g['cooked_at']}')}'), style: _small),
         Text(tr('Collect by ${_when('${g['pickup_by']}')}', '${_when('${g['pickup_by']}')}-க்குள் பெறவும்'),
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: fore(Color(0xFF8A1C1C)))),
-        if (mine || taken) Text(state, style: const TextStyle(fontWeight: FontWeight.w800, color: _green)),
+        if (mine || taken) Text(state, style: TextStyle(fontWeight: FontWeight.w800, color: fore(_green))),
         if (address.isNotEmpty) Text(address, style: const TextStyle(fontSize: 14.5, height: 1.4)),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [

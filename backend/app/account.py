@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy import String, cast, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from .board import _erase as erase_board_post
@@ -13,6 +13,8 @@ from .db import get_session
 from .food_share import release as release_food
 from .media_service import MEDIA_ROOT
 from .models import (
+    AlertRecord,
+    PhoneRecord,
     BoardPostRecord,
     CharityRecord,
     FoodGiftRecord,
@@ -89,6 +91,9 @@ def erase(session: Session, user_id: str) -> None:
     session.execute(delete(UserProfileRecord).where(UserProfileRecord.user_id == user_id))
     session.execute(delete(ChatMessageRecord).where(or_(ChatMessageRecord.sender_id == user_id, ChatMessageRecord.recipient_id == user_id)))
     session.execute(delete(PresenceRecord).where(PresenceRecord.user_id == user_id))
+    session.execute(delete(PhoneRecord).where(PhoneRecord.user_id == user_id))
+    # Their name also stands in alerts other people got.
+    session.execute(delete(AlertRecord).where(AlertRecord.code.in_(("message", "follow")), cast(AlertRecord.data, String).contains(user_id)))
     # A shop they added goes with its items, orders and photos. One that was already
     # listed here goes back to its listing, and keeps the reviews others wrote.
     for salon in session.scalars(select(SalonRecord).where(SalonRecord.owner_id == user_id)).all():

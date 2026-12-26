@@ -1,4 +1,5 @@
-"""Alerts for one person: kept in the app, and pushed to browsers that agreed.
+"""Alerts for one person: kept in the app, pushed to browsers that agreed, and
+fetched by the Android app, which looks for new ones even when it is closed.
 
 The push key pair is made by the server the first time it is needed and kept in
 the database, so nobody has to copy a secret. Messages carry no phone numbers,
@@ -6,8 +7,10 @@ because they can show on a locked screen.
 """
 
 import base64
+import hashlib
 import json
 import logging
+import secrets
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
@@ -16,16 +19,16 @@ from uuid import uuid4
 
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
 from pywebpush import WebPushException, webpush
 from sqlalchemy import String, cast, delete, func, or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from .db import get_session
-from .models import AlertRecord, AppKeyRecord, PushSubscriptionRecord, UserRecord
-from .ratelimit import push_limiter
-from .security import PERMISSIONS, get_current_user
+from .models import AlertRecord, AnnouncementRecord, AppKeyRecord, PhoneRecord, PushSubscriptionRecord, UserRecord
+from .ratelimit import phone_limiter, push_limiter
+from .security import PERMISSIONS, get_current_user, get_optional_user
 
 log = logging.getLogger("uvicorn.error")
 router = APIRouter(prefix="/api/v1")
@@ -77,6 +80,16 @@ WORDS: dict[str, tuple[str, str, str, str, str]] = {
     "charity_waiting": ("charity-review", "Something to check", "{what} wants to collect food.", "சரிபார்க்க வேண்டும்", "{what} உணவு பெற விரும்புகிறது."),
     "charity_approved": ("charity", "You are approved", "{what} will now hear about leftover food.", "ஏற்கப்பட்டது", "{what} இனி உணவு அறிவிப்புகளைப் பெறும்."),
     "charity_rejected": ("charity", "Not approved", "{what} was not approved.", "ஏற்கப்படவில்லை", "{what} ஏற்கப்படவில்லை."),
+    "message": ("chat-{id}", "New message", "{what} sent you a message.", "புதிய செய்தி", "{what} உங்களுக்குச் செய்தி அனுப்பினார்."),
+    "follow": ("person-{id}", "New follower", "{what} follows you now.", "புதிய பின்தொடர்பவர்", "{what} உங்களைப் பின்தொடர்கிறார்."),
+    "job_new": ("jobs", "New job for you", "{what} in {place}. Open to accept.", "உங்களுக்குப் புதிய வேலை", "{what}, {place}. ஏற்கத் திறக்கவும்."),
+    "job_confirmed": ("jobs", "Worker accepted", "{place} accepted your {what} request.", "பணியாளர் ஏற்றார்", "{place}: {what}"),
+    "job_declined": ("jobs", "Worker could not accept", "{place}: {what}. Try another worker.", "ஏற்கப்படவில்லை", "{place}: {what}. வேறு பணியாளரை முயலவும்."),
+    "job_in_progress": ("jobs", "Work started", "{place}: {what}", "வேலை தொடங்கியது", "{place}: {what}"),
+    "job_completed": ("jobs", "Work finished", "{place}: {what}", "வேலை முடிந்தது", "{place}: {what}"),
+    "job_cancelled": ("jobs", "Job cancelled", "{what}, {place}", "வேலை ரத்தானது", "{what}, {place}"),
+    "worker_approved": ("jobs", "You are listed", "People can book you now.", "நீங்கள் பட்டியலில் உள்ளீர்கள்", "மக்கள் இப்போது உங்களை முன்பதிவு செய்யலாம்."),
+    "worker_rejected": ("jobs", "Listing not approved", "Change the details and send it again.", "பதிவு ஏற்கப்படவில்லை", "விவரங்களை மாற்றி மீண்டும் அனுப்பவும்."),
     "test": ("alerts", "Alerts are on", "You will hear about your bookings and orders here.", "அறிவிப்புகள் இயங்குகின்றன", "உங்கள் முன்பதிவு, ஆர்டர் செய்திகள் இங்கே வரும்."),
 }
 
@@ -186,6 +199,36 @@ def notify(session: Session, user_ids: list[str | None], code: str, **data: str)
         log.warning("Alert %s failed: %s", code, type(error).__name__)
 
 
+def message_alert(session: Session, sender: dict, recipient_id: str) -> None:
+    """One alert for a run of messages, not one for each. It never shows the words."""
+    recent = session.scalars(select(AlertRecord).where(
+        AlertRecord.user_id == recipient_id, AlertRecord.code == "message", AlertRecord.read.is_(False),
+        AlertRecord.created_at > datetime.now(UTC) - timedelta(minutes=10))).all()
+    if not any(r.data.get("id") == sender["id"] for r in recent):
+        notify(session, [recipient_id], "message", id=sender["id"], what=sender["full_name"])
+
+
+def follow_alert(session: Session, follower: dict, followed_id: str) -> None:
+    """Following, unfollowing and following again tells them once a day at most."""
+    recent = session.scalars(select(AlertRecord).where(AlertRecord.user_id == followed_id, AlertRecord.code == "follow",
+                                                       AlertRecord.created_at > datetime.now(UTC) - timedelta(days=1))).all()
+    if not any(r.data.get("id") == follower["id"] for r in recent):
+        notify(session, [followed_id], "follow", id=follower["id"], what=follower["full_name"])
+
+
+def broadcast(session: Session, title: str, body: str) -> None:
+    """A city announcement, to every browser that agreed. Phones fetch it themselves."""
+    try:
+        text = json.dumps({"title": title, "body": body[:240], "go": "alerts"})
+        messages = [({"endpoint": b.endpoint, "keys": {"p256dh": b.p256dh, "auth": b.auth}}, text)
+                    for b in session.scalars(select(PushSubscriptionRecord))]
+        if messages:
+            _pool.submit(_send, sessionmaker(session.get_bind()), _private(session), messages)
+    except Exception as error:
+        session.rollback()
+        log.warning("Announcement push failed: %s", type(error).__name__)
+
+
 def moderators(session: Session) -> list[str]:
     roles = cast(UserRecord.roles, String)
     able = [role for role, can in PERMISSIONS.items() if "moderation:manage" in can]
@@ -242,6 +285,79 @@ def unsubscribe(payload: Browser, user: Me, session: Db) -> None:
 
 @router.post("/push/test", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(push_limiter)])
 def test_push(user: Me, session: Db) -> None:
-    if not session.scalar(select(func.count()).select_from(PushSubscriptionRecord).where(PushSubscriptionRecord.user_id == user["id"])):
-        raise HTTPException(status_code=409, detail={"code": "no_browser", "message": "Turn on alerts in this browser first."})
+    if not any(session.scalar(select(func.count()).select_from(t).where(t.user_id == user["id"])) for t in (PushSubscriptionRecord, PhoneRecord)):
+        raise HTTPException(status_code=409, detail={"code": "no_browser", "message": "Turn on alerts on this device first."})
     notify(session, [user["id"]], "test")
+
+
+class PhoneLink(BaseModel):
+    key: str | None = Field(default=None, min_length=40, max_length=60)
+    language: Literal["en", "ta"] = "en"
+
+
+class PhoneKey(BaseModel):
+    key: str = Field(max_length=60)
+
+
+class PhoneLinked(PhoneKey):
+    now: datetime
+
+
+class PhoneAlert(BaseModel):
+    id: str
+    title: str
+    body: str
+    go: str
+
+
+class PhoneAlerts(BaseModel):
+    now: datetime
+    items: list[PhoneAlert]
+
+
+def _hash(key: str) -> str:
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
+@router.post("/push/phones", response_model=PhoneLinked, dependencies=[Depends(phone_limiter)])
+def link_phone(payload: PhoneLink, session: Db, user: Annotated[dict | None, Depends(get_optional_user)]) -> PhoneLinked:
+    """Gives a phone its own key, or hands a known phone to whoever is signed in on it now."""
+    session.execute(delete(PhoneRecord).where(PhoneRecord.seen_at < datetime.now(UTC) - timedelta(days=KEEP_DAYS)))
+    record = session.get(PhoneRecord, _hash(payload.key)) if payload.key else None
+    key = payload.key if record else secrets.token_urlsafe(32)
+    if record is None:
+        record = PhoneRecord(key_hash=_hash(key))
+        session.add(record)
+    record.user_id, record.language, record.seen_at = user["id"] if user else None, payload.language, datetime.now(UTC)
+    session.commit()
+    return PhoneLinked(key=key, now=record.seen_at)
+
+
+@router.post("/push/phones/remove", status_code=status.HTTP_204_NO_CONTENT)
+def unlink_phone(payload: PhoneKey, session: Db) -> None:
+    session.execute(delete(PhoneRecord).where(PhoneRecord.key_hash == _hash(payload.key)))
+    session.commit()
+
+
+@router.get("/push/phones/alerts", response_model=PhoneAlerts)
+def phone_alerts(session: Db, x_phone_key: Annotated[str, Header(max_length=60)], after: datetime) -> PhoneAlerts:
+    """What this phone has not been told yet. The key opens nothing else."""
+    phone = session.get(PhoneRecord, _hash(x_phone_key))
+    if phone is None:
+        raise HTTPException(status_code=401, detail={"code": "unknown_phone", "message": "Turn on alerts again."})
+    now = datetime.now(UTC)
+    after = max(after if after.tzinfo else after.replace(tzinfo=UTC), now - timedelta(days=2))
+    items = [PhoneAlert(id=a.id, title=a.title, body=a.body[:240], go="alerts") for a in session.scalars(
+        select(AnnouncementRecord).where(AnnouncementRecord.created_at > after, or_(AnnouncementRecord.expires_at.is_(None), AnnouncementRecord.expires_at > now))
+        .order_by(AnnouncementRecord.created_at.desc()).limit(3))]
+    if phone.user_id:
+        for r in session.scalars(select(AlertRecord).where(
+                AlertRecord.user_id == phone.user_id, AlertRecord.read.is_(False), AlertRecord.created_at > after)
+                .order_by(AlertRecord.created_at.desc()).limit(8)):
+            if r.code in WORDS:
+                title, body, go = words(r.code, r.data, phone.language)
+                items.append(PhoneAlert(id=r.id, title=title, body=body, go=go))
+    phone.seen_at = now
+    session.commit()
+    # Look back a little next time, for anything still being saved. The phone skips repeats.
+    return PhoneAlerts(now=now - timedelta(seconds=30), items=items)

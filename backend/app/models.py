@@ -770,6 +770,18 @@ class PushSubscriptionRecord(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
+class PhoneRecord(Base):
+    """An Android phone that asks for its own alerts. Only a hash of its key is kept."""
+
+    __tablename__ = "alert_phones"
+
+    key_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    # Empty for a guest, who hears city announcements only.
+    user_id: Mapped[str | None] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), nullable=True, index=True)
+    language: Mapped[str] = mapped_column(String(2), default="en")
+    seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True)
+
+
 class AppKeyRecord(Base):
     """Keys the server makes for itself. Never returned by the API."""
 

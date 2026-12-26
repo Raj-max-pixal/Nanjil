@@ -458,7 +458,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Ask for a time'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('has not joined Namma Kumari yet'), findsOneWidget);
+    expect(find.textContaining('has not joined Naanjil yet'), findsOneWidget);
     expect(find.text('Try WhatsApp'), findsOneWidget);
   });
 
@@ -782,7 +782,7 @@ void main() {
     expect(find.text('Photos from past years'), findsOneWidget);
     expect(find.textContaining('December 2020'), findsOneWidget);
     expect(find.textContaining('Balurbala'), findsOneWidget);
-    expect(find.text('Photo: Namma Kumari'), findsOneWidget);
+    expect(find.text('Photo: Naanjil'), findsOneWidget);
     expect(car.past.first.photo.at(330), endsWith('suchindram-car-2026-960.jpg'));
     await tester.pumpWidget(
         MaterialApp(key: UniqueKey(), home: EventsScreen(events: all)));

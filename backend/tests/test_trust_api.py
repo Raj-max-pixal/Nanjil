@@ -154,7 +154,12 @@ def test_announcements_require_official_and_expire(client):
     admin = login(client, "admin", "Admin@123")
     payload = {"title": "Road closure", "body": "Main road closed for repair until Friday.", "severity": "advisory", "locality": "Nagercoil"}
     assert client.post("/api/v1/announcements", json=payload, headers=citizen).status_code == 403
-    assert client.post("/api/v1/announcements", json=payload, headers=admin).status_code == 201
+    first = client.post("/api/v1/announcements", json=payload, headers=admin)
+    assert first.status_code == 201
+    gone = client.post("/api/v1/announcements", json=payload, headers=admin).json()["id"]
+    assert client.delete(f"/api/v1/announcements/{gone}", headers=citizen).status_code == 403
+    assert client.delete(f"/api/v1/announcements/{gone}", headers=admin).status_code == 204
+    assert gone not in [a["id"] for a in client.get("/api/v1/announcements").json()]
     other = {**payload, "title": "Other town notice", "locality": "Colachel"}
     client.post("/api/v1/announcements", json=other, headers=admin)
     listed = client.get("/api/v1/announcements", params={"locality": "Nagercoil"}).json()

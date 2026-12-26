@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+import '../city_prefs.dart' show tamilOn;
 import '../platform/web_tools.dart';
 import '../vault_crypto.dart';
 
@@ -745,7 +746,49 @@ class ApiClient {
   Future<void> markAlertsRead() => _authorized('POST', '/alerts/read');
 
   /// False when the browser did not give permission.
+  /// Gives this phone a key for fetching alerts, or tells the server who uses it now.
+  Future<void> _linkPhone({bool guest = false}) async {
+    final key = await phoneKey();
+    final body = {if (key.isNotEmpty) 'key': key, 'language': tamilOn.value ? 'ta' : 'en'};
+    final r = !guest && await hasSessionSafe()
+        ? await _authorized('POST', '/push/phones', body: body)
+        : await _request('POST', '/push/phones', body: body);
+    await savePhone(r['key'] as String, baseUrl, r['now'] as String);
+  }
+
+  /// Runs each time the Android app opens. Asks for permission once, a little later.
+  Future<void> startPhoneAlerts() async {
+    if (!phoneAlerts) return;
+    try {
+      if (await pushState() == 'on') {
+        await _linkPhone();
+      } else if (await firstAsk()) {
+        await Future<void>.delayed(const Duration(seconds: 6));
+        if (await askAlerts() == 'yes') await _linkPhone();
+      }
+    } catch (_) {
+      // The next time the app opens tries again.
+    }
+  }
+
+  /// After someone signs in, their own alerts come to this phone too.
+  Future<void> _phoneIsMine() async {
+    if (!phoneAlerts) return;
+    try {
+      if (await pushState() == 'on') await _linkPhone();
+    } catch (_) {
+      // Linked when the app opens next.
+    }
+  }
+
   Future<bool> turnOnPush(String language) async {
+    if (phoneAlerts) {
+      final answer = await askAlerts();
+      if (answer == 'settings') await openAlertSettings();
+      if (answer != 'yes') return false;
+      await _linkPhone();
+      return true;
+    }
     final key = (await _request('GET', '/push/key'))['key'] as String;
     final answer = await startPush(key);
     if (answer.isEmpty) return false;
@@ -761,13 +804,18 @@ class ApiClient {
 
   Future<void> turnOffPush() async {
     final endpoint = await stopPush();
-    if (endpoint.isNotEmpty) {
+    if (endpoint.isNotEmpty && phoneAlerts) {
+      await _request('POST', '/push/phones/remove', body: {'key': endpoint});
+    } else if (endpoint.isNotEmpty) {
       await _authorized('POST', '/push/unsubscribe',
           body: {'endpoint': endpoint});
     }
   }
 
-  Future<void> testPush() => _authorized('POST', '/push/test');
+  Future<void> testPush() async {
+    await _authorized('POST', '/push/test');
+    await checkAlerts();
+  }
 
   Future<Map<String, dynamic>> orderFromShop(
           String id, Map<String, dynamic> body) =>
@@ -1300,7 +1348,7 @@ class ApiClient {
       rethrow;
     } catch (_) {
       throw const ApiException(
-          'Cannot reach Namma Kumari. Showing saved places.');
+          'Cannot reach Naanjil. Showing saved places.');
     }
   }
 
@@ -1405,7 +1453,12 @@ class ApiClient {
   Future<void> logout() async {
     try {
       // The next person on this browser must not get these alerts.
-      await turnOffPush().timeout(const Duration(seconds: 4));
+      if (!phoneAlerts) {
+        await turnOffPush().timeout(const Duration(seconds: 4));
+      } else if (await pushState() == 'on') {
+        // City announcements stay on. This person's own alerts stop.
+        await _linkPhone(guest: true).timeout(const Duration(seconds: 8));
+      }
     } catch (_) {
       // Signing out always goes on.
     }
@@ -1445,7 +1498,7 @@ class ApiClient {
     } on ApiException {
       rethrow;
     } catch (_) {
-      throw const ApiException('Cannot reach Namma Kumari right now.');
+      throw const ApiException('Cannot reach Naanjil right now.');
     }
   }
 
@@ -1479,7 +1532,7 @@ class ApiClient {
     } on ApiException {
       rethrow;
     } catch (_) {
-      throw const ApiException('Cannot reach Namma Kumari right now.');
+      throw const ApiException('Cannot reach Naanjil right now.');
     }
   }
 
@@ -1522,6 +1575,7 @@ class ApiClient {
     await _storage.write(key: 'refresh_token', value: data['refresh_token'] as String);
     if (data['user'] != null) {
       await _storage.write(key: 'user', value: jsonEncode(data['user']));
+      unawaited(_phoneIsMine());
     }
   }
 
@@ -1534,7 +1588,9 @@ class ApiClient {
     for (var i = 0;; i++) {
       try {
         final response = await http.get(uri, headers: headers);
-        if (i == _wakeWaits.length || !const [502, 503, 504].contains(response.statusCode)) {
+        // While the server wakes up, the host answers for it with a web page.
+        final waking = const [502, 503, 504].contains(response.statusCode) || (response.headers['content-type'] ?? '').startsWith('text/html');
+        if (i == _wakeWaits.length || !waking) {
           return response;
         }
       } catch (_) {
@@ -1567,7 +1623,7 @@ class ApiClient {
       };
     } catch (_) {
       throw const ApiException(
-          'Cannot reach Namma Kumari. Check that the API is running.');
+          'Cannot reach Naanjil. Check that the API is running.');
     }
     final raw = response.body.isEmpty ? null : jsonDecode(response.body);
     final decoded = raw is Map<String, dynamic> ? raw : <String, dynamic>{};

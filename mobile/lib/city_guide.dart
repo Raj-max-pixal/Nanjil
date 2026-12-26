@@ -511,7 +511,7 @@ class TasteScreen extends StatelessWidget {
                     'பெரிய காய்களுக்குப் பெயர்பெற்ற உள்ளூர் நெட்டை ரகம்.')),
             _tile(
                 icon: Icons.spa_rounded,
-                color: const Color(0xFF7C2D12),
+                color: fore(const Color(0xFF7C2D12)),
                 title: tr('Kanyakumari clove (GI tagged)',
                     'கன்னியாகுமரி கிராம்பு (புவிசார் குறியீடு)'),
                 sub: tr('Grown in the district\'s hills and prized for its strong aroma.',

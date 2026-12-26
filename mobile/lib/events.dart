@@ -144,7 +144,7 @@ class CityEvent {
         .replaceAll('\n', '\\n');
     final whole = !_slot.$1.contains('T');
     return [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Namma Kumari//Events//EN', 'BEGIN:VEVENT',
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Naanjil//Events//EN', 'BEGIN:VEVENT',
       'UID:$id@nammakumari', 'DTSTAMP:${_start}T000000Z',
       whole ? 'DTSTART;VALUE=DATE:${_slot.$1}' : 'DTSTART;TZID=Asia/Kolkata:${_slot.$1}',
       whole ? 'DTEND;VALUE=DATE:${_slot.$2}' : 'DTEND;TZID=Asia/Kolkata:${_slot.$2}',

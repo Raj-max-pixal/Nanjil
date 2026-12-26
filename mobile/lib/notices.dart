@@ -154,7 +154,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
             children: [
               const AlertSwitch(),
               if (_mine.isNotEmpty) ...[
-                SalonHead(tr('Your bookings and orders', 'உங்கள் முன்பதிவு, ஆர்டர்')),
+                SalonHead(tr('For you', 'உங்களுக்கு')),
                 for (final a in _mine) _alert(a),
                 const SizedBox(height: 8),
               ],
@@ -174,8 +174,8 @@ class _NoticesScreenState extends State<NoticesScreen> {
                     icon: Icons.notifications_none_rounded,
                     title: tr('You are all caught up', 'புதிதாக எதுவும் இல்லை'),
                     body: tr(
-                        'News about your bookings and orders, and announcements from the Namma Kumari team, will show here. For official warnings, use the government alert site.',
-                        'உங்கள் முன்பதிவு, ஆர்டர் செய்திகளும் நம்ம குமரி அறிவிப்புகளும் இங்கே தோன்றும். அரசு எச்சரிக்கைக்கு அரசுத் தளத்தைப் பார்க்கவும்.'),
+                        'News about your bookings and orders, and announcements from the Naanjil team, will show here. For official warnings, use the government alert site.',
+                        'உங்கள் முன்பதிவு, ஆர்டர் செய்திகளும் நாஞ்சில் அறிவிப்புகளும் இங்கே தோன்றும். அரசு எச்சரிக்கைக்கு அரசுத் தளத்தைப் பார்க்கவும்.'),
                     actions: [
                       (tr('Official alerts', 'அரசு எச்சரிக்கை'),
                           () => openLink('https://sachet.ndma.gov.in/')),

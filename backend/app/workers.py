@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .alerts import notify
 from .db import get_session
 from .models import ServiceBookingRecord, ServiceProviderRecord, UserRecord
 from .problems import _error, no_phone_number
@@ -118,9 +119,11 @@ def decide(listing_id: str, payload: Decision, user: Checker, session: Db) -> No
     record = session.get(ServiceProviderRecord, listing_id)
     if record is None or record.provider_user_id is None:
         raise _error(status.HTTP_404_NOT_FOUND, "listing_not_found", "That listing was not found.")
+    owner = record.provider_user_id
     if payload.approve:
         record.is_verified = True
     else:
         _remove(session, record)
     add_audit(session, user["id"], "worker.approve" if payload.approve else "worker.reject", "worker", listing_id)
     session.commit()
+    notify(session, [owner], "worker_approved" if payload.approve else "worker_rejected")
