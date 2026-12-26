@@ -398,15 +398,23 @@ class _AuroraGlassButtonState extends State<AuroraGlassButton> {
       );
 }
 
-class AuthGate extends StatelessWidget {
+class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  // Asked once. A new theme repaints everything, and must not start the app again.
+  late final _restored = ApiClient.instance.restoreSession();
+
   @override
   Widget build(BuildContext context) {
     if (Uri.base.queryParameters.containsKey('preview')) {
       return const AppShell();
     }
     return FutureBuilder<bool>(
-      future: ApiClient.instance.restoreSession(),
+      future: _restored,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return Scaffold(
