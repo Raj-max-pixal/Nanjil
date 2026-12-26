@@ -1141,6 +1141,25 @@ void main() {
   });
 
 
+  testWidgets('a new theme does not start the app again', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await http.runWithClient(() async {
+      await tester.pumpWidget(const NammaKumariApp());
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final before = tester.state(find.byType(AppShell));
+      await chooseSkin(skins.firstWhere((s) => s.dark));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(AppShell), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.state(find.byType(AppShell)), same(before));
+      await chooseSkin(skins.first);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 5));
+    }, () => MockClient((_) async => http.Response('[]', 200)));
+  });
+
   test('themes leave the classic colours alone and repaint the others', () {
     expect(paint(Colors.white), Colors.white);
     skin.value = skins.firstWhere((s) => s.id == 'github');
