@@ -595,23 +595,29 @@ class TicketCard extends StatelessWidget {
                       ),
                       Row(children: [
                         Expanded(
+                            flex: 3,
                             child: Text(t.site,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                     color: Color(0xFFA9A3BF), fontSize: 11))),
                         const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 13, vertical: 9),
-                          decoration: BoxDecoration(
-                              color: brand(_lime),
-                              borderRadius: BorderRadius.circular(99)),
-                          child: Text(tr(t.action, t.actionTa),
-                              style: const TextStyle(
-                                  color: night,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w800)),
+                        Flexible(
+                          flex: 4,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 13, vertical: 9),
+                            decoration: BoxDecoration(
+                                color: brand(_lime),
+                                borderRadius: BorderRadius.circular(99)),
+                            child: Text(tr(t.action, t.actionTa),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    color: night,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w800)),
+                          ),
                         ),
                       ]),
                     ]),

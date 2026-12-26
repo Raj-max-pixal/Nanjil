@@ -922,7 +922,7 @@ class ApiClient {
   /// Social sign-in that is switched on for this site.
   Future<List<String>> signInProviders() => _providers ??= () async {
         try {
-          final r = await http.get(Uri.parse('$baseUrl/auth/providers'));
+          final r = await _read(Uri.parse('$baseUrl/auth/providers'));
           return (jsonDecode(r.body) as List).cast<String>();
         } catch (_) {
           _providers = null;
