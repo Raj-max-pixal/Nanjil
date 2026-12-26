@@ -15,12 +15,22 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: {channel: stable, cache: true}
       # Uses the owner's signing key when it has been added to the repository's secrets.
-      - env: {KEY: '${{ secrets.ANDROID_KEYSTORE_BASE64 }}'}
+      # Spaces and line breaks that slipped in while pasting are ignored. Neither value is ever printed.
+      - env: {KEY: '${{ secrets.ANDROID_KEYSTORE_BASE64 }}', PASS: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}'}
         run: |
-          if [ -n "$KEY" ]; then echo "$KEY" | base64 -d > "$RUNNER_TEMP/owner.jks"; echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/owner.jks" >> "$GITHUB_ENV"
-          elif [ "$GITHUB_REF" = refs/heads/main ]; then echo "The signing key is missing. Add ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD to the repository's secrets."; exit 1; fi
+          KEY=$(printf %s "$KEY" | tr -d '[:space:]'); PASS=$(printf %s "$PASS" | tr -d '[:space:]')
+          if [ -z "$KEY" ] || [ -z "$PASS" ]; then
+            echo "Key saved: $([ -n "$KEY" ] && echo yes || echo no). Password saved: $([ -n "$PASS" ] && echo yes || echo no)."
+            if [ "$GITHUB_REF" = refs/heads/main ]; then echo "Add both to the repository's secrets."; exit 1; fi
+            exit 0
+          fi
+          echo "::add-mask::$PASS"
+          F="$RUNNER_TEMP/owner.jks"
+          printf %s "$KEY" | base64 -d > "$F" || { echo "ANDROID_KEYSTORE_BASE64 is not the whole text of its file."; exit 1; }
+          echo "Key file: $(wc -c < "$F") bytes, sha256 $(sha256sum "$F" | cut -c1-16). Password: ${#PASS} characters."
+          export PASS; keytool -list -keystore "$F" -alias naanjil -storepass:env PASS > /dev/null || { echo "The password does not open the key."; exit 1; }
+          echo "ANDROID_KEYSTORE_FILE=$F" >> "$GITHUB_ENV"; echo "ANDROID_KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
       - working-directory: mobile
-        env: {ANDROID_KEYSTORE_PASSWORD: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}'}
         run: |
           sed -i 's/-Xmx8G -XX:MaxMetaspaceSize=4G/-Xmx5G -XX:MaxMetaspaceSize=2G/' android/gradle.properties
           flutter pub get
