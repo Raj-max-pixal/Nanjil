@@ -16,7 +16,8 @@ if [ $T = new ]; then
 fi
 if [ $T = new ]; then
   # An alert from a pretend server on this machine must arrive while the app is closed, and open the right page.
-  mkdir -p /tmp/srv && python3 qa/pretend_alerts.py > /tmp/srv/log.txt 2>&1 & sleep 1
+  mkdir -p /tmp/srv; python3 qa/pretend_alerts.py > /tmp/srv/log.txt 2>&1 < /dev/null &
+  trap "kill $!" EXIT; sleep 1
   adb root; sleep 5; adb wait-for-device; adb reverse tcp:9009 tcp:9009
   adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell am kill $P; sleep 2
   echo '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><string name="key">test</string><string name="server">http://localhost:9009</string><string name="after">2026-01-01T00:00:00Z</string><boolean name="wanted" value="true" /><boolean name="asked" value="true" /></map>' > /tmp/alerts.xml

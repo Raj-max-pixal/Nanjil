@@ -32,4 +32,6 @@ call('PUT', '/charity/mine', dict(name='Test Elders Home', kind='elders', town='
 call('POST', '/charity/food', dict(occasion='wedding', food='Rice and sambar', people=40, veg=True, cooked_at=now.isoformat(), pickup_by=(now + dt.timedelta(hours=3)).isoformat(), town='Nagercoil', address='Test hall, Court Road', phone='9000000002', safe=True), a)
 call('POST', '/green/trees', dict(species='neem', count=2, town='Nagercoil', place='School gate'), a)
 call('POST', '/announcements', dict(title='Heavy rain expected', body='Test notice: rain likely this evening.', locality='Nagercoil', expires_in_hours=24), adm)
+# Left waiting, so the review pages have something to decide.
+call('POST', '/city-events', dict(title='Book fair', kind='other', place='SLB school', town='Nagercoil', summary='Stalls from many publishers for all ages.', day=day(5), end_day=day(6), time='10:00'), a)
 print('SEED done')

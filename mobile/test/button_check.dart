@@ -13,8 +13,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 import 'package:namma_kumari/core/api_client.dart';
+import 'package:namma_kumari/board.dart';
+import 'package:namma_kumari/charity.dart';
+import 'package:namma_kumari/city_guide.dart';
 import 'package:namma_kumari/city_prefs.dart';
+import 'package:namma_kumari/community_photos.dart';
+import 'package:namma_kumari/compose.dart';
+import 'package:namma_kumari/documents.dart';
+import 'package:namma_kumari/events.dart';
+import 'package:namma_kumari/everyday.dart';
+import 'package:namma_kumari/friends.dart';
+import 'package:namma_kumari/gov_services.dart';
+import 'package:namma_kumari/green.dart';
+import 'package:namma_kumari/helplines_screen.dart';
 import 'package:namma_kumari/main.dart';
+import 'package:namma_kumari/notices.dart';
+import 'package:namma_kumari/prices.dart';
+import 'package:namma_kumari/problems.dart';
+import 'package:namma_kumari/profiles.dart';
+import 'package:namma_kumari/salon_owner.dart';
+import 'package:namma_kumari/sea.dart';
+import 'package:namma_kumari/transit_matrix.dart';
+import 'package:namma_kumari/workers.dart';
 import 'package:namma_kumari/theme.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
@@ -22,6 +42,51 @@ import 'package:url_launcher_platform_interface/url_launcher_platform_interface.
 final env = Platform.environment;
 final shard = int.parse(env['SHARD'] ?? '0'), shards = int.parse(env['SHARDS'] ?? '1');
 final guest = env['MODE'] == 'guest';
+// Pages deep inside the app, opened straight away so there is time to press everything on them.
+final direct = env['MODE'] == 'direct', admin = env['MODE'] == 'admin';
+var friend = '';
+final pages = <String, Widget Function()>{
+  if (direct) ...{
+    '@services': () => const GovServicesScreen(),
+    '@documents': () => const DocumentsScreen(),
+    '@movies': () => const MoviesScreen(),
+    '@work': () => const WorkScreen(),
+    '@jobs': () => const MyBookingsScreen(),
+    '@join-worker': () => const JoinWorkerScreen(),
+    '@fm': () => const FmScreen(),
+    '@charity': () => const CharityScreen(),
+    '@green': () => const GreenScreen(),
+    '@messages': () => const MessagesScreen(),
+    '@chat': () => ChatScreen(friend, 'Bala Test'),
+    '@friends-map': () => const FriendsMapScreen(),
+    '@friends': () => const FriendsScreen(),
+    '@polls': () => const CitizenPollsScreen(),
+    '@alerts': () => const NoticesScreen(),
+    '@person': () => UserProfileScreen(friend),
+    '@tick': () => const GetTickScreen(),
+    '@esevai': () => const ESevaiScreen(),
+    '@everyday': () => const EverydayScreen(),
+    '@taste': () => const TasteScreen(),
+    '@news': () => const LocalNewsScreen(),
+    '@questions': () => const ThreadsScreen(),
+    '@helplines': () => const HelplinesScreen(),
+    '@sea': () => const SeaScreen(),
+    '@post': () => const CreatePostScreen(),
+    '@report': () => const ReportScreen(),
+    '@photo': () => const SharePhotoScreen(),
+    '@transit': () => const TransitMatrixScreen(),
+  },
+  if (admin) ...{
+    '@review-board': () => const ReviewBoardScreen(),
+    '@review-charity': () => const ReviewCharityScreen(),
+    '@review-events': () => const ReviewEventsScreen(),
+    '@review-photos': () => const ReviewPhotosScreen(),
+    '@review-problems': () => const ReviewProblemsScreen(),
+    '@review-salons': () => const ReviewSalonsScreen(),
+    '@review-ticks': () => const ReviewTicksScreen(),
+    '@desk': () => const SalonDeskScreen(),
+  },
+};
 final minutes = int.parse(env['MINUTES'] ?? '20');
 const local = '127.0.0.1:8099';
 
@@ -302,6 +367,11 @@ void main() {
     }
 
     Future<bool> press(String label, int nth) async {
+      if (pages[label] case final page?) {
+        unawaited(tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => page())));
+        await tester.pump();
+        return true;
+      }
       final t = targets().where((t) => t.label == label && t.nth == nth);
       if (t.isEmpty) return false;
       await tester.tapAt(t.first.at);
@@ -332,14 +402,22 @@ void main() {
 
     await http.runWithClient(() async {
       if (!guest) {
-        await tester.runAsync(() => ApiClient.instance.login('qa_anu', 'Testing-only-1234'));
+        await tester.runAsync(() => ApiClient.instance.login(admin ? 'admin' : 'qa_anu', admin ? env['ADMIN_PASSWORD']! : 'Testing-only-1234'));
+        if (direct) {
+          final all = (await tester.runAsync(ApiClient.instance.getFriends))!['friends'] as List<dynamic>;
+          friend = ((all.first as Map<String, dynamic>)['user'] as Map<String, dynamic>)['id'] as String;
+        }
         for (final k in ['ready', 'access_token', 'refresh_token', 'user']) {
           final v = await const FlutterSecureStorage().read(key: k);
           if (v != null) saved[k] = v;
         }
         print('SIGNED IN ${saved.keys}');
       }
-      final queue = Queue<List<(String, int)>>()..add([]);
+      final queue = Queue<List<(String, int)>>()..addAll([
+          if (pages.isEmpty) [],
+          for (final (i, name) in pages.keys.indexed)
+            if (i % shards == shard) [(name, 0)],
+        ]);
       final visits = <String, int>{};
       final skip = RegExp(r'sign out|log out|delete my account|delete account', caseSensitive: false);
       while (queue.isNotEmpty && clock.elapsed.inMinutes < minutes) {
