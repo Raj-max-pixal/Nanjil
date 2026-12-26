@@ -51,7 +51,6 @@ void Function(String)? _tap;
 
 void _listen() => _tools.setMethodCallHandler((call) async {
       // The answer says whether it was used. If not, the phone keeps it for the start.
-      final use = call.method == 'link' ? _link : _tap;
       if ((call.method == 'link' ? _link : _tap) == null) return false;
       call.method == 'link' ? _link!(Uri.parse(call.arguments as String)) : _tap!(call.arguments as String);
       return true;
