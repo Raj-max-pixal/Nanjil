@@ -22,7 +22,7 @@ jobs:
       - run: |
           (cd backend && nohup python -m uvicorn app.main:app --port 8099 > /tmp/api.log 2>&1 &)
           sleep 10; python qa/seed.py
-      - run: cd mobile && for i in 1 2 3; do timeout 240 flutter test --plain-name none-of-these test/widget_test.dart; [ $? = 124 ] || break; done; true
+      - run: cd mobile && for i in 1 2 3; do timeout 240 flutter test --plain-name none-of-these test/widget_test.dart && r=0 || r=$?; [ $r = 124 ] || break; done; true
       - run: timeout 1900 flutter test test/button_check.dart --dart-define=API_BASE_URL=http://127.0.0.1:8099/api/v1
         working-directory: mobile
         env: {MODE: '${{ matrix.mode }}', SHARD: '${{ matrix.shard }}', SHARDS: "${{ matrix.mode == 'admin' && '2' || '8' }}", MINUTES: '22'}
