@@ -19,6 +19,9 @@ class GuestGate extends StatefulWidget {
     this.reminderEvery = const Duration(minutes: 2, seconds: 30),
   });
 
+  /// Someone who tapped an alert reads it first. The sheet waits for its next turn.
+  static bool quiet = false;
+
   final Widget child;
   final Duration firstDelay;
   final Duration reminderEvery;
@@ -45,6 +48,11 @@ class _GuestGateState extends State<GuestGate> {
         _open ||
         _signedIn ||
         ApiClient.instance.currentUser != null) {
+      return;
+    }
+    if (GuestGate.quiet) {
+      GuestGate.quiet = false;
+      _timer = Timer(widget.reminderEvery, _prompt);
       return;
     }
     _open = true;

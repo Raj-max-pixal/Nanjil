@@ -497,7 +497,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             shadows: [
                               Shadow(blurRadius: 12, color: Colors.black45)
                             ])),
-                    const Text('NAMMA KUMARI',
+                    const Text('KANYAKUMARI DISTRICT',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             color: Colors.white,
@@ -656,6 +656,7 @@ class _AppShellState extends State<AppShell> {
     }
     // Opened by tapping an alert on the phone.
     onAlertTap((page) {
+      GuestGate.quiet = true;
       if (mounted) openAlertPage(context, page);
     });
     unawaited(ApiClient.instance.startPhoneAlerts());
@@ -2425,7 +2426,7 @@ class KumariHubScreen extends StatelessWidget {
                           decoration: BoxDecoration(
                               color: Colors.white12,
                               borderRadius: BorderRadius.circular(30)),
-                          child: const Text('NAMMA KUMARI · LOCAL FIRST',
+                          child: const Text('NAANJIL · LOCAL FIRST',
                               style: TextStyle(
                                   color: Color(0xFFDDD6FE),
                                   fontSize: 11,
@@ -3179,7 +3180,8 @@ class FmScreen extends StatelessWidget {
         appBar: AppBar(
             backgroundColor: night,
             foregroundColor: Colors.white,
-            title: const Text('Nagercoil FM')),
+            title: const Text('Nagercoil FM',
+                style: TextStyle(color: Colors.white))),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 620),

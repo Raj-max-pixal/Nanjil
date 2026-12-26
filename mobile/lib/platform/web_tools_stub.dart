@@ -50,17 +50,29 @@ void Function(Uri)? _link;
 void Function(String)? _tap;
 
 void _listen() => _tools.setMethodCallHandler((call) async {
-      if (call.method == 'link') _link?.call(Uri.parse(call.arguments as String));
-      if (call.method == 'alert') _tap?.call(call.arguments as String);
+      // The answer says whether it was used. If not, the phone keeps it for the start.
+      final use = call.method == 'link' ? _link : _tap;
+      if ((call.method == 'link' ? _link : _tap) == null) return false;
+      call.method == 'link' ? _link!(Uri.parse(call.arguments as String)) : _tap!(call.arguments as String);
+      return true;
     });
 
 /// Calls [then] with the page to open when someone taps an alert.
 void onAlertTap(void Function(String page) then) {
   if (!Platform.isAndroid) return;
-  _tap = then;
+  // One tap can arrive twice while the app is starting.
+  String? last;
+  void open(String page) {
+    if (page == last) return;
+    last = page;
+    Future<void>.delayed(const Duration(seconds: 4), () => last = null);
+    then(page);
+  }
+
+  _tap = open;
   _listen();
   _ask<String>('firstAlert').then((page) {
-    if (page != null) then(page);
+    if (page != null) open(page);
   });
 }
 

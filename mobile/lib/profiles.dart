@@ -46,10 +46,12 @@ class Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final letter = name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase();
+    final back = brand(const Color(0xFF7C3AED));
+    final dark = ThemeData.estimateBrightnessForColor(back) == Brightness.dark;
     final plain = CircleAvatar(
         radius: size / 2,
-        backgroundColor: brand(Color(0xFF7C3AED)),
-        child: Text(letter, style: TextStyle(color: Colors.white, fontSize: size * .4, fontWeight: FontWeight.w900)));
+        backgroundColor: back,
+        child: Text(letter, style: TextStyle(color: dark ? Colors.white : const Color(0xFF17121F), fontSize: size * .4, fontWeight: FontWeight.w900)));
     if (url == null) return plain;
     return ClipOval(child: Image.network(url!, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, __, ___) => plain));
   }

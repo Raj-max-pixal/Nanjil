@@ -36,8 +36,17 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        signInLink(intent)?.let { channel?.invokeMethod("link", it) }
-        alertPage(intent)?.let { channel?.invokeMethod("alert", it) }
+        // Android may have cleared the app from memory, and then nobody listens yet. It asks when it is ready.
+        signInLink(intent)?.let { firstLink = it; deliver("link", it) { firstLink = null } }
+        alertPage(intent)?.let { firstAlert = it; deliver("alert", it) { firstAlert = null } }
+    }
+
+    private fun deliver(what: String, value: String, used: () -> Unit) {
+        channel?.invokeMethod(what, value, object : MethodChannel.Result {
+            override fun success(result: Any?) { if (result == true) used() }
+            override fun error(code: String, message: String?, details: Any?) {}
+            override fun notImplemented() {}
+        })
     }
 
     private fun alertPage(intent: Intent?): String? = intent
