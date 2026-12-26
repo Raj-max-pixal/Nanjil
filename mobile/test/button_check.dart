@@ -359,9 +359,11 @@ void main() {
         await tester.pump(const Duration(seconds: 2));
         await settle();
         final skip = targets().where((t) => t.label.contains('Skip'));
+        print('GUEST ${targets().map((t) => t.label).take(12)} | ${words(tester.binding.rootElement!, max: 300)}');
         if (skip.isNotEmpty) {
           await tester.tapAt(skip.first.at);
           await settle();
+          print('AFTER ${targets().length} | ${words(tester.binding.rootElement!, max: 300)}');
         }
       }
     }
