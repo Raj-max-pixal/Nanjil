@@ -5,7 +5,7 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', (e) => {
   let m = {};
   try { m = e.data.json(); } catch (_) { /* Show the plain message below. */ }
-  e.waitUntil(self.registration.showNotification(m.title || 'Namma Kumari', {
+  e.waitUntil(self.registration.showNotification(m.title || 'Naanjil', {
     body: m.body || '',
     icon: '/icons/Icon-192.png',
     data: { go: String(m.go || 'alerts') },

@@ -37,7 +37,7 @@ import 'local_economy.dart';
 import 'near_me.dart';
 import 'notices.dart';
 import 'photo_data.dart';
-import 'platform/web_tools.dart' show cleanAddressBar;
+import 'platform/web_tools.dart' show cleanAddressBar, onAlertTap;
 import 'board.dart';
 import 'education.dart';
 import 'everyday.dart';
@@ -57,6 +57,7 @@ import 'tourism_screen.dart';
 import 'transit_matrix.dart';
 import 'travel.dart';
 import 'ui/auth_prompt.dart';
+import 'ui/logo.dart';
 import 'ui/gen_z.dart';
 import 'ui/photo_ui.dart';
 import 'voice_screen.dart';
@@ -411,16 +412,9 @@ class AuthGate extends StatelessWidget {
           return Scaffold(
               body: Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-            CircleAvatar(
-                radius: 31,
-                backgroundColor: brand(green),
-                child: Text('ந',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 30,
-                        fontWeight: FontWeight.w900))),
-            SizedBox(height: 16),
-            CircularProgressIndicator(strokeWidth: 2),
+            const AppLogo(size: 96),
+            const SizedBox(height: 16),
+            const CircularProgressIndicator(strokeWidth: 2),
           ])));
         }
         return snapshot.data == true
@@ -494,7 +488,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
                   children: [
                     const SizedBox(height: 14),
-                    const Text('நம்ம குமரி',
+                    const Text('நாஞ்சில்',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             color: Colors.white,
@@ -593,7 +587,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       () => registerMode = !registerMode),
                               child: Text(registerMode
                                   ? 'Already have an account? Sign in'
-                                  : 'New to Namma Kumari? Create account')),
+                                  : 'New to Naanjil? Create account')),
                           if (!registerMode) ...[
                             Row(children: [
                               Expanded(child: Divider()),
@@ -660,6 +654,11 @@ class _AppShellState extends State<AppShell> {
         if (mounted) openAlertPage(context, go);
       });
     }
+    // Opened by tapping an alert on the phone.
+    onAlertTap((page) {
+      if (mounted) openAlertPage(context, page);
+    });
+    unawaited(ApiClient.instance.startPhoneAlerts());
     if (Uri.base.queryParameters.containsKey('join')) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -889,8 +888,14 @@ class _DesktopRail extends StatelessWidget {
       ),
       child: Column(children: [
         const SizedBox(height: 18),
-        const _KumariLogo(size: 46),
-        const SizedBox(height: 18),
+        const AppLogo(size: 56),
+        const SizedBox(height: 6),
+        const Text('Naanjil',
+            style: TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w900)),
+        const SizedBox(height: 14),
         Expanded(
           child: SingleChildScrollView(
             child: Column(children: [
@@ -983,12 +988,16 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
         scrolledUnderElevation: 0,
         titleSpacing: 14,
         title: title == null
-            ? Text('Namma Kumari',
-                style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -1,
-                    color: dark ? Colors.white : fore(Colors.black)))
+            ? Row(mainAxisSize: MainAxisSize.min, children: [
+                const AppLogo(size: 36),
+                const SizedBox(width: 10),
+                Text('Naanjil',
+                    style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1,
+                        color: dark ? Colors.white : fore(Colors.black))),
+              ])
             : Text(title!,
                 style: TextStyle(
                     fontSize: 18,
@@ -1394,31 +1403,6 @@ class CategoryPage extends StatelessWidget {
       );
 }
 
-class _KumariLogo extends StatelessWidget {
-  final double size;
-  const _KumariLogo({this.size = 38});
-  @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(size * .3),
-          gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFFFF4D8D),
-                Color(0xFF7C3AED),
-                Color(0xFF22D3EE)
-              ]),
-          boxShadow: const [
-            BoxShadow(color: Color(0x407C3AED), blurRadius: 12)
-          ],
-        ),
-        child: Icon(Icons.waves_rounded, color: Colors.white, size: size * .58),
-      );
-}
-
 class _GenZTopBar extends StatelessWidget {
   final bool compact;
   const _GenZTopBar({required this.compact});
@@ -1429,7 +1413,7 @@ class _GenZTopBar extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
           child: Row(children: [
             if (compact && MediaQuery.sizeOf(context).width < 900) ...[
-              const _KumariLogo(size: 42),
+              const AppLogo(size: 42),
               const SizedBox(width: 10),
             ],
             Expanded(
@@ -1745,7 +1729,7 @@ class _GenZFeedState extends State<_GenZFeed> {
 
 void _sharePost(BuildContext context, PostSummary post) {
   final text =
-      '${post.body}\n\n${post.authorName} on Namma Kumari\nhttps://namma-kumari-web-2kf8.onrender.com';
+      '${post.body}\n\n${post.authorName} on Naanjil\nhttps://namma-kumari-web-2kf8.onrender.com';
   showModalBottomSheet<void>(
     context: context,
     builder: (sheet) => SafeArea(

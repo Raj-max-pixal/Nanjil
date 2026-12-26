@@ -1,8 +1,10 @@
 package earth.nanjil.app
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
@@ -16,6 +18,9 @@ import java.io.File
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var firstLink: String? = null
+    private var firstAlert: String? = null
+    private var asking: MethodChannel.Result? = null
+    private val alerts by lazy { Alerts(applicationContext) }
 
     // Opened documents are kept only until the app starts again.
     private val shared get() = File(cacheDir, "opened")
@@ -24,6 +29,7 @@ class MainActivity : FlutterActivity() {
         if (savedInstanceState == null) {
             shared.deleteRecursively()
             firstLink = signInLink(intent)
+            firstAlert = alertPage(intent)
         }
         super.onCreate(savedInstanceState)
     }
@@ -31,6 +37,32 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         signInLink(intent)?.let { channel?.invokeMethod("link", it) }
+        alertPage(intent)?.let { channel?.invokeMethod("alert", it) }
+    }
+
+    private fun alertPage(intent: Intent?): String? = intent
+        // Opening the app again from the recent list is not a new tap.
+        ?.takeIf { it.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 }
+        ?.getStringExtra("page")?.takeIf { it.matches(Regex("[a-zA-Z0-9-]{1,80}")) }
+
+    private fun askAlerts(result: MethodChannel.Result) {
+        when {
+            alerts.allowed -> { alerts.start(); result.success("yes") }
+            alerts.onlySettings(this) || Build.VERSION.SDK_INT < 33 -> result.success("settings")
+            asking != null -> result.success("no")
+            else -> { asking = result; requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK) }
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != ASK) return
+        val yes = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+        // Empty means the question was closed without an answer.
+        if (grantResults.isNotEmpty()) alerts.kept.edit().putBoolean("answered", true).apply()
+        if (yes) alerts.start()
+        asking?.success(if (yes) "yes" else "no")
+        asking = null
     }
 
     private fun signInLink(intent: Intent?): String? = intent?.dataString?.takeIf { it.startsWith("naanjil://signin") }
@@ -42,6 +74,15 @@ class MainActivity : FlutterActivity() {
                 try {
                     when (call.method) {
                         "firstLink" -> { result.success(firstLink); firstLink = null }
+                        "firstAlert" -> { result.success(firstAlert); firstAlert = null }
+                        "alertState" -> result.success(alerts.state(this@MainActivity))
+                        "firstAsk" -> result.success(alerts.firstAsk())
+                        "askAlerts" -> askAlerts(result)
+                        "phoneKey" -> result.success(alerts.key)
+                        "savePhone" -> { alerts.save(call.argument<String>("key")!!, call.argument<String>("server")!!, call.argument<String>("now")!!); result.success(true) }
+                        "stopAlerts" -> result.success(alerts.stop())
+                        "checkAlerts" -> { alerts.checkNow(); result.success(true) }
+                        "alertSettings" -> { alerts.openSettings(this@MainActivity); result.success(true) }
                         "share" -> { share(call.argument<String>("text")!!); result.success(true) }
                         "open" -> { open(call.argument("bytes")!!, call.argument("mime")!!, call.argument("name")!!); result.success(true) }
                         "save" -> { save(call.argument("bytes")!!, call.argument("mime")!!, call.argument("name")!!); result.success(true) }
@@ -78,4 +119,6 @@ class MainActivity : FlutterActivity() {
         val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, row)!!
         contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
     }
+
+    private companion object { const val ASK = 7071 }
 }

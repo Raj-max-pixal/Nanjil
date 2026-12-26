@@ -20,7 +20,7 @@ class Photo {
 
 /// A photo taken for this app and kept on its own site.
 class OwnPhoto extends Photo {
-  const OwnPhoto(String name, int width) : super(name, width, 'Namma Kumari', '');
+  const OwnPhoto(String name, int width) : super(name, width, 'Naanjil', '');
   static const _site =
       'https://namma-kumari-web-2kf8.onrender.com/festival/';
   @override

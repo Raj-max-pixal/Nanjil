@@ -23,7 +23,7 @@
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="namma_kumari">
+  <meta name="apple-mobile-web-app-title" content="Naanjil">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
@@ -31,6 +31,17 @@
 
   <link rel="preconnect" href="https://thumb.wikimedia.org" crossorigin>
   <link rel="preload" as="fetch" crossorigin href="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Rock_memorial_of_Vivekananda.jpg/330px-Rock_memorial_of_Vivekananda.jpg">
+
+  <!-- Shown when the link is shared. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Naanjil">
+  <meta property="og:title" content="Naanjil · All of Kanyakumari in one app">
+  <meta property="og:description" content="Places, shops, schools, dam levels, events and a 3D city for Nagercoil and Kanyakumari.">
+  <meta property="og:url" content="https://namma-kumari-web-2kf8.onrender.com/">
+  <meta property="og:image" content="https://namma-kumari-web-2kf8.onrender.com/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
 
   <title>Naanjil · Kanyakumari in one place</title>
   <link rel="manifest" href="manifest.json">
@@ -43,7 +54,8 @@
     #loading canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity .6s; }
     #loading canvas.on { opacity: 1; }
     #loading .name { position: absolute; top: 7%; left: 16px; right: 16px; text-align: center; text-shadow: 0 2px 14px rgba(0,0,0,.45); pointer-events: none; }
-    #loading .name b { display: block; font-size: 34px; }
+    #loading .name b { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 34px; margin-bottom: 6px; }
+    #loading .name img { border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.35); }
     #loading .foot { position: absolute; bottom: 24px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
     #loading i { width: 30px; height: 30px; border-radius: 50%; border: 4px solid rgba(255,255,255,.35); border-top-color: #fff; animation: turn .8s linear infinite; }
     #loading button { border: 0; border-radius: 26px; padding: 14px 28px; font: 800 15px system-ui, sans-serif; color: #17121F; background: #fff; cursor: pointer; }
@@ -55,7 +67,7 @@
 <body>
   <div id="loading">
     <canvas aria-label="Thiruvalluvar Statue and Kanyakumari beach in 3D"></canvas>
-    <div class="name"><b>Naanjil</b>Kanyakumari in one place · கன்னியாகுமரி</div>
+    <div class="name"><b><img src="icons/Icon-192.png" width="60" height="60" alt="">Naanjil</b>Kanyakumari in one place · கன்னியாகுமரி</div>
     <div class="foot">
       <i></i>
       <button type="button" hidden>Open Naanjil</button>

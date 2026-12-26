@@ -82,8 +82,6 @@ class _GuestGateState extends State<GuestGate> {
 }
 
 const _ink = Color(0xFF0E0B16);
-const _violet = Color(0xFF7C3AED);
-const _pink = Color(0xFFFF4D8D);
 const _lime = Color(0xFFC8FF4D);
 
 /// Opens the sign-in sheet for guests. True once the person is signed in.
@@ -332,22 +330,10 @@ class _AuthSheetState extends State<AuthSheet> {
                           borderRadius: BorderRadius.circular(9))),
                   const SizedBox(height: 18),
                   Row(children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(15),
-                        gradient: const LinearGradient(
-                            colors: [_violet, _pink],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight),
-                      ),
-                      child: const Text('ந',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w900)),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: Image.asset('assets/images/logo_name.webp',
+                          width: 92, height: 92, semanticLabel: 'Naanjil'),
                     ),
                     const SizedBox(width: 12),
                     Expanded(

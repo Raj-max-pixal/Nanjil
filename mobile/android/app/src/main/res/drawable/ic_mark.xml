@@ -1,0 +1,6 @@
+<!-- The sun over the sea, in one colour, for themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+        <path android:pathData="M39,54 a15,15 0 0 1 30,0 z" android:fillColor="#FFFFFF"/>
+        <path android:pathData="M54,27 v6 M35,35 l4,4 M73,35 l-4,4 M27,53 h6 M75,53 h6" android:strokeColor="#FFFFFF" android:strokeWidth="4.5" android:strokeLineCap="round"/>
+        <path android:pathData="M29,64 q6.25,-7 12.5,0 t12.5,0 t12.5,0 t12.5,0 M34,76 q5,-6 10,0 t10,0 t10,0 t10,0" android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round"/>
+</vector>

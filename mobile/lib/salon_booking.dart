@@ -525,11 +525,11 @@ class BookingDoneScreen extends StatelessWidget {
 
 String bookingMessage(SalonBooking b) => b.isOrder
     ? tr(
-        'Hello ${b.salonName}, I ordered in the Namma Kumari app, to collect ${b.when}:\n${b.what}\n${b.customer}, ${b.customerPhone}',
-        'வணக்கம் ${b.salonName}, நம்ம குமரி ஆப்பில் ஆர்டர் செய்துள்ளேன். வாங்கும் நேரம் ${b.when}:\n${b.what}\n${b.customer}, ${b.customerPhone}')
+        'Hello ${b.salonName}, I ordered in the Naanjil app, to collect ${b.when}:\n${b.what}\n${b.customer}, ${b.customerPhone}',
+        'வணக்கம் ${b.salonName}, நாஞ்சில் ஆப்பில் ஆர்டர் செய்துள்ளேன். வாங்கும் நேரம் ${b.when}:\n${b.what}\n${b.customer}, ${b.customerPhone}')
     : tr(
-    'Hello, I booked ${b.service} at ${b.salonName} for ${b.when} in the Namma Kumari app. ${b.customer}, ${b.customerPhone}',
-    'வணக்கம், நம்ம குமரி ஆப்பில் ${b.salonName}-இல் ${b.service} பதிவு செய்துள்ளேன்: ${b.when}. ${b.customer}, ${b.customerPhone}');
+    'Hello, I booked ${b.service} at ${b.salonName} for ${b.when} in the Naanjil app. ${b.customer}, ${b.customerPhone}',
+    'வணக்கம், நாஞ்சில் ஆப்பில் ${b.salonName}-இல் ${b.service} பதிவு செய்துள்ளேன்: ${b.when}. ${b.customer}, ${b.customerPhone}');
 
 /// For salons that have not joined: prepares the call or message.
 class AskSalonScreen extends StatefulWidget {
@@ -585,8 +585,8 @@ class _AskSalonScreenState extends State<AskSalonScreen> {
             SalonBox(
               color: const Color(0xFFFFF0C7),
               child: Text(
-                  tr('This salon has not joined Namma Kumari yet, so it cannot get bookings from the app. Choose what you need, then call or message them. Your time is fixed only when they say yes.',
-                      'இந்தக் கடை இன்னும் நம்ம குமரியில் இணையவில்லை; ஆப் முன்பதிவு அவர்களுக்குச் செல்லாது. தேவையானதைத் தேர்ந்தெடுத்து அழைக்கவும் அல்லது செய்தி அனுப்பவும். அவர்கள் சம்மதித்த பிறகே நேரம் உறுதி.'),
+                  tr('This salon has not joined Naanjil yet, so it cannot get bookings from the app. Choose what you need, then call or message them. Your time is fixed only when they say yes.',
+                      'இந்தக் கடை இன்னும் நாஞ்சிலில் இணையவில்லை; ஆப் முன்பதிவு அவர்களுக்குச் செல்லாது. தேவையானதைத் தேர்ந்தெடுத்து அழைக்கவும் அல்லது செய்தி அனுப்பவும். அவர்கள் சம்மதித்த பிறகே நேரம் உறுதி.'),
                   style: TextStyle(
                       fontSize: 14, height: 1.5, color: fore(Color(0xFF4A3200)))),
             ),

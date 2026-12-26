@@ -646,8 +646,8 @@ class _AskShopScreenState extends State<AskShopScreen> {
             SalonBox(
               color: const Color(0xFFFFF0C7),
               child: Text(
-                  tr('This shop has not joined Namma Kumari yet, so it cannot get orders from the app. Write your list, then call or message them.',
-                      'இந்தக் கடை இன்னும் நம்ம குமரியில் இணையவில்லை; ஆப் ஆர்டர் அவர்களுக்குச் செல்லாது. பட்டியலை எழுதி அழைக்கவும் அல்லது செய்தி அனுப்பவும்.'),
+                  tr('This shop has not joined Naanjil yet, so it cannot get orders from the app. Write your list, then call or message them.',
+                      'இந்தக் கடை இன்னும் நாஞ்சிலில் இணையவில்லை; ஆப் ஆர்டர் அவர்களுக்குச் செல்லாது. பட்டியலை எழுதி அழைக்கவும் அல்லது செய்தி அனுப்பவும்.'),
                   style: TextStyle(
                       fontSize: 14, height: 1.5, color: fore(Color(0xFF4A3200)))),
             ),

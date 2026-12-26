@@ -24,6 +24,9 @@ def test_worker_is_checked_then_booked(client, people, crowd, db):  # noqa: F811
     assert client.post(f"{API}/chat/{worker_id}", json={"body": "hello"}, headers=customer).status_code == 403
     assert client.patch(f"{API}/bookings/{job['id']}", json={"status": "confirmed"}, headers=worker).status_code == 200
     assert client.post(f"{API}/chat/{worker_id}", json={"body": "hello"}, headers=customer).status_code == 201
+    told = lambda who: {a["title"] for a in client.get(f"{API}/alerts", headers=who).json()["items"]}  # noqa: E731
+    assert told(worker) >= {"You are listed", "New job for you", "New message"}
+    assert "Worker accepted" in told(customer)
     assert not client.put(f"{API}/me/worker", json={**listing, "about": "Now also motor repairs."}, headers=worker).json()["checked"]
     assert client.delete(f"{API}/me/worker", headers=worker).status_code == 204
     assert client.get(f"{API}/me/worker", headers=worker).json() is None

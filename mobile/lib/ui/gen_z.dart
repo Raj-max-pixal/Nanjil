@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../theme.dart';
 
-/// Gen-Z "Insta" design tokens and motion primitives for Namma Kumari.
+/// Gen-Z "Insta" design tokens and motion primitives for Naanjil.
 ///
 /// Everything here is presentation only. Animations respect the platform
 /// "reduce motion" setting (MediaQuery.disableAnimations).

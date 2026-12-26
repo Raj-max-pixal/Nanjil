@@ -58,6 +58,16 @@ Future<bool> shareLink(String text, String url) async {
   return true;
 }
 
+/// Only the Android app fetches alerts by itself.
+const phoneAlerts = false;
+Future<bool> firstAsk() async => false;
+Future<String> askAlerts() async => 'no';
+Future<String> phoneKey() async => '';
+Future<void> savePhone(String key, String server, String now) async {}
+Future<void> checkAlerts() async {}
+Future<void> openAlertSettings() async {}
+void onAlertTap(void Function(String page) then) {}
+
 /// Only the Android app is opened by links. A web page reads its own address.
 Future<Uri?> firstLink() async => null;
 void onLink(void Function(Uri) then) {}

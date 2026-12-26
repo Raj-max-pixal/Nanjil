@@ -14,6 +14,8 @@
 <img alt="Stars" src="https://img.shields.io/github/stars/Raj-max-pixal/Nanjil?color=ff4d8d">
 </p>
 
+<p align="center"><img src="docs/media/logo.webp" width="180" alt="The Naanjil logo: the Thiruvalluvar Statue, the Mathur aqueduct and a temple tower at sunrise"></p>
+
 **Naanjil** (நாஞ்சில்) is one app for everyday life in Nagercoil and Kanyakumari district: buses, shops, schools, dam levels, blood requests, city problems, festivals and government services, in English and Tamil. It also has a 3D city you can walk through.
 
 > **Try it now:** [nanjil.earth](https://nanjil.earth) or [the app on Render](https://namma-kumari-web-2kf8.onrender.com). It runs on a free server, so the first visit after a quiet spell can take up to a minute.
@@ -48,6 +50,7 @@
 | 🌊 | **Dams, sea and rain** | Daily dam levels from the state's report, wave and rain forecast |
 | 🎉 | **Festivals and holidays** | A calendar with past photos, and anyone can add an event |
 | 📢 | **City problems** | Post a problem in public. People support, comment and share |
+| 🔔 | **Alerts on your phone** | New messages, bookings, jobs, blood requests and city announcements, even when the app is closed |
 | 🩸 | **Blood, lost and found** | Ask for blood and alert donors, or find lost things |
 | 🏛️ | **Government services** | Certificates, tax, land, bills and complaints, with official links |
 | 🔐 | **My documents** | A locker that is encrypted on your own device |

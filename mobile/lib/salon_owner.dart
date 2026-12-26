@@ -244,8 +244,8 @@ class _SalonDeskScreenState extends State<SalonDeskScreen> {
                 if (salons.isEmpty)
                   EmptyNote(
                       icon: Icons.storefront_rounded,
-                      title: tr('Bring your business to Namma Kumari',
-                          'உங்கள் தொழிலை நம்ம குமரியில் சேர்க்கவும்'),
+                      title: tr('Bring your business to Naanjil',
+                          'உங்கள் தொழிலை நாஞ்சிலில் சேர்க்கவும்'),
                       body: tr(
                           'Shops, salons, rooms, rental vehicles and home-cooked food. It is free. If you are already in a list, open your page and say it is yours. Otherwise add it here.',
                           'கடை, சலூன், அறை, வாடகை வண்டி, வீட்டுச் சாப்பாடு: அனைத்தும் இலவசம். ஏற்கெனவே பட்டியலில் இருந்தால் அந்தப் பக்கத்தில் உங்களுடையது எனத் தெரிவிக்கவும். இல்லையெனில் இங்கே சேர்க்கவும்.'),

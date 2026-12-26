@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.orm import Session
 
+from .alerts import message_alert
 from .db import get_session
 from .models import ChatMessageRecord, FollowRecord, PresenceRecord, ServiceBookingRecord, ServiceProviderRecord, UserRecord
 from .problems import _error
@@ -154,7 +155,10 @@ def send(user_id: str, payload: NewMessage, user: Me, session: Db) -> Message:
     record = ChatMessageRecord(sender_id=user["id"], recipient_id=user_id, body=payload.body, lat=payload.lat, lng=payload.lng)
     session.add(record)
     session.commit()
-    return _message(record, user["id"])
+    session.refresh(record)
+    answer = _message(record, user["id"])
+    message_alert(session, user, user_id)
+    return answer
 
 
 @router.put("/me/presence", status_code=status.HTTP_204_NO_CONTENT)

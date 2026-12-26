@@ -716,8 +716,8 @@ class _AskRentScreenState extends State<AskRentScreen>
             SalonBox(
               color: const Color(0xFFFFF0C7),
               child: Text(
-                  tr('They have not joined Namma Kumari yet, so they cannot get bookings from the app. Choose your dates, then contact them. Nothing is booked until they say yes.',
-                      'இவர்கள் இன்னும் நம்ம குமரியில் இணையவில்லை; ஆப் முன்பதிவு செல்லாது. தேதியைத் தேர்ந்தெடுத்துத் தொடர்பு கொள்ளவும். அவர்கள் சம்மதித்த பிறகே உறுதி.'),
+                  tr('They have not joined Naanjil yet, so they cannot get bookings from the app. Choose your dates, then contact them. Nothing is booked until they say yes.',
+                      'இவர்கள் இன்னும் நாஞ்சிலில் இணையவில்லை; ஆப் முன்பதிவு செல்லாது. தேதியைத் தேர்ந்தெடுத்துத் தொடர்பு கொள்ளவும். அவர்கள் சம்மதித்த பிறகே உறுதி.'),
                   style: TextStyle(
                       fontSize: 14, height: 1.5, color: fore(Color(0xFF4A3200)))),
             ),

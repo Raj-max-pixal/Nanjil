@@ -18,7 +18,7 @@ function SignIn({onSignedIn}: {onSignedIn: (s: Session) => void}) {
       catch (err) { setError(err instanceof TypeError ? 'Cannot reach the server. Wait a minute and try again.' : (err as Error).message); }
       finally { setBusy(false); }
     }}>
-      <div className="brand"><div className="brandmark">ந</div><div><strong>Namma Kumari</strong><span>Operations sign-in</span></div></div>
+      <div className="brand"><img className="brandmark" src="/logo.png" alt=""/><div><strong>Naanjil</strong><span>Operations sign-in</span></div></div>
       <label className="field">Username<input name="username" autoComplete="username" required/></label>
       <label className="field">Password<input name="password" type="password" autoComplete="current-password" required/></label>
       {error && <p role="alert" className="error">{error}</p>}
@@ -84,6 +84,13 @@ function Announcements() {
     } catch (err) { setResult((err as Error).message); }
     setBusy(false);
   }
+  async function remove(id: string, title: string) {
+    if (!window.confirm(`Remove "${title}"? People will stop seeing it.`)) return;
+    setBusy(true); setResult('');
+    try { await act(`/announcements/${id}`, undefined, 'DELETE'); setResult('Removed.'); reload(); }
+    catch (err) { setResult((err as Error).message); }
+    setBusy(false);
+  }
   return <>
     <form className="panel form" onSubmit={publish}>
       <h3>New announcement</h3>
@@ -99,7 +106,7 @@ function Announcements() {
       <div className="panel-head"><h3>Live now</h3></div>
       {error && <p className="error pad">{error}</p>}
       {data && !data.length && <p className="muted pad">No announcements.</p>}
-      {data?.map((a) => <article className="card" key={a.id}><h4>{a.title}</h4><p>{a.body}</p><p className="muted">{words(a.severity)} · {a.locality ?? 'Whole district'} · {a.author_name} · {when(a.created_at)}</p></article>)}
+      {data?.map((a) => <article className="card" key={a.id}><h4>{a.title}</h4><p>{a.body}</p><p className="muted">{words(a.severity)} · {a.locality ?? 'Whole district'} · {a.author_name} · {when(a.created_at)}</p><button className="outline" disabled={busy} onClick={() => remove(a.id, a.title)}>Remove</button></article>)}
     </section>
   </>;
 }
@@ -129,7 +136,7 @@ function Dashboard({session, onSignOut}: {session: Session; onSignOut: () => voi
   const initials = session.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   return <div className="shell">
     <aside className={menu ? 'sidebar open' : 'sidebar'}>
-      <div className="brand"><div className="brandmark">ந</div><div><strong>Namma Kumari</strong><span>Operations</span></div></div>
+      <div className="brand"><img className="brandmark" src="/logo.png" alt=""/><div><strong>Naanjil</strong><span>Operations</span></div></div>
       <nav>{pages.map(({name, icon: Icon}) => <button className={active === name ? 'active' : ''} onClick={() => { setActive(name); setMenu(false); }} key={name}><Icon size={19}/><span>{name}</span></button>)}</nav>
       <div className="operator"><div className="avatar">{initials}</div><div><strong>{session.name}</strong><span>{admin ? 'Platform administrator' : 'Official'}</span></div><button className="outline" onClick={onSignOut}>Sign out</button></div>
     </aside>
