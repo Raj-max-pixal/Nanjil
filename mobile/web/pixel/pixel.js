@@ -105,7 +105,7 @@
   function drawPin(p) {
     var d = box('My memory', p.text), b = document.createElement('button');
     b.textContent = 'Remove'; d.append(b);
-    var m = mark('memory', '📌', [p.lng, p.lat], d);
+    var m = mark('memory', '●', [p.lng, p.lat], d);
     b.onclick = function () { m.remove(); pins.splice(pins.indexOf(p), 1); save(); };
   }
   pins.forEach(drawPin);

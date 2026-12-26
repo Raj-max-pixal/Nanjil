@@ -1144,7 +1144,7 @@ List<(String, IconData, Color, VoidCallback)> _quickServices(BuildContext contex
       ('Shops', Icons.shopping_bag_rounded, const Color(0xFF0F766E), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopsScreen()))),
       ('Salons', Icons.content_cut_rounded, const Color(0xFF9D2F6B), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SalonsScreen()))),
       ('Dam levels', Icons.water_rounded, const Color(0xFF0369A1), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DamsScreen()))),
-      ('Restaurants', Icons.restaurant_rounded, const Color(0xFFB45309), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('food')))),
+      ('Restaurants', Icons.restaurant_rounded, const Color(0xFFB45309), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopsScreen(kind: 'food')))),
       ('Festivals', Icons.celebration_rounded, const Color(0xFF9333EA), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EventsScreen()))),
       ('Taste of Kumari', Icons.eco_rounded, const Color(0xFF15803D), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TasteScreen()))),
       ('Police', Icons.local_police_rounded, const Color(0xFF1D4ED8), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DirectoryScreen('police')))),
@@ -1161,15 +1161,15 @@ class _GenZStories extends StatelessWidget {
           height: 92,
           child: ListView(scrollDirection: Axis.horizontal, children: [
             for (final (story, page) in <(Story, Widget Function())>[
-              (const Story(name: 'New post', initials: 'You', isMine: true, assetPath: 'assets/images/kanyakumari-sunrise.jpg'), () => const CreatePostScreen()),
-              (const Story(name: 'Tourism', initials: 'KK', assetPath: 'assets/images/vivekananda-rock.jpg'), () => const TourismScreen()),
-              (const Story(name: 'Threads', initials: 'NG', assetPath: 'assets/images/muttom-lighthouse.jpg'), () => const ThreadsScreen()),
-              (const Story(name: 'Food', initials: '🍛'), () => const DirectoryScreen('food')),
-              (const Story(name: 'Services', initials: '🧰'), () => const EverydayScreen()),
-              (const Story(name: 'Problems', initials: '⚠'), () => const ProblemsScreen()),
-              (const Story(name: 'Shops', initials: '🛍'), () => const LocalEconomyScreen()),
-              (const Story(name: 'Events', initials: '🎉'), () => const EventsScreen()),
-              (const Story(name: 'Travel', initials: '🌴'), () => const TransitScreen()),
+              (const Story(name: 'New post', isMine: true), () => const CreatePostScreen()),
+              (const Story(name: 'Tourism', assetPath: 'assets/images/vivekananda-rock.jpg'), () => const TourismScreen()),
+              (const Story(name: 'Threads', assetPath: 'assets/images/muttom-lighthouse.jpg'), () => const ThreadsScreen()),
+              (Story(name: 'Food', photo: tilePhotos['food']), () => const ShopsScreen(kind: 'food')),
+              (Story(name: 'Services', photo: tilePhotos['services']), () => const EverydayScreen()),
+              (Story(name: 'Problems', photo: tilePhotos['problems']), () => const ProblemsScreen()),
+              (Story(name: 'Shops', photo: tilePhotos['shops']), () => const LocalEconomyScreen()),
+              (Story(name: 'Events', photo: tilePhotos['events']), () => const EventsScreen()),
+              (Story(name: 'Travel', photo: tilePhotos['travel']), () => const TransitScreen()),
             ])
               InkWell(
                   borderRadius: BorderRadius.circular(20),
@@ -2932,7 +2932,7 @@ class CitizenPollsScreen extends StatelessWidget {
 
 class Story extends StatelessWidget {
   final String name;
-  final String initials;
+  final Photo? photo;
   final bool isMine;
   final bool verified;
   final bool dark;
@@ -2940,7 +2940,7 @@ class Story extends StatelessWidget {
   const Story({
     super.key,
     required this.name,
-    required this.initials,
+    this.photo,
     this.isMine = false,
     this.verified = false,
     this.dark = false,
@@ -2955,17 +2955,14 @@ class Story extends StatelessWidget {
               StoryRing(
                 size: 62,
                 active: !isMine,
-                child: CircleAvatar(
-                    backgroundColor: paint(Color(0xFFEDE9FE)),
-                    backgroundImage:
-                        assetPath == null ? null : AssetImage(assetPath!),
-                    child: assetPath == null
-                        ? Text(initials,
-                            style: TextStyle(
-                                fontSize: initials.length > 2 ? 19 : 14,
-                                color: fore(green),
-                                fontWeight: FontWeight.w800))
-                        : null),
+                child: isMine
+                    ? const UserDot(size: 56)
+                    : CircleAvatar(
+                        backgroundColor: paint(const Color(0xFFEDE9FE)),
+                        backgroundImage: assetPath == null ? null : AssetImage(assetPath!),
+                        child: photo == null
+                            ? null
+                            : ClipOval(child: SizedBox.expand(child: PhotoFill(photo, size: 330)))),
               ),
               if (isMine)
                 Positioned(
@@ -3973,7 +3970,7 @@ class _ProviderCard extends StatelessWidget {
                             fontSize: 11, color: fore(Colors.black54))),
                     const SizedBox(height: 6),
                     Wrap(spacing: 8, runSpacing: 3, children: [
-                      Text(provider.rating == 0 ? 'New' : '★ ${provider.rating}',
+                      Text(provider.rating == 0 ? 'New' : '${provider.rating} / 5',
                           style: TextStyle(
                               color: fore(Color(0xFFD97706)),
                               fontSize: 11,
@@ -5783,7 +5780,7 @@ class ServiceCard extends StatelessWidget {
             ],
           ),
           subtitle: Text(
-            '$type · $place\n★ $rating · $price',
+            '$type · $place\n$rating / 5 · $price',
             style: const TextStyle(fontSize: 11.5, height: 1.6),
           ),
           trailing: const Icon(Icons.chevron_right),

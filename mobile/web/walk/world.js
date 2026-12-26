@@ -184,7 +184,7 @@ function applyTime() {
   if (todHour > 6 && todHour < 18.6) { const a = (todHour - 6) / 12.6 * Math.PI; sun.position.set(-150 * Math.cos(a), 20 + 110 * Math.sin(a), -60); } else sun.position.set(80, 90, 50);
   WALL_MATS.forEach((m) => { m.emissiveIntensity = o.win; }); stars.material.opacity = o.star; nightLamp = o.lamp;
   lampBulb.color.set(mix('#55555a', '#ffd98a', Math.min(1, o.lamp))); ground.material.color.set(mix('#c9b88f', '#5c5a6a', Math.min(1, o.lamp * .8)));
-  const hh = Math.floor(todHour), mm = Math.floor((todHour - hh) * 60); $('clock').textContent = '🕒 ' + MODES[todMode].n + ' · ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  const hh = Math.floor(todHour), mm = Math.floor((todHour - hh) * 60); $('clock').textContent = MODES[todMode].n + ' · ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
 }
 $('clock').addEventListener('click', () => { todMode = (todMode + 1) % MODES.length; applyTime(); });
 setInterval(() => { if (todMode === 0) applyTime(); }, 20000);
@@ -417,19 +417,19 @@ function saveQ() { try { localStorage.setItem('kumari_quests', JSON.stringify(qp
 function renderQuests() {
   const done = QUESTS.filter((q) => (qp[q.id] || 0) >= q.n).length;
   $('quests').innerHTML = `<b>QUESTS ${done}/${QUESTS.length}</b>` + QUESTS.map((q) => { const v = Math.min(q.n, qp[q.id] || 0), ok = v >= q.n;
-    return `<div class="${ok ? 'ok' : ''}"><span>${ok ? '✅' : '⭐'} ${q.t}</span><small>${q.d} · ${v}/${q.n}</small></div>`; }).join('');
+    return `<div class="${ok ? 'ok' : ''}"><span>${ok ? 'Done:' : ''} ${q.t}</span><small>${q.d} · ${v}/${q.n}</small></div>`; }).join('');
 }
 function bump(id) {
   const q = QUESTS.find((x) => x.id === id); if (!q || (qp[id] || 0) >= q.n) return;
   qp[id] = (qp[id] || 0) + 1; saveQ();
-  if (qp[id] >= q.n) { xp += 50; renderXp(); toast('🏆 QUEST COMPLETE · ' + q.t + '\n+50 XP'); }
+  if (qp[id] >= q.n) { xp += 50; renderXp(); toast('QUEST COMPLETE · ' + q.t + '\n+50 XP'); }
   renderQuests();
 }
 const activeCat = () => { const q = QUESTS.find((x) => x.cat && (qp[x.id] || 0) < x.n); return q ? q.cat : null; };
 
 // ---------- tourism spots (popular + hidden) ----------
 let spots = [];
-const ARROWS = ['⬆️', '↗️', '➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️'];
+const ARROWS = ['↑', '↗\uFE0E', '→', '↘\uFE0E', '↓', '↙\uFE0E', '←', '↖\uFE0E'];
 async function loadSpots() {
   try { const r = await fetch('spots.json?v=2'); spots = (await r.json()).map((q) => ({ ...q, x: toX(q.lng), n: toN(q.lat) })); } catch (e) { return; }
   spots.forEach((q) => {
@@ -437,21 +437,21 @@ async function loadSpots() {
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 120, 14, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .3, depthWrite: false, fog: false, side: THREE.DoubleSide }));
     beam.position.set(q.x, 60, -q.n);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(3.4, .28, 8, 28), new THREE.MeshBasicMaterial({ color: col, fog: false })); ring.rotation.x = Math.PI / 2; ring.position.set(q.x, .35, -q.n);
-    const tag = label((hid ? '💎 ' : '⭐ ') + q.name, hid ? 'rgba(13,148,136,.95)' : 'rgba(176,118,0,.95)', 34); tag.position.set(q.x, 16, -q.n);
+    const tag = label(q.name, hid ? 'rgba(13,148,136,.95)' : 'rgba(176,118,0,.95)', 34); tag.position.set(q.x, 16, -q.n);
     scene.add(beam, ring, tag); q.obj = { beam, ring, tag };
   });
   renderSpotList('popular');
-  const want = P.get('spot'), t = want && spots.find((q) => q.id === want); if (t) toast((t.type === 'hidden' ? '💎 ' : '⭐ ') + 'Welcome to ' + t.name);
+  const want = P.get('spot'), t = want && spots.find((q) => q.id === want); if (t) toast('Welcome to ' + t.name);
 }
 function spotCard(q) {
   const hid = q.type === 'hidden';
-  $('cardbody').innerHTML = `<h2>${hid ? '💎' : '⭐'} ${esc(q.name)}</h2><p class="sub">${esc(q.blurb)}</p><p><span class="tag">${hid ? 'Hidden spot' : 'Popular spot'}</span><span class="tag">${esc(q.kind)}</span><span class="tag">📍 ${esc(q.area)}</span></p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination=${q.lat},${q.lng}">Directions</a>`;
+  $('cardbody').innerHTML = `<h2>${esc(q.name)}</h2><p class="sub">${esc(q.blurb)}</p><p><span class="tag">${hid ? 'Hidden spot' : 'Popular spot'}</span><span class="tag">${esc(q.kind)}</span><span class="tag">${esc(q.area)}</span></p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination=${q.lat},${q.lng}">Directions</a>`;
   $('card').hidden = false;
 }
 function distKm(lat, lng) { const cl = START.lat + state.n / M_LAT, cg = START.lng + state.x / M_LNG, dy = (lat - cl) * 111.32, dx = (lng - cg) * 111.32 * Math.cos(cl * Math.PI / 180); return Math.hypot(dx, dy); }
 function renderSpotList(tab) {
   const rows = spots.filter((q) => tab === 'all' || q.type === tab).map((q) => ({ q, d: distKm(q.lat, q.lng) })).sort((a, b) => a.d - b.d);
-  $('spotrows').innerHTML = rows.map(({ q, d }) => `<div class="row"><div><b>${q.type === 'hidden' ? '💎' : '⭐'} ${esc(q.name)}</b><small>${esc(q.kind)} · ${esc(q.area)} · ${d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km'}</small></div><a href="index.html?lat=${q.lat}&lng=${q.lng}&spot=${q.id}">GO</a></div>`).join('');
+  $('spotrows').innerHTML = rows.map(({ q, d }) => `<div class="row"><div><b>${esc(q.name)}</b><small>${esc(q.kind)} · ${esc(q.area)} · ${d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1) + ' km'}</small></div><a href="index.html?lat=${q.lat}&lng=${q.lng}&spot=${q.id}">GO</a></div>`).join('');
   document.querySelectorAll('#spottabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
 }
 $('spotbtn').addEventListener('click', () => { const p = $('spotlist'); p.hidden = !p.hidden; if (!p.hidden) renderSpotList(document.querySelector('#spottabs button.on')?.dataset.t || 'popular'); });
@@ -462,7 +462,7 @@ function updateSpotNav() {
   if (!spots.length) return; let b = null, bd = 1e9; spots.forEach((q) => { const d = Math.hypot(q.x - state.x, q.n - state.n); if (d < bd) { bd = d; b = q; } });
   const el = $('spotnav'); if (!b || bd > 6000) { el.textContent = ''; return; }
   const phi = Math.atan2(-state.n - camera.position.z, state.x - camera.position.x), a = Math.atan2(-(b.n - state.n), b.x - state.x) - phi, i = Math.round((((a % 6.2832) + 6.2832) % 6.2832) / .7854) % 8;
-  el.textContent = `${b.type === 'hidden' ? '💎' : '⭐'} ${b.name} · ${bd < 1000 ? Math.round(bd) + ' m' : (bd / 1000).toFixed(1) + ' km'} ${ARROWS[i]}`;
+  el.textContent = `${b.name} · ${bd < 1000 ? Math.round(bd) + ' m' : (bd / 1000).toFixed(1) + ' km'} ${ARROWS[i]}`;
 }
 
 // ---------- discovery XP ----------
@@ -472,13 +472,13 @@ function renderXp() { $('xp').textContent = 'LVL ' + (Math.floor(xp / 100) + 1) 
 function discoverSpots() {
   spots.forEach((q) => { const k = 'spot:' + q.id; if (found.has(k) || Math.hypot(q.x - state.x, q.n - state.n) > 38) return;
     found.add(k); const hid = q.type === 'hidden'; xp += hid ? 60 : 30; renderXp(); bump(hid ? 'gem' : 'tourist'); spotCard(q);
-    toast((hid ? '💎 HIDDEN SPOT FOUND' : '⭐ POPULAR SPOT') + '\n' + q.name + '  +' + (hid ? 60 : 30) + ' XP');
+    toast((hid ? 'HIDDEN SPOT FOUND' : 'POPULAR SPOT') + '\n' + q.name + '  +' + (hid ? 60 : 30) + ' XP');
     try { localStorage.setItem('kumari_found', JSON.stringify([...found])); } catch (e) {} });
 }
 function discover() {
   discoverSpots();
   pois.forEach((q) => { if (found.has(q.name + q.id) || Math.hypot(q.x - state.x, q.n - state.n) > 28) return;
-    found.add(q.name + q.id); bump('explore'); QUESTS.forEach((qq) => { if (qq.cat === q.cat) bump(qq.id); }); const lvl = Math.floor(xp / 100); xp += 10; renderXp(); toast('📍 Discovered ' + q.name + '  +10 XP' + (Math.floor(xp / 100) > lvl ? '\n⭐ LEVEL UP' : ''));
+    found.add(q.name + q.id); bump('explore'); QUESTS.forEach((qq) => { if (qq.cat === q.cat) bump(qq.id); }); const lvl = Math.floor(xp / 100); xp += 10; renderXp(); toast('Discovered ' + q.name + '  +10 XP' + (Math.floor(xp / 100) > lvl ? '\nLEVEL UP' : ''));
     try { localStorage.setItem('kumari_found', JSON.stringify([...found])); } catch (e) {} });
 }
 
@@ -523,10 +523,10 @@ function drawMini() {
 
 // ---------- vehicles: unlocked by steps walked ----------
 const VEH = [
-  { id: 'walk', icon: '🚶', name: 'Walking', at: 0, speed: 4.6, run: 9 },
-  { id: 'scooty', icon: '🛵', name: 'Scooty', at: 10, speed: 9, run: 12 },
-  { id: 'bike', icon: '🏍️', name: 'Bike', at: 20, speed: 14, run: 18 },
-  { id: 'car', icon: '🚗', name: 'Car', at: 30, speed: 20, run: 26 }
+  { id: 'walk', name: 'Walking', at: 0, speed: 4.6, run: 9 },
+  { id: 'scooty', name: 'Scooty', at: 10, speed: 9, run: 12 },
+  { id: 'bike', name: 'Bike', at: 20, speed: 14, run: 18 },
+  { id: 'car', name: 'Car', at: 30, speed: 20, run: 26 }
 ];
 const STEP_M = 0.75;
 let steps = 0, unlocked = 1, cur = 0;
@@ -550,14 +550,14 @@ function setVehicle(i) {
 }
 function renderVehBar() {
   const bar = $('veh'); bar.innerHTML = '';
-  VEH.forEach((v, i) => { const b = document.createElement('button'); b.textContent = v.icon; b.title = v.name + (i < unlocked ? '' : ' (walk ' + v.at + ' steps)');
+  VEH.forEach((v, i) => { const b = document.createElement('button'); b.textContent = v.name; b.title = v.name + (i < unlocked ? '' : ' (walk ' + v.at + ' steps)');
     b.disabled = i >= unlocked; b.addEventListener('click', () => setVehicle(i)); bar.appendChild(b); });
   setVehicle(cur);
 }
 function toast(t) { const n = $('toast'); n.textContent = t; n.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => n.classList.remove('show'), 3500); }
 function addSteps(m) {
   steps += m / STEP_M; $('steps').textContent = Math.floor(steps) + ' steps';
-  while (unlocked < VEH.length && steps >= VEH[unlocked].at) { unlocked++; renderVehBar(); if (VEH[unlocked - 1].id === 'car') bump('rider'); toast(VEH[unlocked - 1].icon + ' ' + VEH[unlocked - 1].name + ' unlocked! Tap it or press V'); }
+  while (unlocked < VEH.length && steps >= VEH[unlocked].at) { unlocked++; renderVehBar(); if (VEH[unlocked - 1].id === 'car') bump('rider'); toast(VEH[unlocked - 1].name + ' unlocked! Tap it or press V'); }
 }
 addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'v') setVehicle((cur + 1) % unlocked); });
 
@@ -608,8 +608,8 @@ function spawnDemo() {
 let near = null;
 function tryMeet() {
   if (!near) return; const p = near.p; if (!met.has(p.id || p.name)) { met.add(p.id || p.name); bump('social'); }
-  const link = p.link && /^https:\/\//.test(p.link) ? `<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(p.link)}">Say hi 👋</a>` : '';
-  $('cardbody').innerHTML = `<h2>${esc(p.name)}</h2><p class="sub">${esc(p.headline)}</p><p><span class="tag">📍 ${esc(p.town)}</span></p>${p.demo ? '<p><i>Demo profile: a placeholder to show how the city will look. Not a real person.</i></p>' : `<p><b>Building:</b> ${esc(p.building)}</p>`}${link}`;
+  const link = p.link && /^https:\/\//.test(p.link) ? `<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(p.link)}">Say hi</a>` : '';
+  $('cardbody').innerHTML = `<h2>${esc(p.name)}</h2><p class="sub">${esc(p.headline)}</p><p><span class="tag">${esc(p.town)}</span></p>${p.demo ? '<p><i>Demo profile: a placeholder to show how the city will look. Not a real person.</i></p>' : `<p><b>Building:</b> ${esc(p.building)}</p>`}${link}`;
   $('card').hidden = false;
 }
 
@@ -711,7 +711,7 @@ function frame() {
   if (acc > .4) { acc = 0; ensureTiles(); refreshShops(); ensureAgents();
     near = null; let bd = 9; people.forEach((q) => { const d = Math.hypot(q.x - state.x, q.n - state.n); if (d < bd) { bd = d; near = q; } });
     let txt = '';
-    if (near) txt = `👋 ${near.p.name} · ${near.p.headline} — press E to meet`; else { let b2 = 60, bp = null; pois.forEach((q) => { const d = Math.hypot(q.x - state.x, q.n - state.n); if (d < b2) { b2 = d; bp = q; } }); if (bp) txt = `📍 ${bp.name} · ${bp.kind} · ${Math.round(b2)} m`; }
+    if (near) txt = `${near.p.name} · ${near.p.headline} — press E to meet`; else { let b2 = 60, bp = null; pois.forEach((q) => { const d = Math.hypot(q.x - state.x, q.n - state.n); if (d < b2) { b2 = d; bp = q; } }); if (bp) txt = `${bp.name} · ${bp.kind} · ${Math.round(b2)} m`; }
     updateSpotNav(); discover(); $('prompt').textContent = txt; $('meet').hidden = !near; }
   if (treeDirty) { treeDirty = false; trunk.instanceMatrix.needsUpdate = true; canopy.instanceMatrix.needsUpdate = true; if (canopy.instanceColor) canopy.instanceColor.needsUpdate = true; }
   renderer.render(scene, camera);

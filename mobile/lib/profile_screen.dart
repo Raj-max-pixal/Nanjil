@@ -18,43 +18,58 @@ import 'salon_owner.dart';
 import 'saved_places.dart';
 import 'ui/auth_prompt.dart';
 import 'theme.dart';
+import 'ui/photo_ui.dart' show showTileCredits;
 
 const _violet = Color(0xFF7C3AED);
 const _muted = Color(0xFF5B5468);
 
-String _initials(String name) => name
-    .split(' ')
-    .where((p) => p.isNotEmpty)
-    .take(2)
-    .map((p) => p.characters.first.toUpperCase())
-    .join();
-
-/// The signed-in person's initials, or a person icon for guests.
-class UserDot extends StatelessWidget {
+/// The signed-in person's own picture, or the plain grey person when there is none.
+class UserDot extends StatefulWidget {
   final double size;
   const UserDot({super.key, this.size = 38});
+  @override
+  State<UserDot> createState() => _UserDotState();
+}
+
+class _UserDotState extends State<UserDot> {
+  @override
+  void initState() {
+    super.initState();
+    ApiClient.instance.userChanges.addListener(_load);
+    _load();
+  }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<SessionUser?>(
-        valueListenable: ApiClient.instance.userChanges,
-        builder: (_, user, __) => Container(
-          width: size,
-          height: size,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient:
-                  LinearGradient(colors: [_violet, Color(0xFFD6336C)])),
-          child: user == null
-              ? Icon(Icons.person_rounded, color: Colors.white, size: size * .55)
-              : Text(_initials(user.fullName),
-                  textScaler: TextScaler.noScaling,
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: size * .34,
-                      fontWeight: FontWeight.w800)),
-        ),
-      );
+  void dispose() {
+    ApiClient.instance.userChanges.removeListener(_load);
+    super.dispose();
+  }
+
+  void _load() => ApiClient.instance.loadMyPhoto();
+
+  @override
+  Widget build(BuildContext context) {
+    final size = widget.size;
+    final none = Container(
+        width: size,
+        height: size,
+        color: const Color(0xFFCFD8DC),
+        alignment: Alignment.bottomCenter,
+        child: Icon(Icons.person_rounded, color: Colors.white, size: size * .92));
+    return ClipOval(
+      child: ValueListenableBuilder<String?>(
+        valueListenable: ApiClient.instance.myPhoto,
+        builder: (_, url, __) => url == null
+            ? none
+            : Image.network(url,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                semanticLabel: tr('Your picture', 'உங்கள் படம்'),
+                errorBuilder: (_, __, ___) => none),
+      ),
+    );
+  }
 }
 
 class ProfileScreen extends StatelessWidget {
@@ -327,6 +342,8 @@ class _MineState extends State<_Mine> {
                   () => showReadingSettings(context)),
               _row(Icons.travel_explore_rounded, tr('My lost, found and blood posts', 'என் தொலைந்தவை, இரத்தப் பதிவுகள்'),
                   () => _go(const BoardScreen(mine: true))),
+              _row(Icons.photo_library_outlined, tr('Photo credits', 'படங்களின் உரிமை'),
+                  () => showTileCredits(context)),
               _row(Icons.logout_rounded, tr('Log out', 'வெளியேறு'), _logout),
               _row(Icons.person_remove_outlined, tr('Delete my account', 'என் கணக்கை நீக்கு'),
                   () => _go(DeleteAccountScreen(u.username))),

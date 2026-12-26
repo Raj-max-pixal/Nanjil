@@ -117,9 +117,9 @@ class _SeaScreenState extends State<SeaScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(d.day, style: const TextStyle(fontWeight: FontWeight.w900)),
                     const SizedBox(height: 6),
-                    Text('🌊 ${tr('Highest waves', 'அதிகபட்ச அலை')}: ${d.wave?.toStringAsFixed(1) ?? '–'} m'),
-                    Text('💨 ${tr('Strongest wind', 'அதிகபட்ச காற்று')}: ${d.wind?.round() ?? '–'} km/h'),
-                    Text('🌧 ${tr('Rain', 'மழை')}: ${d.rain?.toStringAsFixed(1) ?? '–'} mm · ${tr('chance', 'வாய்ப்பு')} ${d.chance ?? '–'}%'),
+                    Text('${tr('Highest waves', 'அதிகபட்ச அலை')}: ${d.wave?.toStringAsFixed(1) ?? '–'} m'),
+                    Text('${tr('Strongest wind', 'அதிகபட்ச காற்று')}: ${d.wind?.round() ?? '–'} km/h'),
+                    Text('${tr('Rain', 'மழை')}: ${d.rain?.toStringAsFixed(1) ?? '–'} mm · ${tr('chance', 'வாய்ப்பு')} ${d.chance ?? '–'}%'),
                   ]),
                 ),
             SalonHead(tr('Official advice', 'அதிகாரப்பூர்வ அறிவுரை')),

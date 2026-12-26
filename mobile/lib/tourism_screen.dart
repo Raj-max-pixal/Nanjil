@@ -98,9 +98,9 @@ class _TourismScreenState extends State<TourismScreen> {
           ),
           const SizedBox(height: 14),
           Row(children: [
-            _tabChip('popular', '⭐ Popular'),
+            _tabChip('popular', 'Popular'),
             const SizedBox(width: 8),
-            _tabChip('hidden', '💎 Hidden'),
+            _tabChip('hidden', 'Hidden'),
             const SizedBox(width: 8),
             _tabChip('all', 'All'),
           ]),
@@ -187,7 +187,7 @@ class _SpotCard extends StatelessWidget {
               Text(spotName(s),
                   style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900)),
               const SizedBox(height: 2),
-              Text('${s.hidden ? "💎 Hidden" : "⭐ Popular"} · ${s.kind} · ${s.area}',
+              Text('${s.hidden ? "Hidden" : "Popular"} · ${s.kind} · ${s.area}',
                   style: TextStyle(fontSize: 12, color: fore(Colors.black54))),
             ]),
           ),
@@ -197,7 +197,7 @@ class _SpotCard extends StatelessWidget {
             style: const TextStyle(fontSize: 13, height: 1.4)),
         if (spotInfo[s.id] != null) ...[
           const SizedBox(height: 6),
-          Text('🕒 ${tr(spotInfo[s.id]!.hours, spotInfo[s.id]!.hoursTa)}',
+          Text('${tr(spotInfo[s.id]!.hours, spotInfo[s.id]!.hoursTa)}',
               style: const TextStyle(
                   fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.4)),
         ],
@@ -307,8 +307,8 @@ class HomeTourismSection extends StatelessWidget {
             child: Text(tr('See all →', 'அனைத்தும் →'))),
       ]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        row(tr('⭐ Popular spots', '⭐ பிரபல இடங்கள்'), pick(false)),
-        row(tr('💎 Hidden gems', '💎 மறைந்த இடங்கள்'), pick(true)),
+        row(tr('Popular spots', 'பிரபல இடங்கள்'), pick(false)),
+        row(tr('Hidden gems', 'மறைந்த இடங்கள்'), pick(true)),
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 18, 18, 9),
           child: Text(tr('Local services', 'உள்ளூர் சேவைகள்'),

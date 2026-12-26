@@ -514,6 +514,24 @@ class ApiClient {
 
   /// The signed-in person, or null for a guest. Screens can listen to this.
   final userChanges = ValueNotifier<SessionUser?>(null);
+  /// My own approved picture. Null when I have none or nobody is signed in.
+  final myPhoto = ValueNotifier<String?>(null);
+  String _photoOf = '';
+
+  Future<void> loadMyPhoto() async {
+    final id = currentUser?.id ?? '';
+    if (id == _photoOf) return;
+    _photoOf = id;
+    myPhoto.value = null;
+    if (id.isEmpty) return;
+    try {
+      final url = absolute((await _authorized('GET', '/users/$id/profile'))['avatar_url'] as String?);
+      if (_photoOf == id) myPhoto.value = url;
+    } catch (_) {
+      if (_photoOf == id) _photoOf = '';
+    }
+  }
+
   SessionUser? get currentUser => userChanges.value;
   set currentUser(SessionUser? user) => userChanges.value = user;
 

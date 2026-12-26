@@ -1,5 +1,6 @@
 import 'package:namma_kumari/theme.dart';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -1158,6 +1159,27 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(minutes: 5));
     }, () => MockClient((_) async => http.Response('[]', 200)));
+  });
+
+  test('the app has icons and photos, no emojis', () {
+    final emoji = RegExp(r'[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]', unicode: true);
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      if (f.path.endsWith('.dart')) expect(emoji.stringMatch(f.readAsStringSync()), isNull, reason: f.path);
+    }
+  });
+
+  testWidgets('food opens the places to eat, under a food photo', (tester) async {
+    Salon shop(String name, String kind) => Salon.fromJson({
+          'id': name, 'name': name, 'kind': kind, 'area': 'Nagercoil', 'address': '', 'latitude': 8.18, 'longitude': 77.43,
+          'phone': '', 'serves': '', 'hours_note': '', 'rating': 0, 'review_count': 0, 'bookable': false,
+        });
+    await tester.binding.setSurfaceSize(const Size(360, 2400));
+    await tester.pumpWidget(MaterialApp(home: ShopsScreen(kind: 'food', shops: [shop('Meals House', 'food'), shop('Shoe House', 'clothes')])));
+    await tester.pump();
+    expect(find.text('Where to eat in Nagercoil'), findsOneWidget);
+    expect(find.text('Meals House'), findsWidgets);
+    expect(find.text('Shoe House'), findsNothing);
+    await tester.binding.setSurfaceSize(null);
   });
 
   test('themes leave the classic colours alone and repaint the others', () {

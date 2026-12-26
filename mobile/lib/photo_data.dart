@@ -35,6 +35,16 @@ class OwnPhoto extends Photo {
   String get source => '';
 }
 
+/// The round pictures on the home page. Each stands for a whole section, not one shop.
+const tilePhotos = <String, Photo>{
+  'food': Photo('8/8a/A_Thali%2C_famous_South_Indian_meal_served_on_a_banana_leaf.jpg', 2592, 'Melanie M', 'CC BY 2.0'),
+  'services': Photo('7/78/India_-_Varanasi_tailor_-_0619.jpg', 3021, 'Jorge Royan', 'CC BY-SA 3.0'),
+  'problems': Photo('d/df/Pothole_in_the_street.jpg', 5616, 'State Farm', 'CC BY 2.0'),
+  'shops': Photo('5/57/Vadasery_market.JPG', 4608, 'Meenkulambu', 'CC BY-SA 3.0'),
+  'events': OwnPhoto('suchindram-car-2026', 1397),
+  'travel': Photo('d/d9/Nagercoil_Junction_Railway_Station.JPG', 3648, 'Kkdrua', 'CC BY-SA 3.0'),
+};
+
 /// Free-licence photos of listed shops, markets, hospitals and colleges, by listing id.
 /// Each was looked at and shows that very place. A visitor's own photo comes first.
 const listedPhotos = <String, Photo>{

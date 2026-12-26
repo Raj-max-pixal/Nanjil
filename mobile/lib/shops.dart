@@ -7,6 +7,7 @@ import 'empty_state.dart';
 import 'gov_services.dart' show dial;
 import 'home_food.dart' show FoodTag;
 import 'near_me.dart';
+import 'photo_data.dart' show tilePhotos;
 import 'salon_booking.dart';
 import 'salon_owner.dart';
 import 'salons.dart';
@@ -14,6 +15,7 @@ import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
 import 'travel.dart' show ItemPhoto;
 import 'ui/auth_prompt.dart';
+import 'ui/photo_ui.dart' show PhotoFill;
 import 'theme.dart';
 
 /// Kinds of shop, in the order people look for them.
@@ -124,6 +126,54 @@ class _ShopsScreenState extends State<ShopsScreen> {
     return [for (final r in rows) r.$1];
   }
 
+  /// Opened for food: a food photo, then the places to eat, with nothing in between.
+  bool get _food => widget.kind == 'food' && _kind == 'food';
+
+  Widget _foodTop() {
+    final photo = tilePhotos['food']!;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(26),
+        child: SizedBox(
+          height: 230,
+          child: Stack(fit: StackFit.expand, children: [
+            PhotoFill(photo),
+            const DecoratedBox(
+                decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0x22000000), Color(0xCC000000)]))),
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text(tr('Where to eat in Nagercoil', 'நாகர்கோவிலில் எங்கே சாப்பிடலாம்'),
+                        style: const TextStyle(
+                            color: Colors.white, fontSize: 24, height: 1.15, fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 10),
+                    FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                            backgroundColor: brand(salonLime), foregroundColor: salonInk),
+                        onPressed: () => _signedIn(const MySalonBookingsScreen()),
+                        icon: const Icon(Icons.shopping_bag_rounded, size: 18),
+                        label: Text(tr('My orders', 'என் ஆர்டர்கள்'))),
+                    const SizedBox(height: 8),
+                    Text('${tr('Photo', 'படம்')}: ${photo.credit}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                  ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   Future<void> _signedIn(Widget screen) async {
     if (!await ensureSignedIn(context) || !mounted) return;
     await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
@@ -134,11 +184,14 @@ class _ShopsScreenState extends State<ShopsScreen> {
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
         valueListenable: tamilOn,
         builder: (context, _, __) {
-          final shown = _shown;
+          final shown = _shown, food = _food;
           return SalonPage(
-            title: tr('Shops and restaurants', 'கடைகள், உணவகங்கள்'),
+            title: food ? tr('Food', 'உணவு') : tr('Shops and restaurants', 'கடைகள், உணவகங்கள்'),
             onRefresh: _load,
             children: [
+              if (food)
+                _foodTop()
+              else
               SalonBox(
                 color: salonInk,
                 child: Column(
@@ -187,7 +240,7 @@ class _ShopsScreenState extends State<ShopsScreen> {
                     hintText: tr('Search shop, type or town', 'கடை, வகை அல்லது ஊர்')),
               ),
               const SizedBox(height: 10),
-              Wrap(spacing: 7, runSpacing: 7, children: [
+              if (!food) Wrap(spacing: 7, runSpacing: 7, children: [
                 salonChip(tr('All', 'அனைத்தும்'), _kind.isEmpty,
                     () => setState(() => _kind = '')),
                 for (final k in shopKinds.entries)
@@ -225,6 +278,9 @@ class _ShopsScreenState extends State<ShopsScreen> {
                     NearMeChip(
                         here: _here,
                         onChanged: (v) => setState(() => _here = v)),
+                    if (food)
+                      salonChip(tr('All shops', 'அனைத்துக் கடைகள்'), false,
+                          () => setState(() => _kind = '')),
                     salonChip(tr('Order in app', 'ஆப்பில் ஆர்டர்'), _order,
                         () => setState(() => _order = !_order)),
                     salonChip(tr('Open now', 'திறந்துள்ளது'), _open,
