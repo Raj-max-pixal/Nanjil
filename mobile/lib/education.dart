@@ -179,7 +179,7 @@ class _EducationScreenState extends State<EducationScreen> {
         Text([
           streamName(s.kind, s.stream),
           s.area,
-          if (s.reviewCount > 0) '★ ${s.rating.toStringAsFixed(1)} (${s.reviewCount})',
+          if (s.reviewCount > 0) '${s.rating.toStringAsFixed(1)} / 5 (${s.reviewCount})',
         ].join(' · '), style: _small),
         for (final k in ['quality', 'placement', 'results'])
           if (s.eduItems[k] case final text?)

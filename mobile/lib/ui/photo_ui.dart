@@ -860,3 +860,27 @@ class PhotoWall extends StatelessWidget {
         ),
       );
 }
+
+/// Who took the round pictures on the home page.
+void showTileCredits(BuildContext context) => showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 0, 20, 20), children: [
+          Text(tr('Photo credits', 'படங்களின் உரிமை'),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 6),
+          Text(tr('Free-licence photos, cropped to a circle on the home page. They stand for the whole section, not one shop.',
+              'இலவச உரிமப் படங்கள்; முகப்பில் வட்டமாக வெட்டப்பட்டுள்ளன. இவை ஒரு கடையை அல்ல, முழுப் பிரிவைக் குறிக்கின்றன.')),
+          for (final p in tilePhotos.entries)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: ClipOval(child: SizedBox.square(dimension: 48, child: PhotoFill(p.value, size: 330))),
+              title: Text('${p.key[0].toUpperCase()}${p.key.substring(1)}'),
+              subtitle: Text('${p.value.credit}\n${p.value.source}'.trim()),
+              onTap: () => openLink(p.value.page),
+            ),
+        ]),
+      ),
+    );

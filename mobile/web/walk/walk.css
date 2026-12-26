@@ -35,7 +35,7 @@ h1{margin:0;font:800 clamp(64px,16vw,130px)/.9 'Barlow Condensed',Impact,sans-se
 #invite{position:absolute;right:12px;top:max(56px,calc(env(safe-area-inset-top) + 44px));pointer-events:auto;border:0;padding:9px 14px;font:800 14px 'Barlow Condensed',sans-serif;letter-spacing:.1em;background:var(--glass);color:var(--amber);border:1px solid rgba(249,168,38,.5)}
 
 #veh{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto}
-#veh button{width:46px;height:46px;font-size:24px;background:var(--glass);border:1px solid rgba(255,255,255,.2);color:#fff}
+#veh button{min-width:62px;height:40px;padding:0 10px;font-size:13px;font-weight:700;background:var(--glass);border:1px solid rgba(255,255,255,.2);color:#fff}
 #veh button.on{border-color:var(--amber);background:rgba(249,168,38,.35)}
 #veh button:disabled{opacity:.35}
 #steps{position:absolute;left:12px;top:max(56px,calc(env(safe-area-inset-top) + 44px));background:var(--glass);padding:6px 12px;font:800 14px 'Barlow Condensed',sans-serif;letter-spacing:.1em;color:var(--amber)}

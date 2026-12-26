@@ -130,7 +130,7 @@ def friends(user: Me, session: Db) -> Friends:
         at = session.get(PresenceRecord, person.id)
         if at is not None and _aware(at.updated_at) < since:
             at = None
-        out.append(Friend(user=CommunityRepository.author_schema(person), unread=unread, last=None if last is None else (last.body or "📍"),
+        out.append(Friend(user=CommunityRepository.author_schema(person), unread=unread, last=None if last is None else (last.body or "Shared a location"),
                           lat=at.lat if at else None, lng=at.lng if at else None, seen_at=_aware(at.updated_at) if at else None))
     mine = session.get(PresenceRecord, me)
     return Friends(sharing=mine is not None and _aware(mine.updated_at) >= since, friends=out)

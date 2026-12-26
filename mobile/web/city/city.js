@@ -93,9 +93,9 @@
   var satBtn = document.getElementById('sat');
   satBtn.addEventListener('click', function () {
     window.__satellite = !window.__satellite; satLayer.show = window.__satellite;
-    satBtn.textContent = window.__satellite ? '🗺 Map' : '🛰 Satellite';
+    satBtn.textContent = window.__satellite ? 'Map' : 'Satellite';
   });
-  satBtn.textContent = '🗺 Map';
+  satBtn.textContent = 'Map';
   scene.globe.baseColor = Cesium.Color.fromCssColorString('#cfe8f3');
   scene.globe.enableLighting = true;
   scene.skyAtmosphere.show = true;
@@ -120,7 +120,7 @@
 
   // ----- time of day -----
   var MOODS = [
-    ['🌅 Morning', 1, 30], ['☀️ Noon', 6, 30], ['🌇 Evening', 12, 0], ['🌙 Night', 14, 30]
+    ['Morning', 1, 30], ['Noon', 6, 30], ['Evening', 12, 0], ['Night', 14, 30]
   ]; // UTC hours; district is UTC+5:30
   var moodIndex = 2;
   function applyMood() {
@@ -273,12 +273,12 @@
   document.getElementById('close').addEventListener('click', function () { card.hidden = true; });
   function showPerson(p) {
     var link = p.link && /^https:\/\//.test(p.link)
-      ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc(p.link) + '">Say hi 👋</a>' : '';
+      ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc(p.link) + '">Say hi</a>' : '';
     body.innerHTML = '<div class="avatar">' + esc(initials(p.name)) + '</div>' +
       '<h2>' + esc(p.name) + '</h2><p class="sub">' + esc(p.headline) + '</p>' +
-      '<p><span class="tag">📍 ' + esc(p.town) + '</span></p>' +
+      '<p><span class="tag">' + esc(p.town) + '</span></p>' +
       '<p><b>Building:</b> ' + esc(p.building) + '</p>' + link +
-      ' <button class="btn" id="walkTo">🚶 Walk to them</button>';
+      ' <button class="btn" id="walkTo">Walk to them</button>';
     var wt = document.getElementById('walkTo');
     if (wt) wt.addEventListener('click', function () { startWalk(p.latitude, p.longitude); });
     card.hidden = false;
@@ -290,7 +290,7 @@
       (p.hours ? '<p><b>Hours:</b> ' + esc(p.hours) + '</p>' : '') +
       (p.phone ? '<p><b>Phone:</b> ' + esc(p.phone) + '</p>' : '') +
       '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + dir + '">Directions</a> ' +
-      '<button class="btn" id="walkHere">🚶 Walk here</button>';
+      '<button class="btn" id="walkHere">Walk here</button>';
     card.hidden = false;
     var wh = document.getElementById('walkHere');
     if (wh) wh.addEventListener('click', function () { startWalk(p.latitude, p.longitude); });

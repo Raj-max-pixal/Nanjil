@@ -376,8 +376,8 @@
         if (d < bd) { bd = d; best = s; }
       }); });
       var who = nearestPerson(); state.meet = who;
-      if (who) { near.textContent = '👋 ' + who.name + ' is here — press E to meet'; return; }
-      near.textContent = best ? '📍 ' + best.name + ' · ' + best.kind + ' · ' + Math.round(bd) + ' m' : '';
+      if (who) { near.textContent = who.name + ' is here — press E to meet'; return; }
+      near.textContent = best ? best.name + ' · ' + best.kind + ' · ' + Math.round(bd) + ' m' : '';
     }
 
     // ----- input -----

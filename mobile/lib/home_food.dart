@@ -268,7 +268,7 @@ class _HomeFoodScreenState extends State<HomeFoodScreen> {
                   '${d.cook} · ${d.area}${km < 200 ? tr(', about ${km.round()} km', ', சுமார் ${km.round()} கி.மீ.') : ''}',
                   style: TextStyle(fontSize: 13.5, color: fore(salonMuted))),
               if (d.reviewCount > 0)
-                Text('★ ${d.rating} (${d.reviewCount})',
+                Text('${d.rating} / 5 (${d.reviewCount})',
                     style: TextStyle(
                         fontSize: 13, fontWeight: FontWeight.w800, color: fore(Color(0xFFB45309)))),
             ]),
