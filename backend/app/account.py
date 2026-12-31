@@ -15,6 +15,7 @@ from .media_service import MEDIA_ROOT
 from .models import (
     AlertRecord,
     BlockRecord,
+    JobApplicationRecord,
     JobRecord,
     PollVoteRecord,
     RentalRecord,
@@ -97,6 +98,8 @@ def erase(session: Session, user_id: str) -> None:
     session.execute(delete(PresenceRecord).where(PresenceRecord.user_id == user_id))
     session.execute(delete(BlockRecord).where(or_(BlockRecord.blocker_id == user_id, BlockRecord.blocked_id == user_id)))
     session.execute(delete(PollVoteRecord).where(PollVoteRecord.user_id == user_id))
+    session.execute(delete(JobApplicationRecord).where(or_(JobApplicationRecord.user_id == user_id,
+        JobApplicationRecord.job_id.in_(select(JobRecord.id).where(JobRecord.posted_by == user_id)))))
     session.execute(delete(JobRecord).where(JobRecord.posted_by == user_id))
     session.execute(delete(RentalRecord).where(RentalRecord.posted_by == user_id))
     session.execute(delete(PhoneRecord).where(PhoneRecord.user_id == user_id))

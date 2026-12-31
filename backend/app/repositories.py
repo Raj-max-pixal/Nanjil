@@ -865,6 +865,7 @@ class ContentRepository:
                 description=item.description,
                 is_verified=item.is_verified,
                 phone=item.phone,
+                takes_applications=item.posted_by is not None,
             )
             for item in self.session.scalars(query.order_by(JobRecord.created_at.desc()))
         ]

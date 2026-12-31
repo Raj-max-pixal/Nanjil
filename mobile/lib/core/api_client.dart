@@ -335,9 +335,10 @@ class JobSummary {
   final String id, title, company, category, locality, pay, description;
   final bool verified;
   final String phone;
+  final bool takesApplications;
   const JobSummary(this.id, this.title, this.company, this.category,
       this.locality, this.pay, this.description, this.verified,
-      [this.phone = '']);
+      [this.phone = '', this.takesApplications = false]);
   factory JobSummary.fromJson(Map<String, dynamic> json) => JobSummary(
       json['id'] as String,
       json['title'] as String,
@@ -347,7 +348,8 @@ class JobSummary {
       json['pay'] as String,
       json['description'] as String,
       json['is_verified'] as bool? ?? false,
-      json['phone'] as String? ?? '');
+      json['phone'] as String? ?? '',
+      json['takes_applications'] as bool? ?? false);
 }
 
 class RentalSummary {
@@ -639,6 +641,15 @@ class ApiClient {
   Future<List<Map<String, dynamic>>> myListings() => _authorizedList('/listings/mine');
 
   Future<void> removeListing(String kind, String id) => _authorized('DELETE', '/listings/$kind/$id');
+
+  Future<void> applyToJob(String jobId, String phone, String note) =>
+      _authorized('POST', '/work/$jobId/apply', body: {'phone': phone, 'note': note});
+
+  Future<List<Map<String, dynamic>>> applications({required bool received}) =>
+      _authorizedList(received ? '/applications/received' : '/applications/mine');
+
+  Future<void> answerApplication(String jobId, String userId, String status) =>
+      _authorized('POST', '/applications/$jobId/$userId', body: {'status': status});
 
   Future<List<Map<String, dynamic>>> getPolls() async =>
       await hasSessionSafe() ? _authorizedList('/polls') : _getList('/polls');

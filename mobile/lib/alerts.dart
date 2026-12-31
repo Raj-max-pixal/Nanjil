@@ -26,6 +26,10 @@ Future<void> openAlertPage(BuildContext context, String go) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticesScreen()));
     return;
   }
+  if (go == 'applications') {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const ApplicationsScreen()));
+    return;
+  }
   if (go.startsWith('person-')) {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => UserProfileScreen(go.substring(7))));
     return;

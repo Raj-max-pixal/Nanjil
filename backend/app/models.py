@@ -998,3 +998,14 @@ class PollVoteRecord(Base):
     poll_id: Mapped[str] = mapped_column(ForeignKey("polls_app.id", ondelete="CASCADE"), primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True, index=True)
     choice: Mapped[int] = mapped_column(Integer)
+
+
+class JobApplicationRecord(Base):
+    __tablename__ = "job_applications_app"
+
+    job_id: Mapped[str] = mapped_column(ForeignKey("jobs_app.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True, index=True)
+    note: Mapped[str] = mapped_column(String(500), default="")
+    phone: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(12), default="sent")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
