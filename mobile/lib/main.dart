@@ -5353,17 +5353,6 @@ class _DesktopMapCanvas extends StatelessWidget {
                   ),
                 )),
             Positioned(
-              right: 15,
-              bottom: 18,
-              child: Column(children: [
-                _MapControl(icon: Iconsax.gps, onTap: () {}),
-                const SizedBox(height: 7),
-                _MapControl(icon: Iconsax.add, onTap: () {}),
-                const SizedBox(height: 7),
-                _MapControl(icon: Iconsax.minus, onTap: () {}),
-              ]),
-            ),
-            Positioned(
               left: 16,
               bottom: 16,
               child: Container(
