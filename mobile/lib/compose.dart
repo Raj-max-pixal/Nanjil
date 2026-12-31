@@ -29,9 +29,9 @@ Future<String> sendPhoto(String target, String caption, Uint8List? bytes) async 
         spotId: target,
         caption: caption.length > 200 ? caption.substring(0, 200) : caption,
         bytes: bytes);
-    return ' Your photo shows after a quick check.';
+    return tr(' Your photo shows after a quick check.', ' சரிபார்த்த பிறகு உங்கள் படம் தெரியும்.');
   } on ApiException catch (e) {
-    return ' The photo was not sent: ${e.message}';
+    return tr(' The photo was not sent: ${e.message}', ' படம் அனுப்பப்படவில்லை: ${e.message}');
   }
 }
 
@@ -160,7 +160,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           .createPost(body: body, category: _category, location: _town);
       final note = await sendPhoto('post:${post['id']}', body, _photo);
       feedChanged.value++;
-      messenger.showSnackBar(SnackBar(content: Text('Posted.$note')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('Posted.$note', 'பதிவானது.$note'))));
       if (mounted) Navigator.pop(context, true);
     } on ApiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));

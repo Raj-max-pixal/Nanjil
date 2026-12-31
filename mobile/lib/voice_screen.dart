@@ -189,7 +189,7 @@ class _KumariVoiceScreenState extends State<KumariVoiceScreen> {
                       ? tr('Listening. Tap to stop.', 'கேட்கிறேன். நிறுத்தத் தொடவும்.')
                       : _starting
                           ? tr('Starting the microphone…', 'ஒலிவாங்கி தொடங்குகிறது…')
-                          : 'Tap and say: ${_languages[_lang].$3}',
+                          : tr('Tap and say: ${_languages[_lang].$3}', 'தொட்டுச் சொல்லுங்கள்: ${_languages[_lang].$3}'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                       color: Colors.white,

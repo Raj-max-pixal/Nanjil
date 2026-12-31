@@ -234,7 +234,7 @@ class _JoinCityScreenState extends State<JoinCityScreen> {
                     child: Text(busy
                         ? 'Saving…'
                         : pin == null
-                            ? 'Submit for review'
+                            ? tr('Submit for review', 'சரிபார்ப்புக்கு அனுப்பு')
                             : 'Save changes'),
                   ),
                   const SizedBox(height: 8),

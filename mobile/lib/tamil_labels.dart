@@ -2,6 +2,8 @@ import 'city_prefs.dart';
 
 /// Tamil for labels that are kept in lists. The English text is the key.
 const tamilLabels = <String, String>{
+  'Government official (blue tick)': 'அரசு அலுவலர் (நீலக் குறி)',
+  'Influencer promoting Nagercoil (yellow tick)': 'நாகர்கோவிலைப் பிரபலப்படுத்துபவர் (மஞ்சள் குறி)',
   'Home': 'முகப்பு',
   'Clips': 'காணொளிகள்',
   'Create': 'உருவாக்கு',

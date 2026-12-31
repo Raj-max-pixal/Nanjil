@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'city_prefs.dart';
+import 'tamil_labels.dart';
 import 'core/api_client.dart';
 import 'friends.dart' show ChatScreen, blockPerson;
 import 'salons.dart' show SalonBox, SalonPage, salonError, salonMuted, saySalon;
@@ -456,7 +457,7 @@ class _GetTickScreenState extends State<GetTickScreen> {
           DropdownButtonFormField<String>(
               value: _badge,
               isExpanded: true,
-              items: [for (final k in _tickKinds.entries) DropdownMenuItem(value: k.key, child: Text(k.value))],
+              items: [for (final k in _tickKinds.entries) DropdownMenuItem(value: k.key, child: Text(tx(k.value)))],
               onChanged: (v) => setState(() => _badge = v ?? _badge)),
           TextField(controller: _office, maxLength: 160, decoration: InputDecoration(labelText: tr('Office or page name', 'அலுவலகம் அல்லது பக்கத்தின் பெயர்'))),
           TextField(
@@ -470,7 +471,7 @@ class _GetTickScreenState extends State<GetTickScreen> {
             future: _mine,
             builder: (_, s) => Column(children: [
               for (final r in s.data ?? const <Map<String, dynamic>>[])
-                SalonBox(child: Text('${_tickKinds[r['badge']] ?? r['badge']}: ${r['status']}${r['review_note'] == null ? '' : '\n${r['review_note']}'}')),
+                SalonBox(child: Text('${tx(_tickKinds[r['badge']] ?? '${r['badge']}')}: ${r['status']}${r['review_note'] == null ? '' : '\n${r['review_note']}'}')),
             ]),
           ),
         ],
@@ -512,7 +513,7 @@ class _ReviewTicksScreenState extends State<ReviewTicksScreen> {
                   SalonBox(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('${r['full_name']} (@${r['username']})', style: const TextStyle(fontWeight: FontWeight.w900)),
-                      Text('${_tickKinds[r['badge']] ?? r['badge']}'),
+                      Text('${tx(_tickKinds[r['badge']] ?? '${r['badge']}')}'),
                       if (r['organisation'] != null) Text('${r['organisation']}'),
                       SelectableText('${r['evidence_note']}', style: _small),
                       Wrap(spacing: 8, children: [

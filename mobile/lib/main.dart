@@ -2079,7 +2079,7 @@ class _PostCommentsSheetState extends State<_PostCommentsSheet> {
           child: SizedBox(
             height: MediaQuery.sizeOf(context).height * .68,
             child: Column(children: [
-              Text('Comments · ${widget.post.authorName}',
+              Text(tr('Comments · ${widget.post.authorName}', 'கருத்துகள் · ${widget.post.authorName}'),
                   style: const TextStyle(
                       fontSize: 15, fontWeight: FontWeight.w900)),
               const SizedBox(height: 10),
@@ -3293,7 +3293,7 @@ class RentalsScreen extends StatelessWidget {
                               FilledButton.icon(
                                   onPressed: () => openLink('tel:${item.$6}'),
                                   icon: const Icon(Icons.call_rounded),
-                                  label: Text('Call ${item.$6}')),
+                                  label: Text(tr('Call ${item.$6}', '${item.$6} அழை'))),
                             ],
                           ]),
                         ),
@@ -3919,7 +3919,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2)),
                   const SizedBox(width: 7),
-                  Text('${visible.length} results',
+                  Text(tr('${visible.length} results', '${visible.length} முடிவுகள்'),
                       style:
                           TextStyle(fontSize: 11, color: fore(Colors.black45))),
                 ]),
@@ -4003,7 +4003,7 @@ class _ProviderCard extends StatelessWidget {
                               color: fore(Color(0xFFD97706)),
                               fontSize: 11,
                               fontWeight: FontWeight.w800)),
-                      Text('${provider.jobsCompleted} jobs',
+                      Text(tr('${provider.jobsCompleted} jobs', '${provider.jobsCompleted} வேலைகள்'),
                           style: const TextStyle(fontSize: 11)),
                       Text(provider.availability,
                           style: TextStyle(
@@ -4060,7 +4060,7 @@ class _ProviderBookingSheetState extends State<_ProviderBookingSheet> {
       if (!mounted) return;
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Request sent · ${booking.providerName}')));
+          SnackBar(content: Text(tr('Request sent · ${booking.providerName}', 'கோரிக்கை அனுப்பப்பட்டது · ${booking.providerName}'))));
     } on ApiException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -4099,7 +4099,7 @@ class _ProviderBookingSheetState extends State<_ProviderBookingSheet> {
             Text(widget.provider.description,
                 style: const TextStyle(fontSize: 12, height: 1.4)),
             const SizedBox(height: 7),
-            Text('Service area: ${widget.provider.serviceArea}',
+            Text(tr('Service area: ${widget.provider.serviceArea}', 'சேவைப் பகுதி: ${widget.provider.serviceArea}'),
                 style: TextStyle(fontSize: 11, color: fore(Colors.black54))),
             if (widget.provider.averageResponseMinutes != null)
               Text(
@@ -4328,12 +4328,12 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                             fontSize: 11.5, height: 1.35)),
                                     if (booking.quotedPrice != null) ...[
                                       const SizedBox(height: 7),
-                                      Text('Quote: ₹${booking.quotedPrice}',
+                                      Text(tr('Quote: ₹${booking.quotedPrice}', 'விலை: ₹${booking.quotedPrice}'),
                                           style: TextStyle(
                                               color: fore(green),
                                               fontWeight: FontWeight.w800)),
                                     ],
-                                    if (_isMyJob(booking)) Text('Job from ${booking.customerName}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                                    if (_isMyJob(booking)) Text(tr('Job from ${booking.customerName}', '${booking.customerName} கேட்ட வேலை'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
                                     _bookingActions(booking),
                                   ]),
                             );
@@ -4458,7 +4458,7 @@ class _WorkScreenState extends State<WorkScreen> {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Text('${visible.length} opportunities',
+          child: Text(tr('${visible.length} opportunities', '${visible.length} வாய்ப்புகள்'),
               style:
                   const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
         ),
@@ -4536,7 +4536,7 @@ class _WorkCard extends StatelessWidget {
                   FilledButton.icon(
                       onPressed: () => openLink('tel:${item.phone}'),
                       icon: const Icon(Icons.call_rounded),
-                      label: Text('Call ${item.phone}')),
+                      label: Text(tr('Call ${item.phone}', '${item.phone} அழை'))),
                 ],
                 if (item.applyId.isNotEmpty) ...[
                   const SizedBox(height: 8),
@@ -4737,7 +4737,7 @@ class _MapScreenState extends State<MapScreen> {
                                   fontSize: 17,
                                   fontWeight: FontWeight.w900)),
                           const Spacer(),
-                          Text('${visible.length} results',
+                          Text(tr('${visible.length} results', '${visible.length} முடிவுகள்'),
                               style: TextStyle(
                                   color: fore(Colors.black45), fontSize: 11.5)),
                         ]),
@@ -4929,7 +4929,7 @@ class _MapScreenState extends State<MapScreen> {
                     style: const TextStyle(
                         fontSize: 15, fontWeight: FontWeight.w800)),
                 const Spacer(),
-                Text('${visible.length} results',
+                Text(tr('${visible.length} results', '${visible.length} முடிவுகள்'),
                     style:
                         TextStyle(fontSize: 11.5, color: fore(Colors.black54))),
               ]),
@@ -6025,7 +6025,7 @@ class ReelItem extends StatelessWidget {
                     icon: const Icon(Icons.location_on_rounded, size: 18),
                     label: Text(tr('See this place', 'இந்த இடத்தைப் பார்'))),
                 const SizedBox(height: 10),
-                Text('Photo: ${photo.credit}',
+                Text(tr('Photo: ${photo.credit}', 'படம்: ${photo.credit}'),
                     style:
                         const TextStyle(color: Colors.white70, fontSize: 12)),
               ]),

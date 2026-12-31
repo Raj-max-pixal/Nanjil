@@ -57,7 +57,7 @@ class HelplinesScreen extends StatelessWidget {
     final ok = await launchUrl(Uri(scheme: 'tel', path: number));
     if (!ok && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Could not open the dialler. Call $number manually.')));
+          content: Text(tr('Could not open the dialler. Call $number manually.', 'அழைப்புத் திரையைத் திறக்க முடியவில்லை. $number எண்ணை நீங்களே அழையுங்கள்.'))));
     }
   }
 
