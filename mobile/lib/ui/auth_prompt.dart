@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../forgot.dart';
 import '../core/api_client.dart';
 
 /// Lets a visitor explore first. Two seconds after the app opens a sign-in
@@ -496,6 +497,10 @@ class _AuthSheetState extends State<AuthSheet> {
                                   fontWeight: FontWeight.w900)),
                     ),
                   ),
+                  if (!join)
+                    TextButton(
+                        onPressed: loading ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
+                        child: const Text('Forgot password?', style: TextStyle(color: Colors.white))),
                   _socialButtons(),
                   TextButton(
                       onPressed: () => launchUrl(

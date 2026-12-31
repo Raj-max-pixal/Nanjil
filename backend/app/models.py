@@ -1009,3 +1009,14 @@ class JobApplicationRecord(Base):
     phone: Mapped[str] = mapped_column(String(20))
     status: Mapped[str] = mapped_column(String(12), default="sent")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class PasswordResetRecord(Base):
+    """A one-time code an administrator gives to someone who forgot their password."""
+
+    __tablename__ = "password_resets_app"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    tries: Mapped[int] = mapped_column(default=0)

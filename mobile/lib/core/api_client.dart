@@ -1137,6 +1137,9 @@ class ApiClient {
     return currentUser!;
   }
 
+  Future<void> resetPassword(String username, String code, String newPassword) => _request('POST', '/auth/reset-password',
+      body: {'username': username.trim(), 'code': code.trim(), 'new_password': newPassword});
+
   Future<SessionUser> register({
     required String username,
     required String fullName,

@@ -32,6 +32,7 @@ import 'green.dart';
 import 'helplines_screen.dart';
 import 'home_food.dart';
 import 'join_city_screen.dart';
+import 'forgot.dart';
 import 'listings.dart';
 import 'listings_data.dart';
 import 'local_economy.dart';
@@ -598,6 +599,10 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: Text(registerMode
                                   ? 'Already have an account? Sign in'
                                   : 'New to Naanjil? Create account')),
+                          if (!registerMode)
+                            TextButton(
+                                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
+                                child: const Text('Forgot password?')),
                           if (!registerMode) ...[
                             Row(children: [
                               Expanded(child: Divider()),

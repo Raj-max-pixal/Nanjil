@@ -53,6 +53,9 @@ export async function get<T>(path: string): Promise<T> { return (await checked(p
 export async function act(path: string, body?: unknown, method = 'POST'): Promise<void> {
   await checked(path, {method, body: body === undefined ? undefined : JSON.stringify(body)});
 }
+export async function ask<T>(path: string, body: unknown): Promise<T> {
+  return (await checked(path, {method: 'POST', body: JSON.stringify(body)})).json();
+}
 export async function picture(path: string): Promise<string> { return URL.createObjectURL(await (await checked(path)).blob()); }
 
 export async function signIn(username: string, password: string): Promise<Session> {

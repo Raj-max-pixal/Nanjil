@@ -29,6 +29,7 @@ from .events import router as events_router, seed_events
 from .blocks import blocked_between, router as blocks_router
 from .listings import router as listings_router
 from .polls import router as polls_router
+from .reset import router as reset_router
 from .problems import no_phone_number, router as problems_router
 from .vault import router as vault_router
 from .city import CityPerson, CityPersonSubmit, CityRepository
@@ -76,6 +77,7 @@ app.include_router(events_router)
 app.include_router(blocks_router)
 app.include_router(listings_router)
 app.include_router(polls_router)
+app.include_router(reset_router)
 app.include_router(board_router)
 app.include_router(food_router)
 app.include_router(green_router)
