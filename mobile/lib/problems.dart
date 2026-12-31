@@ -14,6 +14,7 @@ import 'salons.dart'
 import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
 import 'ui/auth_prompt.dart';
+import 'outbox.dart';
 import 'problems_map.dart';
 import 'theme.dart';
 
@@ -351,6 +352,7 @@ class _ProblemsScreenState extends State<ProblemsScreen> {
                   ]),
                 ]),
               ),
+              const OutboxBanner(),
               if (_mine && (_all ?? const []).isNotEmpty)
                 SalonBox(
                     child: Text(

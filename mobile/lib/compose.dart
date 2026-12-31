@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'city_prefs.dart';
 import 'core/api_client.dart';
 import 'near_me.dart';
+import 'outbox.dart';
 import 'problems.dart';
 import 'transit_data.dart';
 import 'ui/auth_prompt.dart';
@@ -303,7 +304,17 @@ class _ReportScreenState extends State<ReportScreen> {
             MaterialPageRoute(builder: (_) => ProblemScreen(r.id)));
       }
     } on ApiException catch (e) {
-      if (mounted) _say(context, e.message);
+      if (!neverArrived(e)) {
+        if (mounted) _say(context, e.message);
+      } else {
+        await keepReport({'title': title, 'category': _kind, 'description': what, 'locality': _town,
+          'show_name': _named, 'latitude': _pin?.latitude, 'longitude': _pin?.longitude});
+        if (mounted) {
+          _say(context, tr('No connection. Saved here; tap "Send now" on City problems later.${_photo != null ? ' Add the photo after sending.' : ''}',
+              'இணைப்பு இல்லை. சேமிக்கப்பட்டது; பின்னர் "இப்போது அனுப்பு" தட்டவும்.'));
+          Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const ProblemsScreen()));
+        }
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
