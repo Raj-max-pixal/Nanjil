@@ -521,15 +521,15 @@ class _ReviewCharityScreenState extends State<ReviewCharityScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => SalonPage(title: 'Review charities', onRefresh: _load, children: [
+  Widget build(BuildContext context) => SalonPage(title: tr('Review charities', 'அறக்கட்டளைகளைச் சரிபார்'), onRefresh: _load, children: [
         if (_error.isNotEmpty)
-          EmptyNote(icon: Icons.wifi_off_rounded, title: 'This did not load', body: _error, actions: [('Try again', _load)])
+          EmptyNote(icon: Icons.wifi_off_rounded, title: tr('This did not load', 'இது ஏற்றப்படவில்லை'), body: _error, actions: [('Try again', _load)])
         else if (_rows == null)
           const Center(child: CircularProgressIndicator())
         else ...[
           Padding(
               padding: EdgeInsets.only(bottom: 10),
-              child: Text('Call or visit before you approve. Approved charities see donors\' addresses once they accept food.', style: _small)),
+              child: Text(tr('Call or visit before you approve. Approved charities see donors\' addresses once they accept food.', 'ஒப்புதல் தரும் முன் அழைக்கவும் அல்லது நேரில் செல்லவும். ஒப்புதல் பெற்ற அமைப்புகள் உணவை ஏற்றதும் கொடையாளரின் முகவரியைப் பார்க்கும்.'), style: _small)),
           for (final c in _rows!)
             SalonBox(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -538,11 +538,11 @@ class _ReviewCharityScreenState extends State<ReviewCharityScreen> {
                     style: const TextStyle(fontSize: 14.5, height: 1.5)),
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  OutlinedButton(onPressed: () => dial('${c['phone']}'), child: const Text('Call')),
+                  OutlinedButton(onPressed: () => dial('${c['phone']}'), child: Text(tr('Call', 'அழை'))),
                   if (c['status'] != 'approved')
-                    FilledButton(onPressed: () => _decide('${c['id']}', true), child: const Text('Approve')),
+                    FilledButton(onPressed: () => _decide('${c['id']}', true), child: Text(tr('Approve', 'ஒப்புதல்'))),
                   if (c['status'] != 'rejected')
-                    TextButton(onPressed: () => _decide('${c['id']}', false), child: const Text('Reject')),
+                    TextButton(onPressed: () => _decide('${c['id']}', false), child: Text(tr('Reject', 'நிராகரி'))),
                 ]),
               ]),
             ),

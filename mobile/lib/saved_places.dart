@@ -4,6 +4,7 @@ import 'core/api_client.dart';
 import 'empty_state.dart';
 import 'search.dart';
 import 'theme.dart';
+import 'city_prefs.dart';
 
 /// Ids of places saved on this device.
 final savedPlaces = ValueNotifier<Set<String>>({});
@@ -82,7 +83,7 @@ class _SavedPlacesScreenState extends State<SavedPlacesScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: paint(Color(0xFFF6F4FA)),
-        appBar: AppBar(title: const Text('Saved places')),
+        appBar: AppBar(title: Text(tr('Saved places', 'சேமித்த இடங்கள்'))),
         body: ValueListenableBuilder<Set<String>>(
           valueListenable: savedPlaces,
           builder: (_, saved, __) {
@@ -92,10 +93,10 @@ class _SavedPlacesScreenState extends State<SavedPlacesScreen> {
             ];
             return ListView(padding: const EdgeInsets.all(12), children: [
               if (items.isEmpty)
-                const EmptyNote(
+                EmptyNote(
                     icon: Icons.bookmark_border_rounded,
-                    title: 'No saved places yet',
-                    body: 'Open a place and tap Save. It stays on this device.')
+                    title: tr('No saved places yet', 'சேமித்த இடங்கள் இன்னும் இல்லை'),
+                    body: tr('Open a place and tap Save. It stays on this device.', 'ஓர் இடத்தைத் திறந்து சேமி என்பதைத் தொடவும். இது இந்தச் சாதனத்தில் இருக்கும்.'))
               else
                 SearchResults(items),
             ]);

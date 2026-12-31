@@ -78,7 +78,7 @@ class PhotoBox extends StatelessWidget {
                               size: 28, color: fore(Color(0xFF4C1D95))),
                           SizedBox(width: 12),
                           Flexible(
-                            child: Text('Add a photo (optional)',
+                            child: Text(tr('Add a photo (optional)', 'படம் சேர் (விருப்பம்)'),
                                 style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w800)),
@@ -93,13 +93,13 @@ class PhotoBox extends StatelessWidget {
             controlAffinity: ListTileControlAffinity.leading,
             value: confirmed,
             onChanged: enabled ? (v) => onChanged(bytes, v ?? false) : null,
-            title: const Text(
-                'I took this photo, and anyone recognisable in it agreed.',
+            title: Text(
+                tr('I took this photo, and anyone recognisable in it agreed.', 'இந்தப் படத்தை நானே எடுத்தேன்; இதில் அடையாளம் தெரிபவர்கள் சம்மதித்தனர்.'),
                 style: TextStyle(fontSize: 14, height: 1.4)),
           ),
           TextButton(
               onPressed: enabled ? () => onChanged(null, false) : null,
-              child: const Text('Remove photo')),
+              child: Text(tr('Remove photo', 'படத்தை நீக்கு'))),
         ],
       ]);
 }
@@ -172,7 +172,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: paint(Color(0xFFF6F4FA)),
-        appBar: AppBar(title: const Text('New post')),
+        appBar: AppBar(title: Text(tr('New post', 'புதிய பதிவு'))),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
@@ -184,8 +184,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       minLines: 4,
                       maxLines: 8,
                       maxLength: 2000,
-                      decoration: const InputDecoration(
-                          hintText: 'What is happening near you?')),
+                      decoration: InputDecoration(
+                          hintText: tr('What is happening near you?', 'உங்கள் அருகில் என்ன நடக்கிறது?'))),
                   const SizedBox(height: 8),
                   PhotoBox(
                       bytes: _photo,
@@ -222,7 +222,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       child: _busyOr(_busy, 'Post')),
                   const SizedBox(height: 10),
                   Text(
-                      'Your words show straight away. Photos show after a moderator checks them.',
+                      tr('Your words show straight away. Photos show after a moderator checks them.', 'உங்கள் எழுத்து உடனே தெரியும். படங்கள் சரிபார்த்த பிறகு தெரியும்.'),
                       style: TextStyle(
                           fontSize: 13, height: 1.45, color: fore(_muted))),
                 ]),

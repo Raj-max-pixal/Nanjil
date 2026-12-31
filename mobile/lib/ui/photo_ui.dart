@@ -455,7 +455,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
             top: 8,
             left: 8,
             child: IconButton.filledTonal(
-                tooltip: 'Close',
+                tooltip: tr('Close', 'மூடு'),
                 onPressed: () => Navigator.pop(context),
                 icon: const Icon(Icons.close_rounded)),
           ),
@@ -466,7 +466,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
             child: Row(children: [
               if (widget.photos.length > 1)
                 IconButton.filledTonal(
-                    tooltip: 'Previous photo',
+                    tooltip: tr('Previous photo', 'முந்தைய படம்'),
                     onPressed: () => _step(-1),
                     icon: const Icon(Icons.chevron_left_rounded)),
               Expanded(
@@ -482,7 +482,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
               ),
               if (widget.photos.length > 1)
                 IconButton.filledTonal(
-                    tooltip: 'Next photo',
+                    tooltip: tr('Next photo', 'அடுத்த படம்'),
                     onPressed: () => _step(1),
                     icon: const Icon(Icons.chevron_right_rounded)),
             ]),

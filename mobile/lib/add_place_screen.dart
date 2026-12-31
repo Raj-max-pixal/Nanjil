@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'core/api_client.dart';
+import 'city_prefs.dart';
 
 const placeCategoryChoices = [
   'Places',
@@ -98,13 +99,13 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Thank you!'),
-          content: const Text(
-              'Your place was sent for review. It will appear on the map once an admin approves it.'),
+          title: Text(tr('Thank you!', 'நன்றி!')),
+          content: Text(
+              tr('Your place was sent for review. It will appear on the map once an admin approves it.', 'உங்கள் இடம் சரிபார்ப்புக்கு அனுப்பப்பட்டது. நிர்வாகி ஒப்புதல் அளித்ததும் வரைபடத்தில் தெரியும்.')),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('OK'))
+                child: Text(tr('OK', 'சரி')))
           ],
         ),
       );
@@ -118,7 +119,7 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Add a place')),
+        appBar: AppBar(title: Text(tr('Add a place', 'ஓர் இடத்தைச் சேர்'))),
         body: Form(
           key: _form,
           child: ListView(
@@ -126,7 +127,7 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
             children: [
               TextFormField(
                 controller: _name,
-                decoration: const InputDecoration(labelText: 'Name'),
+                decoration: InputDecoration(labelText: tr('Name', 'பெயர்')),
                 validator: (v) => (v ?? '').trim().length < 2
                     ? 'Enter the place name'
                     : null,
@@ -134,7 +135,7 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 value: _category,
-                decoration: const InputDecoration(labelText: 'Category'),
+                decoration: InputDecoration(labelText: tr('Category', 'வகை')),
                 items: [
                   for (final item in placeCategoryChoices)
                     DropdownMenuItem(value: item, child: Text(item))
@@ -146,7 +147,7 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
               TextFormField(
                 controller: _locality,
                 decoration:
-                    const InputDecoration(labelText: 'Area / town'),
+                    InputDecoration(labelText: tr('Area / town', 'பகுதி / ஊர்')),
                 validator: (v) =>
                     (v ?? '').trim().length < 2 ? 'Enter the area' : null,
               ),
@@ -155,14 +156,14 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
                 controller: _summary,
                 maxLines: 3,
                 maxLength: 600,
-                decoration: const InputDecoration(
-                    labelText: 'What is it? (at least 10 characters)'),
+                decoration: InputDecoration(
+                    labelText: tr('What is it? (at least 10 characters)', 'இது என்ன? (குறைந்தது 10 எழுத்துகள்)')),
                 validator: (v) => (v ?? '').trim().length < 10
                     ? 'Add a short description'
                     : null,
               ),
               const SizedBox(height: 8),
-              const Text('Tap the map to mark the exact spot',
+              Text(tr('Tap the map to mark the exact spot', 'சரியான இடத்தைக் குறிக்க வரைபடத்தைத் தொடவும்'),
                   style: TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               SizedBox(
@@ -201,7 +202,7 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
                 controller: _phone,
                 keyboardType: TextInputType.phone,
                 decoration:
-                    const InputDecoration(labelText: 'Phone (optional)'),
+                    InputDecoration(labelText: tr('Phone (optional)', 'தொலைபேசி (விருப்பம்)')),
                 validator: (v) {
                   final text = (v ?? '').trim();
                   if (text.isEmpty) return null;
@@ -213,24 +214,24 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _hours,
-                decoration: const InputDecoration(
-                    labelText: 'Opening hours (optional)',
-                    hintText: 'Mon-Sat 9am-8pm'),
+                decoration: InputDecoration(
+                    labelText: tr('Opening hours (optional)', 'திறந்திருக்கும் நேரம் (விருப்பம்)'),
+                    hintText: tr('Mon-Sat 9am-8pm', 'திங்கள்-சனி காலை 9 - இரவு 8')),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _website,
                 keyboardType: TextInputType.url,
-                decoration: const InputDecoration(
-                    labelText: 'Website (optional, https://)'),
+                decoration: InputDecoration(
+                    labelText: tr('Website (optional, https://)', 'இணையதளம் (விருப்பம், https://)')),
                 validator: _httpsOrEmpty,
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _video,
                 keyboardType: TextInputType.url,
-                decoration: const InputDecoration(
-                    labelText: 'Video link (optional, https://)'),
+                decoration: InputDecoration(
+                    labelText: tr('Video link (optional, https://)', 'காணொளி இணைப்பு (விருப்பம், https://)')),
                 validator: _httpsOrEmpty,
               ),
               if (_error != null) ...[
@@ -247,7 +248,7 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.send),
-                label: const Text('Send for review'),
+                label: Text(tr('Send for review', 'சரிபார்ப்புக்கு அனுப்பு')),
               ),
               const SizedBox(height: 24),
             ],

@@ -3,6 +3,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 
 import 'search.dart';
 import 'theme.dart';
+import 'city_prefs.dart';
 
 const _lime = Color(0xFFC8FF4D);
 const _soft = Color(0xFFC9C4DA);
@@ -112,7 +113,7 @@ class _KumariVoiceScreenState extends State<KumariVoiceScreen> {
       appBar: AppBar(
           backgroundColor: const Color(0xFF0B0A14),
           foregroundColor: Colors.white,
-          title: const Text('Kumari Voice',
+          title: Text(tr('Kumari Voice', 'குமரி குரல்'),
               style: TextStyle(
                   color: Colors.white,
                   fontSize: 20,
@@ -123,7 +124,7 @@ class _KumariVoiceScreenState extends State<KumariVoiceScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
             children: [
-              const Text('What do you need?',
+              Text(tr('What do you need?', 'உங்களுக்கு என்ன வேண்டும்?'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                       color: Colors.white,
@@ -206,19 +207,19 @@ class _KumariVoiceScreenState extends State<KumariVoiceScreen> {
               TextField(
                 controller: _text,
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                     prefixIcon: Icon(Icons.keyboard_rounded),
-                    hintText: 'Your words show here. You can also type.'),
+                    hintText: tr('Your words show here. You can also type.', 'நீங்கள் பேசுவது இங்கே தெரியும். தட்டச்சும் செய்யலாம்.')),
               ),
               const SizedBox(height: 14),
               if (query.isNotEmpty && results.isEmpty && !_listening)
-                const Text('Nothing matched. Try fewer words.',
+                Text(tr('Nothing matched. Try fewer words.', 'பொருத்தம் இல்லை. குறைவான சொற்களில் முயலவும்.'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: _soft, fontSize: 14)),
               SearchResults(results, dark: true),
               const SizedBox(height: 14),
-              const Text(
-                  'Your browser or phone turns speech into text and may send the audio to its own speech service. This app keeps no recording.',
+              Text(
+                  tr('Your browser or phone turns speech into text and may send the audio to its own speech service. This app keeps no recording.', 'உங்கள் உலாவி அல்லது தொலைபேசி பேச்சை எழுத்தாக மாற்றுகிறது; ஒலியை அதன் சேவைக்கு அனுப்பலாம். இந்தச் செயலி பதிவு எதையும் வைப்பதில்லை.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: _soft, fontSize: 12.5, height: 1.45)),
             ],

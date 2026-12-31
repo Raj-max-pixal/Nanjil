@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../tamil_labels.dart';
 import '../theme.dart';
 
 /// Gen-Z "Insta" design tokens and motion primitives for Naanjil.
@@ -366,7 +367,7 @@ class _NavButton extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: item.label,
+      label: tx(item.label),
       child: InkResponse(
         onTap: onTap,
         radius: 28,
@@ -405,7 +406,7 @@ class _CreateButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        label: item.label,
+        label: tx(item.label),
         child: InkResponse(
           onTap: onTap,
           radius: 30,

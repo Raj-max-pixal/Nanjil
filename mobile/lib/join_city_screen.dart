@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'core/api_client.dart';
 import 'ui/gen_z.dart';
 import 'theme.dart';
+import 'city_prefs.dart';
 
 const cityTowns = [
   'Nagercoil',
@@ -161,7 +162,7 @@ class _JoinCityScreenState extends State<JoinCityScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: const Text('Put me on the map')),
+        appBar: AppBar(title: Text(tr('Put me on the map', 'என்னை வரைபடத்தில் சேர்'))),
         body: loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(
@@ -174,8 +175,8 @@ class _JoinCityScreenState extends State<JoinCityScreen> {
                         gradient: genZGradient,
                         borderRadius: BorderRadius.circular(22),
                       ),
-                      child: const Text(
-                          'Become a character in the 3D city. Share what you do and what you are building, so people in the district can find you and say hi.',
+                      child: Text(
+                          tr('Become a character in the 3D city. Share what you do and what you are building, so people in the district can find you and say hi.', '3D நகரில் ஒரு கதாபாத்திரமாகுங்கள். நீங்கள் செய்வதையும் உருவாக்குவதையும் பகிருங்கள்; மாவட்ட மக்கள் உங்களைக் கண்டு வணக்கம் சொல்லலாம்.'),
                           style: TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
@@ -184,29 +185,29 @@ class _JoinCityScreenState extends State<JoinCityScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                      'Privacy: you pick a town, never an address. Your pin sits a few hundred metres from the town centre. You can remove it any time.',
+                      tr('Privacy: you pick a town, never an address. Your pin sits a few hundred metres from the town centre. You can remove it any time.', 'தனியுரிமை: ஊரை மட்டுமே தேர்வு செய்கிறீர்கள், முகவரியை அல்ல. உங்கள் குறி ஊர் மையத்திலிருந்து சில நூறு மீட்டர் தள்ளி இருக்கும். எப்போது வேண்டுமானாலும் நீக்கலாம்.'),
                       style: TextStyle(fontSize: 12, color: fore(Colors.black54))),
                   const SizedBox(height: 14),
                   _statusBanner(),
                   TextField(
                     controller: headline,
                     maxLength: 80,
-                    decoration: const InputDecoration(
-                        labelText: 'Headline',
-                        hintText: 'Product designer, Tailor, Student…'),
+                    decoration: InputDecoration(
+                        labelText: tr('Headline', 'தலைப்பு'),
+                        hintText: tr('Product designer, Tailor, Student…', 'வடிவமைப்பாளர், தையல்காரர், மாணவர்…')),
                   ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: building,
                     maxLength: 240,
                     maxLines: 3,
-                    decoration: const InputDecoration(
-                        labelText: 'What are you building or working on?'),
+                    decoration: InputDecoration(
+                        labelText: tr('What are you building or working on?', 'நீங்கள் என்ன உருவாக்குகிறீர்கள்?')),
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
                     value: town,
-                    decoration: const InputDecoration(labelText: 'Your town'),
+                    decoration: InputDecoration(labelText: tr('Your town', 'உங்கள் ஊர்')),
                     items: [
                       for (final t in cityTowns)
                         DropdownMenuItem(value: t, child: Text(t))
@@ -217,8 +218,8 @@ class _JoinCityScreenState extends State<JoinCityScreen> {
                   TextField(
                     controller: link,
                     keyboardType: TextInputType.url,
-                    decoration: const InputDecoration(
-                        labelText: 'Link for "Say hi" (optional)',
+                    decoration: InputDecoration(
+                        labelText: tr('Link for "Say hi" (optional)', '"வணக்கம் சொல்" இணைப்பு (விருப்பம்)'),
                         hintText: 'https://…'),
                   ),
                   if (error != null)
@@ -240,12 +241,12 @@ class _JoinCityScreenState extends State<JoinCityScreen> {
                   OutlinedButton.icon(
                     onPressed: openCityMap,
                     icon: const Icon(Icons.public),
-                    label: const Text('See the 3D map'),
+                    label: Text(tr('See the 3D map', '3D வரைபடத்தைப் பார்')),
                   ),
                   if (pin != null)
                     TextButton(
                         onPressed: busy ? null : _remove,
-                        child: const Text('Remove me from the map')),
+                        child: Text(tr('Remove me from the map', 'என்னை வரைபடத்திலிருந்து நீக்கு'))),
                 ],
               ),
       );
