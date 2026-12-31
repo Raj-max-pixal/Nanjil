@@ -382,7 +382,7 @@ class _ReviewPhotosScreenState extends State<ReviewPhotosScreen> {
       await ApiClient.instance.decideSpotPhoto(p.id, approve, note);
       _changed.value++;
       if (mounted) {
-        _say(context, approve ? 'Approved. It is live now.' : 'Removed.');
+        _say(context, approve ? tr('Approved. It is live now.', 'ஒப்புதல் அளிக்கப்பட்டது. இப்போது தெரிகிறது.') : 'Removed.');
       }
     } catch (e) {
       if (mounted) _say(context, _errorText(e));
@@ -417,7 +417,7 @@ class _ReviewPhotosScreenState extends State<ReviewPhotosScreen> {
                     children: [
                       Text(
                           waiting.isEmpty
-                              ? 'Nothing is waiting. New photos will appear here.'
+                              ? tr('Nothing is waiting. New photos will appear here.', 'காத்திருப்பவை இல்லை. புதிய படங்கள் இங்கே தெரியும்.')
                               : '${waiting.length} waiting for you',
                           style: const TextStyle(
                               fontSize: 18, fontWeight: FontWeight.w800)),

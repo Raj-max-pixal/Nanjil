@@ -186,9 +186,9 @@ class _KumariVoiceScreenState extends State<KumariVoiceScreen> {
               const SizedBox(height: 16),
               Text(
                   _listening
-                      ? 'Listening. Tap to stop.'
+                      ? tr('Listening. Tap to stop.', 'கேட்கிறேன். நிறுத்தத் தொடவும்.')
                       : _starting
-                          ? 'Starting the microphone…'
+                          ? tr('Starting the microphone…', 'ஒலிவாங்கி தொடங்குகிறது…')
                           : 'Tap and say: ${_languages[_lang].$3}',
                   textAlign: TextAlign.center,
                   style: const TextStyle(

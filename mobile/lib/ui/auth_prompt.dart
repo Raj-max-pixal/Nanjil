@@ -152,17 +152,17 @@ class _AuthSheetState extends State<AuthSheet> {
   Future<void> _submit() async {
     final name = username.text.trim();
     final problem = name.isEmpty || password.text.isEmpty
-        ? 'Enter your username and password.'
+        ? tr('Enter your username and password.', 'பயனர் பெயரையும் கடவுச்சொல்லையும் எழுதவும்.')
         : !join
             ? null
             : fullName.text.trim().length < 2
-                ? 'Enter your full name.'
+                ? tr('Enter your full name.', 'முழுப் பெயரை எழுதவும்.')
                 : !RegExp(r'^[a-zA-Z0-9_]{3,30}$').hasMatch(name)
                     ? 'Username: use 3 to 30 English letters, numbers or _ with no spaces.'
                     : password.text.length < 10
                         ? 'Password: use at least 10 characters.'
                         : locality.text.trim().length < 2
-                            ? 'Enter your town.'
+                            ? tr('Enter your town.', 'உங்கள் ஊரை எழுதவும்.')
                             : null;
     if (problem != null) return _toast(problem);
     setState(() {
@@ -190,10 +190,10 @@ class _AuthSheetState extends State<AuthSheet> {
       final second = e.message.contains('authenticator');
       if (second && mounted) setState(() => needsCode = true);
       _toast(e.statusCode == 401 && !second
-          ? 'Username or password is incorrect. New here? Tap Join first.'
+          ? tr('Username or password is incorrect. New here? Tap Join first.', 'பயனர் பெயர் அல்லது கடவுச்சொல் தவறு. புதியவரா? முதலில் சேர் என்பதைத் தொடவும்.')
           : e.message);
     } catch (_) {
-      _toast('Could not reach the server. Try again in a moment.');
+      _toast(tr('Could not reach the server. Try again in a moment.', 'சேவையகத்தை அடைய முடியவில்லை. சிறிது நேரம் கழித்து முயலவும்.'));
     } finally {
       waking.cancel();
       if (mounted) {
@@ -368,8 +368,8 @@ class _AuthSheetState extends State<AuthSheet> {
                             const SizedBox(height: 3),
                             Text(
                                 widget.reminder
-                                    ? 'Join to save places, post and walk the city.'
-                                    : 'Sign in to post, save places and join the walk.',
+                                    ? tr('Join to save places, post and walk the city.', 'இடங்களைச் சேமிக்க, பதிவிட, நகரில் நடக்கச் சேருங்கள்.')
+                                    : tr('Sign in to post, save places and join the walk.', 'பதிவிடவும் சேமிக்கவும் உள்நுழையுங்கள்.'),
                                 style: const TextStyle(
                                     color: Color(0xB3FFFFFF), fontSize: 12)),
                           ]),
@@ -504,7 +504,7 @@ class _AuthSheetState extends State<AuthSheet> {
                               height: 20,
                               child: CircularProgressIndicator(
                                   strokeWidth: 2.2, color: _ink))
-                          : Text(join ? 'Create my account' : 'Sign in',
+                          : Text(join ? tr('Create my account', 'என் கணக்கை உருவாக்கு') : 'Sign in',
                               style: const TextStyle(
                                   color: _ink,
                                   fontSize: 15,

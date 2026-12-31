@@ -839,7 +839,7 @@ class _ReviewProblemsScreenState extends State<ReviewProblemsScreen> {
           EmptyNote(
               icon: Icons.fact_check_rounded,
               title: tr('Nothing is waiting', 'காத்திருப்பவை எதுவும் இல்லை'),
-              body: 'Posts and comments that people report show here. Three reports hide one until you decide.')
+              body: tr('Posts and comments that people report show here. Three reports hide one until you decide.', 'புகாரளிக்கப்படும் பதிவுகளும் கருத்துகளும் இங்கே தெரியும். மூன்று புகார்கள் வந்தால் நீங்கள் முடிவெடுக்கும் வரை மறைக்கப்படும்.'))
         else
           for (final x in _rows!)
             SalonBox(

@@ -43,7 +43,7 @@ class _SavePlaceButtonState extends State<SavePlaceButton> {
     if (!added) next.remove(widget.id);
     savedPlaces.value = next;
     final messenger = ScaffoldMessenger.of(context);
-    var text = added ? 'Saved. Find it in your profile.' : 'Removed from saved.';
+    var text = added ? tr('Saved. Find it in your profile.', 'சேமிக்கப்பட்டது. உங்கள் சுயவிவரத்தில் பார்க்கலாம்.') : tr('Removed from saved.', 'சேமிப்பிலிருந்து நீக்கப்பட்டது.');
     try {
       await ApiClient.instance.writeSavedPlaces(next);
     } catch (_) {

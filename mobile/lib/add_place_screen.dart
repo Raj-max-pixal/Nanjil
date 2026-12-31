@@ -129,7 +129,7 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
                 controller: _name,
                 decoration: InputDecoration(labelText: tr('Name', 'பெயர்')),
                 validator: (v) => (v ?? '').trim().length < 2
-                    ? 'Enter the place name'
+                    ? tr('Enter the place name', 'இடத்தின் பெயரை எழுதவும்')
                     : null,
               ),
               const SizedBox(height: 12),
@@ -149,7 +149,7 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
                 decoration:
                     InputDecoration(labelText: tr('Area / town', 'பகுதி / ஊர்')),
                 validator: (v) =>
-                    (v ?? '').trim().length < 2 ? 'Enter the area' : null,
+                    (v ?? '').trim().length < 2 ? tr('Enter the area', 'பகுதியை எழுதவும்') : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -159,7 +159,7 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
                 decoration: InputDecoration(
                     labelText: tr('What is it? (at least 10 characters)', 'இது என்ன? (குறைந்தது 10 எழுத்துகள்)')),
                 validator: (v) => (v ?? '').trim().length < 10
-                    ? 'Add a short description'
+                    ? tr('Add a short description', 'சிறு விவரம் சேர்க்கவும்')
                     : null,
               ),
               const SizedBox(height: 8),
@@ -208,7 +208,7 @@ class _AddPlaceScreenState extends State<AddPlaceScreen> {
                   if (text.isEmpty) return null;
                   return RegExp(r'^[0-9+()\-\s]{6,25}$').hasMatch(text)
                       ? null
-                      : 'Enter a valid phone number';
+                      : tr('Enter a valid phone number', 'சரியான தொலைபேசி எண்ணை எழுதவும்');
                 },
               ),
               const SizedBox(height: 12),

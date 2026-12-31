@@ -601,8 +601,8 @@ class _EditSalonScreenState extends State<EditSalonScreen> {
     } else if (taking && (rows.isEmpty || _week.every((d) => d == null))) {
       problem = tr(
           _shop
-              ? 'To take orders or bookings, add a price and at least one open day.'
-              : 'To take bookings, add a service and at least one open day.',
+              ? tr('To take orders or bookings, add a price and at least one open day.', 'ஆர்டர் அல்லது முன்பதிவு பெற, விலையும் குறைந்தது ஒரு திறந்த நாளும் சேர்க்கவும்.')
+              : tr('To take bookings, add a service and at least one open day.', 'முன்பதிவு பெற, ஒரு சேவையும் குறைந்தது ஒரு திறந்த நாளும் சேர்க்கவும்.'),
           'ஆப்பில் ஏற்க, விலைப் பட்டியலும் ஒரு திறந்த நாளும் சேர்க்கவும்.');
     } else {
       problem = '';
@@ -1165,7 +1165,7 @@ class _ReviewSalonsScreenState extends State<ReviewSalonsScreen> {
               const SizedBox(height: 10),
               Text(
                   '${c['salon_phone']}'.isEmpty
-                      ? 'There is no listed number. Visit it, or check another way, before you approve.'
+                      ? tr('There is no listed number. Visit it, or check another way, before you approve.', 'பட்டியலில் எண் இல்லை. ஒப்புதல் தரும் முன் நேரில் செல்லவும் அல்லது வேறு வழியில் சரிபார்க்கவும்.')
                       : 'Call the listed number, ${c['salon_phone']}, and ask if this person owns it. Do not rely on the number they gave.',
                   style: TextStyle(
                       fontSize: 13.5,
