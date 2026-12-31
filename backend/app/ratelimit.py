@@ -97,4 +97,5 @@ event_limiter = RateLimiter("event", limit=10, window_seconds=3600)
 board_limiter = RateLimiter("board", limit=10, window_seconds=3600)
 board_reply_limiter = RateLimiter("board_reply", limit=20, window_seconds=3600)
 listing_limiter = RateLimiter("listing", limit=10, window_seconds=3600)
-ALL_LIMITERS = [listing_limiter, phone_limiter, board_limiter, board_reply_limiter, event_limiter, problem_limiter, problem_comment_limiter, push_limiter, salon_booking_limiter, salon_edit_limiter, vault_limiter, spot_photo_limiter, city_person_limiter, place_submission_limiter, login_limiter, register_limiter, refresh_limiter, report_limiter, verification_limiter]
+reset_limiter = RateLimiter("reset", limit=10, window_seconds=3600)
+ALL_LIMITERS = [reset_limiter, listing_limiter, phone_limiter, board_limiter, board_reply_limiter, event_limiter, problem_limiter, problem_comment_limiter, push_limiter, salon_booking_limiter, salon_edit_limiter, vault_limiter, spot_photo_limiter, city_person_limiter, place_submission_limiter, login_limiter, register_limiter, refresh_limiter, report_limiter, verification_limiter]

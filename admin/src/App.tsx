@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Activity, ClipboardCheck, FileBadge, History, LayoutDashboard, Megaphone, Menu, ShieldCheck } from 'lucide-react';
-import { Session, act, clearSession, savedSession, signIn, whenExpired } from './api';
+import { Session, act, clearSession, savedSession, signIn, whenExpired, ask} from './api';
 import { Complaint, ComplaintDrawer, ComplaintTable } from './Complaints';
 import { Moderation, Verifications } from './Reviews';
 import { useLoad, when, words } from './ui';
@@ -147,6 +147,28 @@ function Polls() {
   </>;
 }
 
+function PasswordCodes() {
+  const [username, setUsername] = useState('');
+  const [made, setMade] = useState<{username: string; full_name: string; code: string; minutes: number} | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState('');
+  async function make() {
+    setBusy(true); setFailed(''); setMade(null);
+    try { setMade(await ask('/admin/password-codes', {username: username.trim()})); } catch (e) { setFailed((e as Error).message); }
+    setBusy(false);
+  }
+  return <section className="panel queue">
+    <div className="panel-head"><h3>Forgot password</h3></div>
+    <article className="card">
+      <p>Give a code only after you are sure the person owns the account, for example by calling a number you already know is theirs.</p>
+      <input aria-label="Username" placeholder="Username" value={username} maxLength={30} onChange={(e) => setUsername(e.target.value)}/>
+      <div className="choices"><button className="primary" disabled={busy || username.trim().length < 3} onClick={make}>Make code</button></div>
+      {failed && <p className="error" role="alert">{failed}</p>}
+      {made && <div role="status"><h4>{made.code}</h4><p className="muted">For {made.full_name} (@{made.username}). Works once, for {made.minutes} minutes.</p></div>}
+    </article>
+  </section>;
+}
+
 function ActivityLog() {
   const {data, error} = useLoad<{id: number; actor_username: string | null; action: string; target_type: string; target_id: string; created_at: string}[]>('/admin/audit-log');
   return <section className="panel queue">
@@ -162,7 +184,7 @@ function Dashboard({session, onSignOut}: {session: Session; onSignOut: () => voi
   // Officials handle complaints and announcements; only the administrator reviews people and content.
   const pages = [
     {name: 'Overview', icon: LayoutDashboard}, {name: 'Complaints', icon: ClipboardCheck},
-    ...(admin ? [{name: 'Verifications', icon: FileBadge}, {name: 'Moderation', icon: ShieldCheck}, {name: 'Polls', icon: ClipboardCheck}] : []),
+    ...(admin ? [{name: 'Verifications', icon: FileBadge}, {name: 'Moderation', icon: ShieldCheck}, {name: 'Polls', icon: ClipboardCheck}, {name: 'Passwords', icon: ShieldCheck}] : []),
     {name: 'Announcements', icon: Megaphone},
     ...(admin ? [{name: 'Activity log', icon: History}] : []),
   ];
@@ -185,6 +207,7 @@ function Dashboard({session, onSignOut}: {session: Session; onSignOut: () => voi
         {active === 'Verifications' && <Verifications key={decided} onChange={() => setDecided((n) => n + 1)}/>}
         {active === 'Moderation' && <Moderation/>}
         {active === 'Polls' && <Polls/>}
+        {active === 'Passwords' && <PasswordCodes/>}
         {active === 'Announcements' && <Announcements/>}
         {active === 'Activity log' && <ActivityLog/>}
       </section>
