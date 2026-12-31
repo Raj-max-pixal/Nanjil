@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'city_prefs.dart';
 import 'community_photos.dart';
 import 'dams.dart';
+import 'listen_button.dart';
 import 'near_this.dart';
 import 'photo_data.dart';
 import 'tourism_data.dart';
@@ -140,6 +141,7 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
                               'https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}'),
                           icon: const Icon(Icons.directions_rounded, size: 18),
                           label: Text(tr('Directions', 'வழி'))),
+                      ListenButton('${tr(s.name, i?.ta ?? '')}. ${tr(s.blurb, i?.blurbTa ?? '')}', tr('en-IN', 'ta-IN')),
                       if (s.kind == 'Dam')
                         OutlinedButton.icon(
                             onPressed: () => Navigator.push(
