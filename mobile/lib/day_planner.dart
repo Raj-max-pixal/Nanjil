@@ -232,7 +232,7 @@ class _DayPlannerScreenState extends State<DayPlannerScreen> {
               Expanded(
                 child: Text(
                     found == 0
-                        ? 'No matching places near $town yet'
+                        ? tr('No matching places near $town yet', '$town அருகில் பொருத்தமான இடங்கள் இன்னும் இல்லை')
                         : '$found stops · about ${totalKm.round()} km of driving',
                     style: const TextStyle(
                         color: Colors.white, fontWeight: FontWeight.w800)),
