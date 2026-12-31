@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'city_prefs.dart';
 import 'community_photos.dart';
+import 'here_photo.dart';
 import 'core/api_client.dart';
 import 'empty_state.dart';
 import 'education.dart' show EduFactsBox;
@@ -970,6 +971,7 @@ class _SalonDetailScreenState extends State<SalonDetailScreen> {
                   child: Text(tr('This is my ${s.noun}', 'இது என் ${s.nounTa}'))),
             ]),
           ),
+        if (s.lat != null && s.lng != null && !s.isHome) HerePhotoPrompt(spotId: 'salon:${s.id}', lat: s.lat!, lng: s.lng!),
         if (s.sourceUrl.isNotEmpty)
           TextButton(
               onPressed: () => openLink(s.sourceUrl),
