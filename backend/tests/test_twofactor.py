@@ -1,6 +1,5 @@
 import time
 
-from app.db import session_factory
 from app.models import AuditLogRecord, TwoFactorRecord
 from app.twofactor import STEP, totp
 from tests.test_city_people import client, login  # noqa: F401
@@ -39,9 +38,10 @@ def test_recovery_codes_are_kept_hashed_and_never_logged(client, people, db, cap
     codes = done.json()["recovery_codes"]
     assert done.headers["cache-control"] == "no-store"
     client.post(f"{API}/auth/login", json={"username": "admin", "password": "Admin@123", "code": codes[0]})
-    with session_factory() as session:
-        stored = str([r.recovery for r in session.query(TwoFactorRecord)])
-        stored += str([[getattr(a, c.name) for c in AuditLogRecord.__table__.columns] for a in session.query(AuditLogRecord)])
+    db.expire_all()
+    stored = str([r.recovery for r in db.query(TwoFactorRecord)])
+    stored += str([[getattr(a, c.name) for c in AuditLogRecord.__table__.columns] for a in db.query(AuditLogRecord)])
+    assert "two_factor.on" in stored
     for code in codes:
         assert len(code) == 17
         for part in (code, code.replace("-", "")):
