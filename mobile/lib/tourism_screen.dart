@@ -6,6 +6,7 @@ import 'spot_detail_screen.dart';
 import 'photo_data.dart';
 import 'tourism_data.dart';
 import 'ui/photo_ui.dart';
+import 'tour_mode.dart';
 import 'theme.dart';
 
 String spotName(TourSpot s) => tr(s.name, spotInfo[s.id]?.ta ?? '');
@@ -69,8 +70,12 @@ class _TourismScreenState extends State<TourismScreen> {
         .toList();
     return Scaffold(
       backgroundColor: paint(Color(0xFFF6F4FA)),
-      appBar: AppBar(title: Text(tr('Tourism', 'சுற்றுலா')), actions: const [
-        Padding(
+      appBar: AppBar(title: Text(tr('Tourism', 'சுற்றுலா')), actions: [
+        IconButton(
+            tooltip: tr('Tour mode', 'சுற்றுலா முறை'),
+            icon: const Icon(Icons.explore_rounded),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TourModeScreen()))),
+        const Padding(
             padding: EdgeInsets.only(right: 12),
             child: Center(child: LangToggle()))
       ]),

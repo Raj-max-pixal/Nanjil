@@ -17,6 +17,7 @@ import 'salon_booking.dart';
 import 'salon_owner.dart';
 import 'saved_places.dart';
 import 'ui/auth_prompt.dart';
+import 'tour_mode.dart';
 import 'theme.dart';
 import 'ui/photo_ui.dart' show showTileCredits;
 
@@ -130,6 +131,8 @@ void _menu(BuildContext context, SessionUser? user) => showModalBottomSheet<void
           });
       return SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (user == null)
+            row(Icons.map_outlined, tr('Tour mode and my travel map', 'சுற்றுலா முறை, பயண வரைபடம்'), () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TourModeScreen()))),
           row(Icons.palette_outlined, tr('Themes', 'தோற்றங்கள்'), () => showSkinPicker(context)),
           row(Icons.text_fields_rounded, tr('Text size and contrast', 'எழுத்து அளவு, வண்ணம்'), () => showReadingSettings(context)),
           if (user == null)
@@ -325,6 +328,8 @@ class _MineState extends State<_Mine> {
                   () => _go(const DocumentsScreen())),
               _row(Icons.fact_check_outlined, tr('My reports', 'என் புகார்கள்'),
                   () => _go(const ProblemsScreen(mine: true))),
+              _row(Icons.map_outlined, tr('Tour mode and my travel map', 'சுற்றுலா முறை, பயண வரைபடம்'),
+                  () => _go(const TourModeScreen())),
               _row(Icons.bookmark_border_rounded, tr('Saved places', 'சேமித்த இடங்கள்'),
                   () => _go(const SavedPlacesScreen(find: savedPlaceItem))),
               _row(Icons.shopping_bag_outlined, tr('Bookings and orders', 'முன்பதிவுகள், ஆர்டர்கள்'),
