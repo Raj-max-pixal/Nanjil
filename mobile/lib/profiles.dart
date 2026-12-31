@@ -488,7 +488,7 @@ class _ReviewTicksScreenState extends State<ReviewTicksScreen> {
 
   Future<void> _decide(String id, bool approve) async {
     try {
-      await ApiClient.instance.decideTick(id, approve, approve ? '' : 'We could not confirm who you are.');
+      await ApiClient.instance.decideTick(id, approve, approve ? '' : tr('We could not confirm who you are.', 'நீங்கள் யார் என்பதை உறுதி செய்ய முடியவில்லை.'));
     } catch (e) {
       if (mounted) saySalon(context, salonError(e));
     }

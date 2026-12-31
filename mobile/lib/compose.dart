@@ -53,7 +53,7 @@ class PhotoBox extends StatelessWidget {
           source: ImageSource.gallery, maxWidth: 2400, imageQuality: 88);
       if (f != null) onChanged(await f.readAsBytes(), false);
     } catch (_) {
-      if (context.mounted) _say(context, 'That photo could not be opened.');
+      if (context.mounted) _say(context, tr('That photo could not be opened.', 'அந்தப் படத்தைத் திறக்க முடியவில்லை.'));
     }
   }
 
@@ -148,9 +148,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   Future<void> _share() async {
     final body = _caption.text.trim();
-    if (body.isEmpty) return _say(context, 'Write something first.');
+    if (body.isEmpty) return _say(context, tr('Write something first.', 'முதலில் ஏதாவது எழுதுங்கள்.'));
     if (_photo != null && !_own) {
-      return _say(context, 'Confirm that you took this photo.');
+      return _say(context, tr('Confirm that you took this photo.', 'இந்தப் படத்தை நீங்கள் எடுத்ததை உறுதி செய்யுங்கள்.'));
     }
     if (!await ensureSignedIn(context) || !mounted) return;
     setState(() => _busy = true);
@@ -271,7 +271,7 @@ class _ReportScreenState extends State<ReportScreen> {
               'சிறு தலைப்பும், பிரச்சனை பற்றி குறைந்தது 10 எழுத்துகளும் எழுதவும்.'));
     }
     if (_photo != null && !_own) {
-      return _say(context, 'Confirm that you took this photo.');
+      return _say(context, tr('Confirm that you took this photo.', 'இந்தப் படத்தை நீங்கள் எடுத்ததை உறுதி செய்யுங்கள்.'));
     }
     if (!await ensureSignedIn(context) || !mounted) return;
     setState(() => _busy = true);

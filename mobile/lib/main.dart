@@ -531,14 +531,14 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Column(children: [
                           Text(
                               registerMode
-                                  ? 'Join your district'
+                                  ? tr('Join your district', 'உங்கள் மாவட்டத்தில் சேருங்கள்')
                                   : 'Welcome back',
                               style: const TextStyle(
                                   fontSize: 19, fontWeight: FontWeight.w900)),
                           const SizedBox(height: 5),
                           Text(
                               registerMode
-                                  ? 'Create your citizen profile'
+                                  ? tr('Create your citizen profile', 'உங்கள் குடிமகன் சுயவிவரத்தை உருவாக்குங்கள்')
                                   : 'People, places and progress—together.',
                               style: TextStyle(
                                   fontSize: 12, color: fore(Colors.black54))),
@@ -610,8 +610,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   : () => setState(
                                       () => registerMode = !registerMode),
                               child: Text(registerMode
-                                  ? 'Already have an account? Sign in'
-                                  : 'New to Naanjil? Create account')),
+                                  ? tr('Already have an account? Sign in', 'கணக்கு உள்ளதா? உள்நுழையுங்கள்')
+                                  : tr('New to Naanjil? Create account', 'புதியவரா? கணக்கு உருவாக்குங்கள்'))),
                           if (!registerMode)
                             TextButton(
                                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
@@ -750,7 +750,7 @@ class _AppShellState extends State<AppShell> {
                 _Action(
                   icon: Icons.handyman_outlined,
                   title: tr('Request a local service', 'உள்ளூர் சேவையைக் கோரு'),
-                  subtitle: 'Describe what you need and receive responses',
+                  subtitle: tr('Describe what you need and receive responses', 'தேவையை எழுதி பதில்களைப் பெறுங்கள்'),
                   onTap: () {
                     Navigator.pop(context);
                     Navigator.push(
@@ -1348,7 +1348,7 @@ class PixelMapOpener extends StatelessWidget {
               OutlinedButton.icon(
                   onPressed: () => launchUrl(Uri.parse('https://pixels-of-nagercoil.vercel.app'), mode: LaunchMode.externalApplication),
                   icon: const Icon(Icons.open_in_new_rounded),
-                  label: const Text('Pixels of Nagercoil')),
+                  label: Text(tr('Pixels of Nagercoil', 'பிக்சல் நாகர்கோவில்'))),
             ]),
           ),
         ),
@@ -4730,7 +4730,7 @@ class _MapScreenState extends State<MapScreen> {
                         child: Row(children: [
                           Text(
                               filter == 0
-                                  ? 'Top places around you'
+                                  ? tr('Top places around you', 'உங்கள் அருகிலுள்ள சிறந்த இடங்கள்')
                                   : filters[filter],
                               style: TextStyle(
                                   color: fore(ink),
@@ -4925,7 +4925,7 @@ class _MapScreenState extends State<MapScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Row(children: [
-                Text(filter == 0 ? 'Popular around you' : filters[filter],
+                Text(filter == 0 ? tr('Popular around you', 'அருகில் பிரபலமானவை') : filters[filter],
                     style: const TextStyle(
                         fontSize: 15, fontWeight: FontWeight.w800)),
                 const Spacer(),
@@ -5529,7 +5529,7 @@ class PlaceDetailScreen extends StatelessWidget {
                 if (place.price.isNotEmpty)
                   _PlaceMetric(
                     Icons.payments_outlined, place.price, 'Typical price'),
-                _PlaceMetric(Icons.schedule, place.hours ?? 'Hours not listed',
+                _PlaceMetric(Icons.schedule, place.hours ?? tr('Hours not listed', 'நேரம் குறிப்பிடப்படவில்லை'),
                     'Opening hours'),
               ]),
               const SizedBox(height: 16),
@@ -5678,8 +5678,8 @@ class _PlaceReviewsState extends State<_PlaceReviews> {
       else if (items.isEmpty)
         Text(
             canReview
-                ? 'No reviews yet. Be the first to share what you thought.'
-                : 'Reviews open once this place is added to the community directory.',
+                ? tr('No reviews yet. Be the first to share what you thought.', 'இன்னும் கருத்துகள் இல்லை. முதலில் நீங்கள் எழுதுங்கள்.')
+                : tr('Reviews open once this place is added to the community directory.', 'இந்த இடம் சமூகப் பட்டியலில் சேர்ந்ததும் கருத்து எழுதலாம்.'),
             style: TextStyle(color: fore(Colors.black54)))
       else
         for (final r in items)
