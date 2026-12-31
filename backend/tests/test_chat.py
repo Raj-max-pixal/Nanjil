@@ -26,9 +26,10 @@ def test_only_friends_can_message_or_be_seen(client, people, crowd, db):  # noqa
     assert client.get(f"{API}/friends", headers=b).json()["friends"][0]["unread"] == 0
     assert client.get(f"{API}/chat/{one}", headers=c).status_code == 403
 
-    assert client.put(f"{API}/me/presence", json={"lat": 8.0812345, "lng": 77.55}, headers=a).status_code == 204
+    assert client.put(f"{API}/me/presence", json={"lat": 8.0812345, "lng": 77.55, "going_to": " Beach "}, headers=a).status_code == 204
     assert client.get(f"{API}/friends", headers=a).json()["sharing"]
     assert client.get(f"{API}/friends", headers=b).json()["friends"][0]["lat"] == 8.0812
+    assert client.get(f"{API}/friends", headers=b).json()["friends"][0]["going_to"] == "Beach"
     assert client.get(f"{API}/friends", headers=c).json()["friends"] == []
     with db as session:
         session.get(PresenceRecord, one).updated_at = datetime.now(UTC) - timedelta(hours=2)

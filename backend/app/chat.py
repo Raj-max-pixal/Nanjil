@@ -38,6 +38,10 @@ class Spot(BaseModel):
     lng: float = Field(ge=-180, le=180)
 
 
+class Sharing(Spot):
+    going_to: str = Field(default="", max_length=60)
+
+
 class NewMessage(BaseModel):
     body: str = Field(default="", max_length=500)
     lat: float | None = Field(default=None, ge=-90, le=90)
@@ -69,6 +73,7 @@ class Friend(BaseModel):
     lat: float | None
     lng: float | None
     seen_at: datetime | None
+    going_to: str = ""
 
 
 class Friends(BaseModel):
@@ -134,7 +139,8 @@ def friends(user: Me, session: Db) -> Friends:
         if at is not None and _aware(at.updated_at) < since:
             at = None
         out.append(Friend(user=CommunityRepository.author_schema(person), unread=unread, last=None if last is None else (last.body or "Shared a location"),
-                          lat=at.lat if at else None, lng=at.lng if at else None, seen_at=_aware(at.updated_at) if at else None))
+                          lat=at.lat if at else None, lng=at.lng if at else None, seen_at=_aware(at.updated_at) if at else None,
+                          going_to=at.going_to if at else ""))
     mine = session.get(PresenceRecord, me)
     return Friends(sharing=mine is not None and _aware(mine.updated_at) >= since, friends=out)
 
@@ -165,13 +171,14 @@ def send(user_id: str, payload: NewMessage, user: Me, session: Db) -> Message:
 
 
 @router.put("/me/presence", status_code=status.HTTP_204_NO_CONTENT)
-def show_me(spot: Spot, user: Me, session: Db) -> None:
+def show_me(spot: Sharing, user: Me, session: Db) -> None:
     record = session.get(PresenceRecord, user["id"])
     if record is None:
         record = PresenceRecord(user_id=user["id"])
         session.add(record)
     # About ten metres is near enough to meet.
     record.lat, record.lng, record.updated_at = round(spot.lat, 4), round(spot.lng, 4), datetime.now(UTC)
+    record.going_to = spot.going_to.strip()
     session.commit()
 
 

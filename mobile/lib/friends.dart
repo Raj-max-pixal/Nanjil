@@ -330,6 +330,7 @@ class FriendsMapScreen extends StatefulWidget {
 class _FriendsMapScreenState extends State<FriendsMapScreen> {
   static const _town = LatLng(8.1833, 77.4119);
   final _map = MapController();
+  final _going = TextEditingController();
   List<Map<String, dynamic>> _friends = const [];
   LatLng? _me;
   bool _sharing = false, _places = false, _busy = false;
@@ -345,6 +346,7 @@ class _FriendsMapScreenState extends State<FriendsMapScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _going.dispose();
     super.dispose();
   }
 
@@ -372,7 +374,7 @@ class _FriendsMapScreenState extends State<FriendsMapScreen> {
     if (here == null || !mounted || !_sharing) return;
     setState(() => _me = here);
     try {
-      await ApiClient.instance.showMe(here.latitude, here.longitude);
+      await ApiClient.instance.showMe(here.latitude, here.longitude, _going.text.trim());
     } catch (e) {
       if (mounted) saySalon(context, salonError(e));
     }
@@ -442,6 +444,37 @@ class _FriendsMapScreenState extends State<FriendsMapScreen> {
             onChanged: _busy ? null : _share,
             title: Text(_sharing ? tr('Friends can see you', 'நண்பர்கள் உங்களைக் காணலாம்') : tr('You are hidden', 'நீங்கள் மறைந்துள்ளீர்கள்')),
             subtitle: Text(tr('Only people you both follow. Your place disappears an hour after you leave this map.', 'இருவரும் பின்தொடர்பவர்கள் மட்டும். வரைபடத்தை விட்ட ஒரு மணி நேரத்தில் மறையும்.'), style: _small)),
+        if (_sharing)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: TextField(
+                controller: _going,
+                maxLength: 60,
+                onSubmitted: (_) => _sendMine(),
+                decoration: InputDecoration(
+                    labelText: tr('Where are you going? (optional)', 'எங்கே செல்கிறீர்கள்?'),
+                    counterText: '',
+                    suffixIcon: IconButton(tooltip: tr('Show friends', 'நண்பர்களுக்குக் காட்டு'), onPressed: _sendMine, icon: const Icon(Icons.send_rounded)))),
+          ),
+        if (shown.isNotEmpty)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(children: [
+              // Nearest first, once we know where the viewer is.
+              for (final f in [...shown]..sort((a, b) => _me == null ? 0 : const Distance()(_me!, at(a)).compareTo(const Distance()(_me!, at(b)))))
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ActionChip(
+                      onPressed: () => _map.move(at(f), 15),
+                      label: Text([
+                        '${(f['user'] as Map)['name']}',
+                        if (_me != null) _away(at(f)),
+                        if ('${f['going_to'] ?? ''}'.isNotEmpty) '${tr('to', 'செல்வது')} ${f['going_to']}',
+                      ].join(' · '))),
+                ),
+            ]),
+          ),
         Expanded(
           child: FlutterMap(
             mapController: _map,

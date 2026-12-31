@@ -661,7 +661,8 @@ class ApiClient {
   Future<void> sendChat(String userId, String body, {double? lat, double? lng}) =>
       _authorized('POST', '/chat/$userId', body: {'body': body, 'lat': lat, 'lng': lng});
 
-  Future<void> showMe(double lat, double lng) => _authorized('PUT', '/me/presence', body: {'lat': lat, 'lng': lng});
+  Future<void> showMe(double lat, double lng, String goingTo) =>
+      _authorized('PUT', '/me/presence', body: {'lat': lat, 'lng': lng, 'going_to': goingTo});
 
   Future<void> hideMe() => _authorized('DELETE', '/me/presence');
 
