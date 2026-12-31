@@ -2,6 +2,7 @@
 // before it shows, and it drops off after 60 days.
 import 'package:flutter/material.dart';
 
+import 'city_prefs.dart';
 import 'core/api_client.dart';
 import 'salons.dart' show SalonBox, SalonPage, salonError, salonMuted, saySalon;
 import 'theme.dart';

@@ -1,6 +1,7 @@
 // Community polls: one vote for each signed-in person.
 import 'package:flutter/material.dart';
 
+import 'city_prefs.dart';
 import 'core/api_client.dart';
 import 'salons.dart' show SalonBox, SalonPage, salonError, salonMuted, saySalon;
 import 'theme.dart';
