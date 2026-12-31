@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../forgot.dart';
 import '../core/api_client.dart';
+import '../city_prefs.dart';
 
 /// Lets a visitor explore first. Two seconds after the app opens a sign-in
 /// sheet slides up. It can be skipped, and it comes back every
@@ -248,7 +249,7 @@ class _AuthSheetState extends State<AuthSheet> {
           if (on.isEmpty) return const SizedBox.shrink();
           return Column(children: [
             const SizedBox(height: 14),
-            const Text('or continue with',
+            Text(tr('or continue with', 'அல்லது இதன் மூலம் தொடரவும்'),
                 style: TextStyle(color: Color(0xB3FFFFFF), fontSize: 13)),
             const SizedBox(height: 10),
             Wrap(
@@ -442,12 +443,12 @@ class _AuthSheetState extends State<AuthSheet> {
                             _field('Locality', Icons.place_outlined)),
                   ],
                   if (join)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.fromLTRB(4, 10, 4, 0),
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
-                            'Username: English letters, numbers or _. Password: at least 10 characters.',
+                            tr('Username: English letters, numbers or _. Password: at least 10 characters.', 'பயனர் பெயர்: ஆங்கில எழுத்து, எண் அல்லது _. கடவுச்சொல்: குறைந்தது 10 எழுத்துகள்.'),
                             style: TextStyle(
                                 color: Color(0xB3FFFFFF),
                                 fontSize: 13,
@@ -473,10 +474,10 @@ class _AuthSheetState extends State<AuthSheet> {
                       ),
                     ),
                   if (slow)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 12),
                       child: Text(
-                          'Waking up the server. This can take up to a minute.',
+                          tr('Waking up the server. This can take up to a minute.', 'சேவையகம் தொடங்குகிறது. ஒரு நிமிடம் வரை ஆகலாம்.'),
                           textAlign: TextAlign.center,
                           style: TextStyle(color: Colors.white, fontSize: 14)),
                     ),
@@ -513,7 +514,7 @@ class _AuthSheetState extends State<AuthSheet> {
                   if (!join)
                     TextButton(
                         onPressed: loading ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
-                        child: const Text('Forgot password?', style: TextStyle(color: Colors.white))),
+                        child: Text(tr('Forgot password?', 'கடவுச்சொல் மறந்துவிட்டதா?'), style: TextStyle(color: Colors.white))),
                   _socialButtons(),
                   TextButton(
                       onPressed: () => launchUrl(
@@ -521,7 +522,7 @@ class _AuthSheetState extends State<AuthSheet> {
                               ? Uri.base.resolve('/privacy.html')
                               : Uri.parse('https://namma-kumari-web-2kf8.onrender.com/privacy.html'),
                           webOnlyWindowName: '_blank'),
-                      child: const Text('How we use your information',
+                      child: Text(tr('How we use your information', 'உங்கள் தகவலை எப்படிப் பயன்படுத்துகிறோம்'),
                           style: TextStyle(
                               color: Color(0xB3FFFFFF),
                               fontSize: 13,
@@ -534,7 +535,7 @@ class _AuthSheetState extends State<AuthSheet> {
                         onPressed: loading
                             ? null
                             : () => Navigator.of(context).pop(false),
-                        child: const Text('Skip, just explore',
+                        child: Text(tr('Skip, just explore', 'தவிர்த்து, பார்க்க மட்டும்'),
                             style: TextStyle(
                                 color: Color(0xB3FFFFFF),
                                 fontWeight: FontWeight.w700,

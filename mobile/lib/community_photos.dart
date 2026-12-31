@@ -359,7 +359,7 @@ class _ReviewPhotosScreenState extends State<ReviewPhotosScreen> {
       note = await showDialog<String>(
           context: context,
           builder: (c) => SimpleDialog(
-                title: const Text('Why not?'),
+                title: Text(tr('Why not?', 'ஏன் இல்லை?')),
                 children: [
                   for (final r in const [
                     'Not this place',
@@ -398,7 +398,7 @@ class _ReviewPhotosScreenState extends State<ReviewPhotosScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: paint(Color(0xFFF6F4FA)),
-        appBar: AppBar(title: const Text('Review photos')),
+        appBar: AppBar(title: Text(tr('Review photos', 'படங்களைச் சரிபார்'))),
         body: FutureBuilder<List<List<CommunityPhoto>>>(
           future: _data,
           builder: (context, snap) {
@@ -425,7 +425,7 @@ class _ReviewPhotosScreenState extends State<ReviewPhotosScreen> {
                       for (final p in waiting) _card(p, true),
                       if (live.isNotEmpty) ...[
                         const SizedBox(height: 16),
-                        const Text('Live now',
+                        Text(tr('Live now', 'இப்போது நேரலையில்'),
                             style: TextStyle(
                                 fontSize: 18, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 12),
@@ -459,7 +459,7 @@ class _ReviewPhotosScreenState extends State<ReviewPhotosScreen> {
                         ? Image.memory(s.data!, fit: BoxFit.contain)
                         : Center(
                             child: s.hasError
-                                ? const Text('Photo did not load',
+                                ? Text(tr('Photo did not load', 'படம் ஏற்றப்படவில்லை'),
                                     style: TextStyle(color: Colors.white))
                                 : const CircularProgressIndicator()))
                 : Image.network(p.url(thumb: true), fit: BoxFit.cover),
@@ -478,7 +478,7 @@ class _ReviewPhotosScreenState extends State<ReviewPhotosScreen> {
               if (waiting)
                 FilledButton(
                     onPressed: busy ? null : () => _decide(p, true),
-                    child: const Text('Approve')),
+                    child: Text(tr('Approve', 'ஒப்புதல்'))),
               OutlinedButton(
                   onPressed: busy ? null : () => _decide(p, false),
                   child: Text(waiting ? 'Reject' : 'Take down')),
@@ -554,7 +554,7 @@ class _Viewer extends StatelessWidget {
                 top: 8,
                 left: 8,
                 child: IconButton.filledTonal(
-                    tooltip: 'Close',
+                    tooltip: tr('Close', 'மூடு'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close_rounded))),
             Positioned(

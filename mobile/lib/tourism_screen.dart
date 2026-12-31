@@ -89,7 +89,7 @@ class _TourismScreenState extends State<TourismScreen> {
               borderRadius: BorderRadius.circular(22),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Explore Kanyakumari district',
+              Text(tr('Explore Kanyakumari district', 'கன்னியாகுமரி மாவட்டத்தைச் சுற்றிப் பாருங்கள்'),
                   style: TextStyle(
                       color: Colors.white,
                       fontSize: 20,
@@ -115,7 +115,7 @@ class _TourismScreenState extends State<TourismScreen> {
           Padding(
             padding: EdgeInsets.only(top: 6),
             child: Text(
-                'Locations come from OpenStreetMap and may be a little off. Popular and hidden is our own pick.',
+                tr('Locations come from OpenStreetMap and may be a little off. Popular and hidden is our own pick.', 'இடங்கள் OpenStreetMap-இல் இருந்து வருகின்றன; சற்று விலகி இருக்கலாம். பிரபலம், மறைந்தவை என்பது எங்கள் தேர்வு.'),
                 style: TextStyle(fontSize: 11.5, color: fore(Colors.black54))),
           ),
         ],

@@ -1062,20 +1062,20 @@ class _ReviewBoardScreenState extends State<ReviewBoardScreen> {
 
   @override
   Widget build(BuildContext context) =>
-      SalonPage(title: 'Review lost, found and blood', onRefresh: _load, children: [
+      SalonPage(title: tr('Review lost, found and blood', 'தொலைந்தவை, கிடைத்தவை, இரத்தம் சரிபார்'), onRefresh: _load, children: [
         if (_error.isNotEmpty)
           EmptyNote(
               icon: Icons.wifi_off_rounded,
-              title: 'This did not load',
+              title: tr('This did not load', 'இது ஏற்றப்படவில்லை'),
               body: _error,
               actions: [('Try again', _load)])
         else if (_rows == null)
           const Center(child: CircularProgressIndicator())
         else if (_rows!.isEmpty)
-          const EmptyNote(
+          EmptyNote(
               icon: Icons.fact_check_rounded,
-              title: 'Nothing is waiting',
-              body: 'Posts that people report show here. Three reports hide one until you decide.')
+              title: tr('Nothing is waiting', 'காத்திருப்பவை எதுவும் இல்லை'),
+              body: tr('Posts that people report show here. Three reports hide one until you decide.', 'மக்கள் புகாரளிக்கும் பதிவுகள் இங்கே தெரியும். மூன்று புகார்கள் வந்தால் நீங்கள் முடிவெடுக்கும் வரை மறைக்கப்படும்.'))
         else
           for (final x in _rows!)
             SalonBox(
@@ -1085,9 +1085,9 @@ class _ReviewBoardScreenState extends State<ReviewBoardScreen> {
                     style: const TextStyle(fontSize: 14.5, height: 1.5)),
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  FilledButton(onPressed: () => _decide(x, false), child: const Text('Keep it')),
+                  FilledButton(onPressed: () => _decide(x, false), child: Text(tr('Keep it', 'வைத்திரு'))),
                   OutlinedButton(
-                      onPressed: () => _decide(x, true), child: const Text('Remove for good')),
+                      onPressed: () => _decide(x, true), child: Text(tr('Remove for good', 'நிரந்தரமாக நீக்கு'))),
                 ]),
               ]),
             ),

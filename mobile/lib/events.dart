@@ -1025,7 +1025,7 @@ class _ReviewEventsScreenState extends State<ReviewEventsScreen> {
     if (!approve) {
       note = await showDialog<String>(
           context: context,
-          builder: (c) => SimpleDialog(title: const Text('Why?'), children: [
+          builder: (c) => SimpleDialog(title: Text(tr('Why?', 'ஏன்?')), children: [
                 for (final r in const [
                   'We could not confirm this event',
                   'The date, time or place is not clear',
@@ -1046,20 +1046,20 @@ class _ReviewEventsScreenState extends State<ReviewEventsScreen> {
 
   @override
   Widget build(BuildContext context) =>
-      SalonPage(title: 'Review events', onRefresh: _load, children: [
+      SalonPage(title: tr('Review events', 'நிகழ்வுகளைச் சரிபார்'), onRefresh: _load, children: [
         if (_error.isNotEmpty)
           EmptyNote(
               icon: Icons.wifi_off_rounded,
-              title: 'This did not load',
+              title: tr('This did not load', 'இது ஏற்றப்படவில்லை'),
               body: _error,
               actions: [('Try again', _load)])
         else if (_rows == null)
           const Center(child: CircularProgressIndicator())
         else if (_rows!.isEmpty)
-          const EmptyNote(
+          EmptyNote(
               icon: Icons.fact_check_rounded,
-              title: 'Nothing is waiting',
-              body: 'Events that people add show here first.')
+              title: tr('Nothing is waiting', 'காத்திருப்பவை எதுவும் இல்லை'),
+              body: tr('Events that people add show here first.', 'மக்கள் சேர்க்கும் நிகழ்வுகள் முதலில் இங்கே தெரியும்.'))
         else
           for (final e in _rows!)
             SalonBox(
@@ -1069,13 +1069,13 @@ class _ReviewEventsScreenState extends State<ReviewEventsScreen> {
                     '${eventKind(e.kind)}\n${e.when}\n${e.where}${e.price.isEmpty ? '' : '\n${e.price}'}${e.phone.isEmpty ? '' : '\n${e.phone}'}${e.link.isEmpty ? '' : '\n${e.link}'}\n\n${e.summary}',
                     style: const TextStyle(fontSize: 14.5, height: 1.5)),
                 const SizedBox(height: 8),
-                Text('Call the organiser or check the link before you approve.',
+                Text(tr('Call the organiser or check the link before you approve.', 'ஒப்புதல் தரும் முன் ஏற்பாட்டாளரை அழைக்கவும் அல்லது இணைப்பைப் பார்க்கவும்.'),
                     style: TextStyle(
                         fontSize: 13.5, fontWeight: FontWeight.w700, color: fore(Color(0xFF8A3208)))),
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  FilledButton(onPressed: () => _decide(e, true), child: const Text('Approve')),
-                  OutlinedButton(onPressed: () => _decide(e, false), child: const Text('Reject')),
+                  FilledButton(onPressed: () => _decide(e, true), child: Text(tr('Approve', 'ஒப்புதல்'))),
+                  OutlinedButton(onPressed: () => _decide(e, false), child: Text(tr('Reject', 'நிராகரி'))),
                 ]),
               ]),
             ),

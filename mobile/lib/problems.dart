@@ -830,15 +830,15 @@ class _ReviewProblemsScreenState extends State<ReviewProblemsScreen> {
         if (_error.isNotEmpty)
           EmptyNote(
               icon: Icons.wifi_off_rounded,
-              title: 'This did not load',
+              title: tr('This did not load', 'இது ஏற்றப்படவில்லை'),
               body: _error,
               actions: [('Try again', _load)])
         else if (_rows == null)
           const Center(child: CircularProgressIndicator())
         else if (_rows!.isEmpty)
-          const EmptyNote(
+          EmptyNote(
               icon: Icons.fact_check_rounded,
-              title: 'Nothing is waiting',
+              title: tr('Nothing is waiting', 'காத்திருப்பவை எதுவும் இல்லை'),
               body: 'Posts and comments that people report show here. Three reports hide one until you decide.')
         else
           for (final x in _rows!)
@@ -850,10 +850,10 @@ class _ReviewProblemsScreenState extends State<ReviewProblemsScreen> {
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   FilledButton(
-                      onPressed: () => _decide(x, false), child: const Text('Keep it')),
+                      onPressed: () => _decide(x, false), child: Text(tr('Keep it', 'வைத்திரு'))),
                   OutlinedButton(
                       onPressed: () => _decide(x, true),
-                      child: const Text('Remove for good')),
+                      child: Text(tr('Remove for good', 'நிரந்தரமாக நீக்கு'))),
                 ]),
               ]),
             ),

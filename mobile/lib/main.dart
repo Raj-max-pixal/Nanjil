@@ -35,6 +35,7 @@ import 'join_city_screen.dart';
 import 'forgot.dart';
 import 'listings.dart';
 import 'assistant.dart';
+import 'tamil_labels.dart';
 import 'resume.dart';
 import 'livelihoods.dart';
 import 'listings_data.dart';
@@ -514,7 +515,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             shadows: [
                               Shadow(blurRadius: 12, color: Colors.black45)
                             ])),
-                    const Text('KANYAKUMARI DISTRICT',
+                    Text(tr('KANYAKUMARI DISTRICT', 'கன்னியாகுமரி மாவட்டம்'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             color: Colors.white,
@@ -546,24 +547,24 @@ class _LoginScreenState extends State<LoginScreen> {
                             TextField(
                                 controller: fullName,
                                 textCapitalization: TextCapitalization.words,
-                                decoration: const InputDecoration(
+                                decoration: InputDecoration(
                                     prefixIcon: Icon(Icons.person_outline),
-                                    hintText: 'Full name')),
+                                    hintText: tr('Full name', 'முழுப் பெயர்'))),
                             const SizedBox(height: 10),
                           ],
                           TextField(
                               controller: username,
                               autocorrect: false,
-                              decoration: const InputDecoration(
+                              decoration: InputDecoration(
                                   prefixIcon: Icon(Icons.alternate_email),
-                                  hintText: 'Username')),
+                                  hintText: tr('Username', 'பயனர் பெயர்'))),
                           const SizedBox(height: 10),
                           TextField(
                               controller: password,
                               obscureText: hidePassword,
                               decoration: InputDecoration(
                                   prefixIcon: const Icon(Icons.lock_outline),
-                                  hintText: 'Password',
+                                  hintText: tr('Password', 'கடவுச்சொல்'),
                                   suffixIcon: IconButton(
                                       tooltip: hidePassword ? 'Show password' : 'Hide password',
                                       onPressed: () => setState(
@@ -575,17 +576,17 @@ class _LoginScreenState extends State<LoginScreen> {
                             const SizedBox(height: 10),
                             TextField(
                                 controller: code,
-                                decoration: const InputDecoration(prefixIcon: Icon(Icons.shield_outlined), hintText: 'Authenticator code')),
+                                decoration: InputDecoration(prefixIcon: Icon(Icons.shield_outlined), hintText: tr('Authenticator code', 'அங்கீகாரக் குறியீடு'))),
                           ],
                           if (registerMode) ...[
                             const SizedBox(height: 10),
                             TextField(
                                 controller: locality,
                                 textCapitalization: TextCapitalization.words,
-                                decoration: const InputDecoration(
+                                decoration: InputDecoration(
                                     prefixIcon:
                                         Icon(Icons.location_on_outlined),
-                                    hintText: 'Locality')),
+                                    hintText: tr('Locality', 'ஊர்ப் பகுதி'))),
                           ],
                           const SizedBox(height: 12),
                           FilledButton(
@@ -614,13 +615,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           if (!registerMode)
                             TextButton(
                                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
-                                child: const Text('Forgot password?')),
+                                child: Text(tr('Forgot password?', 'கடவுச்சொல் மறந்துவிட்டதா?'))),
                           if (!registerMode) ...[
                             Row(children: [
                               Expanded(child: Divider()),
                               Padding(
                                   padding: EdgeInsets.symmetric(horizontal: 10),
-                                  child: Text('OR',
+                                  child: Text(tr('OR', 'அல்லது'),
                                       style: TextStyle(
                                           fontSize: 11, color: fore(Colors.black45)))),
                               Expanded(child: Divider()),
@@ -633,7 +634,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                         MaterialPageRoute(
                                             builder: (_) => const AppShell())),
                                 child:
-                                    const Text('Explore as a guest')),
+                                    Text(tr('Explore as a guest', 'விருந்தினராகப் பார்'))),
                           ],
                         ])),
                   ]),
@@ -715,14 +716,14 @@ class _AppShellState extends State<AppShell> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Create',
+                Text(
+                  tr('Create', 'உருவாக்கு'),
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 8),
                 _Action(
                   icon: Icons.campaign_outlined,
-                  title: 'Report a civic problem',
+                  title: tr('Report a civic problem', 'பொதுப் பிரச்சனையைப் புகாரளி'),
                   subtitle: 'Add evidence, location and track progress',
                   onTap: () {
                     Navigator.pop(context);
@@ -734,7 +735,7 @@ class _AppShellState extends State<AppShell> {
                 ),
                 _Action(
                   icon: Icons.add_photo_alternate_outlined,
-                  title: 'Share a community post',
+                  title: tr('Share a community post', 'சமூகப் பதிவைப் பகிர்'),
                   subtitle: 'Photos, video, news or an update',
                   onTap: () {
                     Navigator.pop(context);
@@ -748,7 +749,7 @@ class _AppShellState extends State<AppShell> {
                 ),
                 _Action(
                   icon: Icons.handyman_outlined,
-                  title: 'Request a local service',
+                  title: tr('Request a local service', 'உள்ளூர் சேவையைக் கோரு'),
                   subtitle: 'Describe what you need and receive responses',
                   onTap: () {
                     Navigator.pop(context);
@@ -835,10 +836,10 @@ class _MapWithPeople extends StatelessWidget {
                       offset: Offset(0, 8))
                 ],
               ),
-              child: const Row(mainAxisSize: MainAxisSize.min, children: [
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.public_rounded, color: lime, size: 20),
                 SizedBox(width: 8),
-                Text('Kumari People · 3D',
+                Text(tr('Kumari People · 3D', 'குமரி மக்கள் · 3D'),
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 13,
@@ -866,15 +867,15 @@ class _PeopleBanner extends StatelessWidget {
           Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Kumari People',
+              Text(tr('Kumari People', 'குமரி மக்கள்'),
                   style: TextStyle(
                       color: Colors.white,
                       fontSize: 20,
                       letterSpacing: -.5,
                       fontWeight: FontWeight.w900)),
               const SizedBox(height: 4),
-              const Text(
-                  'Fly over the district in 3D, walk the streets and meet the people who live here.',
+              Text(
+                  tr('Fly over the district in 3D, walk the streets and meet the people who live here.', 'மாவட்டத்தை 3D-யில் பறந்து பாருங்கள், தெருக்களில் நடந்து இங்கு வாழும் மக்களைச் சந்தியுங்கள்.'),
                   style: TextStyle(
                       color: Color(0xCCFFFFFF), fontSize: 12.5, height: 1.35)),
               const SizedBox(height: 12),
@@ -1034,7 +1035,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
         actions: [
           if (title == null)
             IconButton(
-              tooltip: 'Clips',
+              tooltip: tr('Clips', 'காணொளிகள்'),
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const ReelsScreen()),
@@ -1042,7 +1043,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
               icon: const Icon(Icons.smart_display_outlined, size: 27),
             ),
           IconButton(
-            tooltip: 'Messages',
+            tooltip: tr('Messages', 'செய்திகள்'),
             onPressed: () => openMessages(context),
             icon: const Icon(Icons.send_outlined, size: 26),
           ),
@@ -1484,7 +1485,7 @@ class _GenZTopBar extends StatelessWidget {
                       ),
                     ),
                     IconButton(
-                        tooltip: 'Search by voice',
+                        tooltip: tr('Search by voice', 'குரல் தேடல்'),
                         visualDensity: VisualDensity.compact,
                         onPressed: () => openVoice(context),
                         icon: Icon(Icons.mic_rounded, size: 21, color: fore(green))),
@@ -1504,7 +1505,7 @@ class _GenZTopBar extends StatelessWidget {
                 child: Row(children: [
                   Icon(Iconsax.location, color: fore(green), size: 16),
                   SizedBox(width: 6),
-                  Text('Kanyakumari',
+                  Text(tr('Kanyakumari', 'கன்னியாகுமரி'),
                       style:
                           TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
                 ]),
@@ -1715,7 +1716,7 @@ class _GenZFeedState extends State<_GenZFeed> {
               ),
             ),
             IconButton(
-                tooltip: 'Refresh feed',
+                tooltip: tr('Refresh feed', 'புதுப்பி'),
                 onPressed: loading ? null : _loadFeed,
                 icon: loading
                     ? const SizedBox(
@@ -1742,8 +1743,8 @@ class _GenZFeedState extends State<_GenZFeed> {
           if (posts.isEmpty && !loading)
             EmptyNote(
                 icon: Icons.forum_rounded,
-                title: 'No posts here yet',
-                body: 'Be the first. Share a photo or tell people what is happening near you.',
+                title: tr('No posts here yet', 'இன்னும் பதிவுகள் இல்லை'),
+                body: tr('Be the first. Share a photo or tell people what is happening near you.', 'முதலில் நீங்கள் பகிருங்கள். படம் அல்லது அருகில் நடப்பதைச் சொல்லுங்கள்.'),
                 actions: [
                   ('Create a post', () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const CreatePostScreen()))),
@@ -1761,19 +1762,19 @@ void _sharePost(BuildContext context, PostSummary post) {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         ListTile(
             leading: Icon(Icons.chat_rounded, color: fore(Color(0xFF15803D))),
-            title: const Text('Share on WhatsApp'),
+            title: Text(tr('Share on WhatsApp', 'WhatsApp-இல் பகிர்')),
             onTap: () {
               Navigator.pop(sheet);
               openLink('https://wa.me/?text=${Uri.encodeComponent(text)}');
             }),
         ListTile(
             leading: const Icon(Icons.copy_rounded),
-            title: const Text('Copy text and link'),
+            title: Text(tr('Copy text and link', 'எழுத்தையும் இணைப்பையும் நகலெடு')),
             onTap: () async {
               final messenger = ScaffoldMessenger.of(context);
               Navigator.pop(sheet);
               await Clipboard.setData(ClipboardData(text: text));
-              messenger.showSnackBar(const SnackBar(content: Text('Copied')));
+              messenger.showSnackBar(SnackBar(content: Text(tr('Copied', 'நகலெடுக்கப்பட்டது'))));
             }),
         const SizedBox(height: 12),
       ]),
@@ -2087,7 +2088,7 @@ class _PostCommentsSheetState extends State<_PostCommentsSheet> {
                     ? const Center(child: CircularProgressIndicator())
                     : comments.isEmpty
                         ? Center(
-                            child: Text('Start the conversation.',
+                            child: Text(tr('Start the conversation.', 'உரையாடலைத் தொடங்குங்கள்.'),
                                 style: TextStyle(
                                     fontSize: 12, color: fore(Colors.black45))))
                         : ListView.builder(
@@ -2112,11 +2113,11 @@ class _PostCommentsSheetState extends State<_PostCommentsSheet> {
                   controller: controller,
                   textInputAction: TextInputAction.send,
                   onSubmitted: (_) => _send(),
-                  decoration: const InputDecoration(hintText: 'Add a comment…'),
+                  decoration: InputDecoration(hintText: tr('Add a comment…', 'கருத்து எழுதுங்கள்…')),
                 )),
                 const SizedBox(width: 7),
                 IconButton.filled(
-                    tooltip: 'Send comment',
+                    tooltip: tr('Send comment', 'கருத்தை அனுப்பு'),
                     onPressed: sending ? null : _send,
                     icon: sending
                         ? const SizedBox(
@@ -2194,7 +2195,7 @@ class HomeSideRail extends StatelessWidget {
                           child: Row(children: [
                             Icon(item.$2, color: Colors.white, size: 25),
                             const SizedBox(width: 12),
-                            Text(item.$1,
+                            Text(tx(item.$1),
                                 style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 12,
@@ -2410,11 +2411,11 @@ class KumariHubScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
-          title: const Column(
+          title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Kumari Hub'),
-              Text('Everything around your district',
+              Text(tr('Kumari Hub', 'குமரி மையம்')),
+              Text(tr('Everything around your district', 'உங்கள் மாவட்டத்தின் அனைத்தும்'),
                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500)),
             ],
           ),
@@ -2467,7 +2468,7 @@ class KumariHubScreen extends StatelessWidget {
                                   letterSpacing: 1)),
                         ),
                         const SizedBox(height: 12),
-                        const Text('Your district. One powerful hub.',
+                        Text(tr('Your district. One powerful hub.', 'உங்கள் மாவட்டம். ஒரே வலுவான மையம்.'),
                             style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 25,
@@ -2475,8 +2476,8 @@ class KumariHubScreen extends StatelessWidget {
                                 letterSpacing: -.7,
                                 fontWeight: FontWeight.w900)),
                         const SizedBox(height: 7),
-                        const Text(
-                            'Find help, understand local updates and take part in your community.',
+                        Text(
+                            tr('Find help, understand local updates and take part in your community.', 'உதவி பெறுங்கள், உள்ளூர் செய்திகளை அறியுங்கள், சமூகத்தில் பங்கேற்குங்கள்.'),
                             style: TextStyle(
                                 color: Colors.white70,
                                 fontSize: 12,
@@ -2486,10 +2487,10 @@ class KumariHubScreen extends StatelessWidget {
                           readOnly: true,
                           onTap: () => openSearch(context),
                           decoration: InputDecoration(
-                            hintText: 'Search anything in Kanyakumari…',
+                            hintText: tr('Search anything in Kanyakumari…', 'கன்னியாகுமரியில் எதையும் தேடுங்கள்…'),
                             prefixIcon: const Icon(Icons.search),
                             suffixIcon: IconButton(
-                              tooltip: 'Search by voice',
+                              tooltip: tr('Search by voice', 'குரல் தேடல்'),
                               onPressed: () => openVoice(context),
                               icon: Icon(Icons.mic_rounded,
                                   color: fore(Color(0xFF7C3AED))),
@@ -2503,18 +2504,18 @@ class KumariHubScreen extends StatelessWidget {
                   const SizedBox(height: 16),
                   _PulsePreview(onTap: () => _open(context, signature[1])),
                   const SizedBox(height: 22),
-                  const _HubSectionTitle(
-                      title: 'Signature experiences',
-                      subtitle: 'Designed specially for Kanyakumari'),
+                  _HubSectionTitle(
+                      title: tr('Signature experiences', 'சிறப்பு அம்சங்கள்'),
+                      subtitle: tx('Designed specially for Kanyakumari')),
                   const SizedBox(height: 10),
                   _HubGrid(
                       items: signature,
                       wide: constraints.maxWidth >= 760,
                       onTap: (item) => _open(context, item)),
                   const SizedBox(height: 24),
-                  const _HubSectionTitle(
-                      title: 'Explore local life',
-                      subtitle: 'Useful services for every day'),
+                  _HubSectionTitle(
+                      title: tr('Explore local life', 'உள்ளூர் வாழ்வை அறியுங்கள்'),
+                      subtitle: tx('Useful services for every day')),
                   const SizedBox(height: 10),
                   _HubGrid(
                       items: explore,
@@ -2534,7 +2535,7 @@ class KumariHubScreen extends StatelessWidget {
                       SizedBox(width: 11),
                       Expanded(
                           child: Text(
-                              'Official alerts show the issuing authority and publication time. Community reports are always labelled separately.',
+                              tr('Official alerts show the issuing authority and publication time. Community reports are always labelled separately.', 'அதிகாரப்பூர்வ அறிவிப்புகளில் வெளியிட்ட அதிகாரமும் நேரமும் தெரியும். மக்கள் புகார்கள் தனியாகக் குறிக்கப்படும்.'),
                               style: TextStyle(
                                   fontSize: 11.5,
                                   height: 1.4,
@@ -2630,13 +2631,13 @@ class _HubGrid extends StatelessWidget {
                             color: Color(0xFFF59E0B), size: 15),
                     ]),
                     const Spacer(),
-                    Text(item.title,
+                    Text(tx(item.title),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 3),
-                    Text(item.subtitle,
+                    Text(tx(item.subtitle),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -2672,10 +2673,10 @@ class _PulsePreview extends StatelessWidget {
                 Icon(Icons.monitor_heart_outlined, color: pulse),
                 SizedBox(width: 8),
                 Expanded(
-                    child: Text('Kumari Pulse',
+                    child: Text(tr('Kumari Pulse', 'குமரி நாடி'),
                         style: TextStyle(
                             fontSize: 15, fontWeight: FontWeight.w900))),
-                Text('OPEN',
+                Text(tr('OPEN', 'திற'),
                     style: TextStyle(
                         color: fore(green),
                         fontSize: 10,
@@ -2886,7 +2887,7 @@ class _HubFeatureDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(feature.title)),
+        appBar: AppBar(title: Text(tx(feature.title))),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
@@ -2904,13 +2905,13 @@ class _HubFeatureDetailScreen extends StatelessWidget {
                     children: [
                       Icon(feature.icon, color: Colors.white, size: 40),
                       const SizedBox(height: 18),
-                      Text(feature.title,
+                      Text(tx(feature.title),
                           style: const TextStyle(
                               color: Colors.white,
                               fontSize: 24,
                               fontWeight: FontWeight.w900)),
                       const SizedBox(height: 5),
-                      Text(feature.subtitle,
+                      Text(tx(feature.subtitle),
                           style: const TextStyle(
                               color: Colors.white70, fontSize: 12)),
                     ]),
@@ -2924,11 +2925,11 @@ class _HubFeatureDetailScreen extends StatelessWidget {
                       leading: CircleAvatar(
                           backgroundColor: feature.color.withValues(alpha: .1),
                           child: Icon(item.$3, color: feature.color, size: 21)),
-                      title: Text(item.$1,
+                      title: Text(tx(item.$1),
                           style: const TextStyle(
                               fontSize: 12, fontWeight: FontWeight.w800)),
                       subtitle:
-                          Text(item.$2, style: const TextStyle(fontSize: 11)),
+                          Text(tx(item.$2), style: const TextStyle(fontSize: 11)),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => item.$4(context),
                     ),
@@ -2989,7 +2990,7 @@ class Story extends StatelessWidget {
             ]),
             const SizedBox(height: 5),
             Text(
-              name,
+              tx(name),
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   fontSize: 12,
@@ -3059,7 +3060,7 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
               child: const ColoredBox(color: Color(0x8A0C0F12)),
             ),
           ),
-          title: const Text('Kumari Threads',
+          title: Text(tr('Kumari Threads', 'குமரி உரையாடல்கள்'),
               style: TextStyle(fontWeight: FontWeight.w900)),
         ),
         body: Center(
@@ -3080,12 +3081,12 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
                         maxLines: 5,
                         style: const TextStyle(color: Colors.white),
                         decoration: InputDecoration(
-                          hintText: 'What is happening in Nagercoil?',
+                          hintText: tr('What is happening in Nagercoil?', 'நாகர்கோவிலில் என்ன நடக்கிறது?'),
                           hintStyle: const TextStyle(color: Colors.white54),
                           filled: true,
                           fillColor: const Color(0x801D2227),
                           suffixIcon: IconButton(
-                              tooltip: 'Post',
+                              tooltip: tr('Post', 'பதிவிடு'),
                               onPressed: posting ? null : postThread,
                               icon: posting
                                   ? const Padding(
@@ -3099,11 +3100,11 @@ class _ThreadsScreenState extends State<ThreadsScreen> {
                     ]),
               ),
               if (threads.isEmpty)
-                const EmptyNote(
+                EmptyNote(
                     dark: true,
                     icon: Icons.forum_rounded,
-                    title: 'No threads yet',
-                    body: 'Ask a question or start a local discussion above.'),
+                    title: tr('No threads yet', 'இன்னும் உரையாடல்கள் இல்லை'),
+                    body: tr('Ask a question or start a local discussion above.', 'மேலே ஒரு கேள்வி கேளுங்கள் அல்லது விவாதம் தொடங்குங்கள்.')),
               ...threads.map((thread) => Padding(
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
                     child: AuroraGlassSurface(
@@ -3194,7 +3195,7 @@ class FmScreen extends StatelessWidget {
         appBar: AppBar(
             backgroundColor: night,
             foregroundColor: Colors.white,
-            title: const Text('Nagercoil FM',
+            title: Text(tr('Nagercoil FM', 'நாகர்கோவில் பண்பலை'),
                 style: TextStyle(color: Colors.white))),
         body: Center(
           child: ConstrainedBox(
@@ -3205,7 +3206,7 @@ class FmScreen extends StatelessWidget {
                   icon: Icons.radio_rounded,
                   title: 'Kumari FM 101.0',
                   body:
-                      'Akashvani (All India Radio) Nagercoil. Tune an FM radio to 101.0 MHz. There is no live stream inside this app yet.',
+                      tr('Akashvani (All India Radio) Nagercoil. Tune an FM radio to 101.0 MHz. There is no live stream inside this app yet.', 'ஆகாஷவாணி நாகர்கோவில். பண்பலை வானொலியில் 101.0 MHz-ஐத் தேர்வு செய்யவும். செயலிக்குள் நேரலை இன்னும் இல்லை.'),
                   actions: [
                     ('Open Akashvani', () => openLink('https://akashvani.gov.in/')),
                   ]),
@@ -3220,8 +3221,8 @@ class RentalsScreen extends StatelessWidget {
   const RentalsScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Rent in Nagercoil'), actions: [
-          IconButton(tooltip: 'My posts', icon: const Icon(Icons.list_alt_rounded), onPressed: () async {
+        appBar: AppBar(title: Text(tr('Rent in Nagercoil', 'நாகர்கோவிலில் வாடகைக்கு')), actions: [
+          IconButton(tooltip: tr('My posts', 'என் பதிவுகள்'), icon: const Icon(Icons.list_alt_rounded), onPressed: () async {
             if (await ensureSignedIn(context) && context.mounted) {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => const MyListingsScreen()));
             }
@@ -3230,7 +3231,7 @@ class RentalsScreen extends StatelessWidget {
         floatingActionButton: FloatingActionButton.extended(
             onPressed: () => postListing(context, job: false),
             icon: const Icon(Icons.add_rounded),
-            label: const Text('List a place')),
+            label: Text(tr('List a place', 'இடத்தைப் பட்டியலிடு'))),
         body: FutureBuilder<List<RentalSummary>>(
           future: ApiClient.instance.getRentals(),
           builder: (context, snapshot) {
@@ -3254,8 +3255,8 @@ class RentalsScreen extends StatelessWidget {
               if (items.isEmpty)
                 EmptyNote(
                     icon: Icons.home_work_rounded,
-                    title: 'No rentals listed yet',
-                    body: 'Homes, PGs and shops from real owners will show here. For a short stay, see hotels near you.',
+                    title: tr('No rentals listed yet', 'வாடகைப் பட்டியல் இன்னும் இல்லை'),
+                    body: tr('Homes, PGs and shops from real owners will show here. For a short stay, see hotels near you.', 'உரிமையாளர்களின் வீடுகள், விடுதிகள், கடைகள் இங்கே தெரியும். குறுகிய தங்கலுக்கு அருகிலுள்ள விடுதிகளைப் பாருங்கள்.'),
                     actions: [
                       ('Find a hotel', () => Navigator.push(context,
                           MaterialPageRoute(builder: (_) => const LocalEconomyScreen(tab: 1)))),
@@ -3285,8 +3286,8 @@ class RentalsScreen extends StatelessWidget {
                                     fontSize: 16,
                                     fontWeight: FontWeight.w800)),
                             const SizedBox(height: 14),
-                            const Text(
-                                'See the place and check the owner before you pay anything.'),
+                            Text(
+                                tr('See the place and check the owner before you pay anything.', 'பணம் கொடுக்கும் முன் இடத்தைப் பார்த்து உரிமையாளரைச் சரிபாருங்கள்.')),
                             if (item.$6.isNotEmpty) ...[
                               const SizedBox(height: 12),
                               FilledButton.icon(
@@ -3343,7 +3344,7 @@ class LocalNewsScreen extends StatelessWidget {
   const LocalNewsScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Nagercoil Today')),
+        appBar: AppBar(title: Text(tr('Nagercoil Today', 'இன்றைய நாகர்கோவில்'))),
         body: FutureBuilder<List<NewsSummary>>(
           future: ApiClient.instance.getNews(),
           builder: (context, snapshot) {
@@ -3357,8 +3358,8 @@ class LocalNewsScreen extends StatelessWidget {
               return ListView(children: [
                 EmptyNote(
                     icon: Icons.newspaper_rounded,
-                    title: 'Read today’s local news',
-                    body: 'These open real news about Kanniyakumari from newspapers and the district office.',
+                    title: tr('Read today’s local news', 'இன்றைய உள்ளூர் செய்திகளைப் படிக்க'),
+                    body: tr('These open real news about Kanniyakumari from newspapers and the district office.', 'இவை செய்தித்தாள்களிலும் மாவட்ட அலுவலகத்திலும் உள்ள கன்னியாகுமரி செய்திகளைத் திறக்கும்.'),
                     actions: [
                       ('Latest news', () => openLink(
                           'https://news.google.com/search?q=Kanniyakumari%20district&hl=en-IN&gl=IN&ceid=IN%3Aen')),
@@ -3437,7 +3438,7 @@ class ExploreScreen extends StatelessWidget {
                 child: TextField(
                     decoration: InputDecoration(
                         prefixIcon: Icon(Icons.search, color: fore(Colors.black54)),
-                        hintText: 'Search Kanyakumari',
+                        hintText: tr('Search Kanyakumari', 'கன்னியாகுமரியில் தேடு'),
                         hintStyle: TextStyle(fontSize: 14),
                         filled: false,
                         border: InputBorder.none,
@@ -3854,11 +3855,11 @@ class _ServicesScreenState extends State<ServicesScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Column(
+          title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Kumari Help Network'),
-                Text('Local professionals',
+                Text(tr('Kumari Help Network', 'குமரி உதவி வலையமைப்பு')),
+                Text(tr('Local professionals', 'உள்ளூர் தொழிலாளர்கள்'),
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500)),
               ]),
           actions: [
@@ -3868,7 +3869,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                     MaterialPageRoute(
                         builder: (_) => const MyBookingsScreen())),
                 icon: const Icon(Iconsax.calendar_tick, size: 17),
-                label: const Text('Bookings', style: TextStyle(fontSize: 11))),
+                label: Text(tr('Bookings', 'முன்பதிவுகள்'), style: TextStyle(fontSize: 11))),
           ],
         ),
         body: Center(
@@ -3882,9 +3883,9 @@ class _ServicesScreenState extends State<ServicesScreen> {
                   child: Column(children: [
                     TextField(
                       controller: search,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                           prefixIcon: Icon(Iconsax.search_normal),
-                          hintText: 'Search electricians, plumbers, repairs…'),
+                          hintText: tr('Search electricians, plumbers, repairs…', 'மின்பணியாளர், குழாய் பணியாளர், பழுது தேடுங்கள்…')),
                     ),
                     const SizedBox(height: 10),
                     SizedBox(
@@ -3908,8 +3909,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 ),
                 const SizedBox(height: 14),
                 Row(children: [
-                  const Expanded(
-                      child: Text('Available professionals',
+                  Expanded(
+                      child: Text(tr('Available professionals', 'கிடைக்கும் தொழிலாளர்கள்'),
                           style: TextStyle(
                               fontSize: 16, fontWeight: FontWeight.w900))),
                   if (loading)
@@ -3930,8 +3931,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 if (visible.isEmpty && !loading)
                   EmptyNote(
                       icon: Icons.handyman_rounded,
-                      title: 'No workers listed yet',
-                      body: 'Electricians, plumbers and other workers will show here after they join and are checked. Until then, look for a shop nearby.',
+                      title: tr('No workers listed yet', 'தொழிலாளர்கள் இன்னும் பட்டியலில் இல்லை'),
+                      body: tr('Electricians, plumbers and other workers will show here after they join and are checked. Until then, look for a shop nearby.', 'தொழிலாளர்கள் சேர்ந்து சரிபார்க்கப்பட்டதும் இங்கே தெரிவார்கள். அதுவரை அருகிலுள்ள கடையைப் பாருங்கள்.'),
                       actions: [
                         ('Find a shop', () => Navigator.push(context,
                             MaterialPageRoute(builder: (_) => const LocalEconomyScreen()))),
@@ -4044,8 +4045,8 @@ class _ProviderBookingSheetState extends State<_ProviderBookingSheet> {
 
   Future<void> _book() async {
     if (description.text.trim().length < 10) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Describe the work in at least 10 characters.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tr('Describe the work in at least 10 characters.', 'வேலையைக் குறைந்தது 10 எழுத்துகளில் விவரிக்கவும்.'))));
       return;
     }
     setState(() => sending = true);
@@ -4108,20 +4109,20 @@ class _ProviderBookingSheetState extends State<_ProviderBookingSheet> {
             TextField(
               controller: description,
               maxLines: 4,
-              decoration: const InputDecoration(
-                  labelText: 'What help do you need?',
-                  hintText: 'Describe the problem and preferred timing'),
+              decoration: InputDecoration(
+                  labelText: tr('What help do you need?', 'உங்களுக்கு என்ன உதவி வேண்டும்?'),
+                  hintText: tr('Describe the problem and preferred timing', 'பிரச்சனையையும் விரும்பும் நேரத்தையும் எழுதுங்கள்')),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: locality,
-              decoration: const InputDecoration(
-                  labelText: 'Service locality',
+              decoration: InputDecoration(
+                  labelText: tr('Service locality', 'சேவை வேண்டிய ஊர்'),
                   prefixIcon: Icon(Iconsax.location)),
             ),
             const SizedBox(height: 14),
             Text(
-                'Your contact details are shared only after you submit this request. Price is confirmed by the provider before work begins.',
+                tr('Your contact details are shared only after you submit this request. Price is confirmed by the provider before work begins.', 'கோரிக்கை அனுப்பிய பிறகே உங்கள் தொடர்பு விவரம் பகிரப்படும். வேலை தொடங்கும் முன் தொழிலாளர் விலையை உறுதி செய்வார்.'),
                 style: TextStyle(fontSize: 11, color: fore(Colors.black45))),
             const SizedBox(height: 14),
             SizedBox(
@@ -4135,7 +4136,7 @@ class _ProviderBookingSheetState extends State<_ProviderBookingSheet> {
                         child: CircularProgressIndicator(
                             strokeWidth: 2, color: Colors.white))
                     : const Icon(Icons.send_outlined),
-                label: const Text('Request this provider'),
+                label: Text(tr('Request this provider', 'இவரைக் கோரு')),
               ),
             ),
           ]),
@@ -4197,12 +4198,12 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       if (job && b.status == 'confirmed') act('Start work', 'in_progress'),
       if (job && b.status == 'in_progress') act('Mark done', 'completed'),
       if (!job && (b.status == 'requested' || b.status == 'confirmed'))
-        TextButton.icon(onPressed: () => _cancel(b), icon: const Icon(Icons.close, size: 15), label: const Text('Cancel request')),
+        TextButton.icon(onPressed: () => _cancel(b), icon: const Icon(Icons.close, size: 15), label: Text(tr('Cancel request', 'கோரிக்கையை ரத்து செய்'))),
       if (open && other != null && other.isNotEmpty)
         TextButton.icon(
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(other, job ? b.customerName : b.providerName))),
             icon: const Icon(Icons.chat_bubble_outline_rounded, size: 15),
-            label: const Text('Message')),
+            label: Text(tr('Message', 'செய்தி'))),
     ]);
   }
 
@@ -4231,20 +4232,20 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('My service bookings')),
+        appBar: AppBar(title: Text(tr('My service bookings', 'என் சேவை முன்பதிவுகள்'))),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const Expanded(child: Text('Book a worker', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+                Expanded(child: Text(tr('Book a worker', 'தொழிலாளரை முன்பதிவு செய்'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
                 TextButton.icon(
                     onPressed: () async {
                       await Navigator.push(context, MaterialPageRoute(builder: (_) => const JoinWorkerScreen()));
                       if (mounted) await _load();
                     },
                     icon: const Icon(Icons.badge_outlined, size: 17),
-                    label: const Text('Join as a worker')),
+                    label: Text(tr('Join as a worker', 'தொழிலாளராகச் சேர்'))),
               ]),
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 8, children: [
@@ -4276,7 +4277,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                               Icon(Iconsax.calendar_remove,
                                   size: 46, color: fore(green)),
                               SizedBox(height: 12),
-                              Text('No service bookings yet.',
+                              Text(tr('No service bookings yet.', 'சேவை முன்பதிவுகள் இன்னும் இல்லை.'),
                                   textAlign: TextAlign.center),
                             ])
                       : ListView.builder(
@@ -4397,13 +4398,13 @@ class _WorkScreenState extends State<WorkScreen> {
         title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Work in Nagercoil',
+              Text(tr('Work in Nagercoil', 'நாகர்கோவிலில் வேலை'),
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              Text('Local jobs, services and flexible work',
+              Text(tr('Local jobs, services and flexible work', 'உள்ளூர் வேலைகளும் சேவைகளும்'),
                   style: TextStyle(fontSize: 11.5, color: fore(Colors.black54))),
             ]),
         actions: [
-          IconButton(tooltip: 'My posts', icon: const Icon(Icons.list_alt_rounded), onPressed: () async {
+          IconButton(tooltip: tr('My posts', 'என் பதிவுகள்'), icon: const Icon(Icons.list_alt_rounded), onPressed: () async {
             if (await ensureSignedIn(context) && context.mounted) {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => const MyListingsScreen()));
             }
@@ -4413,7 +4414,7 @@ class _WorkScreenState extends State<WorkScreen> {
       floatingActionButton: FloatingActionButton.extended(
           onPressed: () => postListing(context, job: true),
           icon: const Icon(Icons.add_rounded),
-          label: const Text('Post a job')),
+          label: Text(tr('Post a job', 'வேலையை அறிவி'))),
       body: ListView(padding: const EdgeInsets.only(bottom: 90), children: [
         SizedBox(
           height: 46,
@@ -4437,7 +4438,7 @@ class _WorkScreenState extends State<WorkScreen> {
             gradient: const LinearGradient(colors: [deepGreen, green]),
             borderRadius: BorderRadius.circular(15),
           ),
-          child: const Row(children: [
+          child: Row(children: [
             CircleAvatar(
                 backgroundColor: Colors.white24,
                 foregroundColor: Colors.white,
@@ -4447,10 +4448,10 @@ class _WorkScreenState extends State<WorkScreen> {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                  Text('Nagercoil opportunities',
+                  Text(tr('Nagercoil opportunities', 'நாகர்கோவில் வாய்ப்புகள்'),
                       style: TextStyle(
                           color: Colors.white, fontWeight: FontWeight.w800)),
-                  Text('Jobs and part-time work near you',
+                  Text(tr('Jobs and part-time work near you', 'அருகிலுள்ள முழுநேர, பகுதிநேர வேலைகள்'),
                       style: TextStyle(color: Colors.white70, fontSize: 11)),
                 ])),
           ]),
@@ -4465,8 +4466,8 @@ class _WorkScreenState extends State<WorkScreen> {
         if (visible.isEmpty)
           EmptyNote(
               icon: Icons.work_rounded,
-              title: 'No local jobs posted yet',
-              body: 'Until employers post here, use the official job sites.',
+              title: tr('No local jobs posted yet', 'உள்ளூர் வேலைகள் இன்னும் இல்லை'),
+              body: tr('Until employers post here, use the official job sites.', 'முதலாளிகள் பதிவிடும் வரை அரசு வேலைவாய்ப்புத் தளங்களைப் பயன்படுத்துங்கள்.'),
               actions: [
                 ('Tamil Nadu employment office',
                     () => openLink('https://www.tnvelaivaaippu.gov.in/')),
@@ -4514,7 +4515,7 @@ class _WorkCard extends StatelessWidget {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 CircleAvatar(radius: 27, child: Icon(item.icon)),
                 const SizedBox(height: 10),
-                Text(item.title,
+                Text(tx(item.title),
                     style: const TextStyle(
                         fontSize: 17, fontWeight: FontWeight.w800)),
                 Text('${item.company} · ${item.locality}',
@@ -4542,7 +4543,7 @@ class _WorkCard extends StatelessWidget {
                   OutlinedButton.icon(
                       onPressed: () => applyForJob(context, item.applyId, item.title),
                       icon: const Icon(Icons.send_rounded),
-                      label: const Text('Apply in the app')),
+                      label: Text(tr('Apply in the app', 'செயலியில் விண்ணப்பி'))),
                 ],
               ]),
             ),
@@ -4560,7 +4561,7 @@ class _WorkCard extends StatelessWidget {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                    Text(item.title,
+                    Text(tx(item.title),
                         style: const TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w800)),
                     Text('${item.company} · ${item.locality}',
@@ -4676,7 +4677,7 @@ class _MapScreenState extends State<MapScreen> {
               title: Row(children: [
                 Icon(Iconsax.map_1, color: pulse),
                 SizedBox(width: 9),
-                Text('Kumari Guide',
+                Text(tr('Kumari Guide', 'குமரி வழிகாட்டி'),
                     style: TextStyle(color: fore(ink), fontWeight: FontWeight.w900)),
               ]),
               actions: [
@@ -4686,7 +4687,7 @@ class _MapScreenState extends State<MapScreen> {
                     onChanged: (value) => setState(() => query = value),
                     style: TextStyle(color: fore(ink)),
                     decoration: InputDecoration(
-                        hintText: 'Search places in Kumari',
+                        hintText: tr('Search places in Kumari', 'குமரியில் இடங்களைத் தேடு'),
                         hintStyle: TextStyle(color: fore(Colors.black45)),
                         prefixIcon:
                             Icon(Iconsax.search_normal, color: fore(Colors.black54)),
@@ -4694,7 +4695,7 @@ class _MapScreenState extends State<MapScreen> {
                   ),
                 ),
                 IconButton(
-                    tooltip: 'Add a place',
+                    tooltip: tr('Add a place', 'ஓர் இடத்தைச் சேர்'),
                     onPressed: _openAdd,
                     icon: Icon(Icons.add_location_alt_outlined,
                         color: fore(ink))),
@@ -4779,9 +4780,9 @@ class _MapScreenState extends State<MapScreen> {
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Explore Kumari',
+              Text(tr('Explore Kumari', 'குமரியைச் சுற்றிப் பார்'),
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              Text('Places, shops & markets',
+              Text(tr('Places, shops & markets', 'இடங்கள், கடைகள், சந்தைகள்'),
                   style: TextStyle(fontSize: 11.5, color: fore(Colors.black54))),
             ],
           ),
@@ -4794,14 +4795,14 @@ class _MapScreenState extends State<MapScreen> {
                 Expanded(
                   child: TextField(
                     onChanged: (value) => setState(() => query = value),
-                    decoration: const InputDecoration(
-                        hintText: 'Search shops, schools, offices, places…',
+                    decoration: InputDecoration(
+                        hintText: tr('Search shops, schools, offices, places…', 'கடை, பள்ளி, அலுவலகம், இடம் தேடுங்கள்…'),
                         prefixIcon: Icon(Icons.search)),
                   ),
                 ),
                 const SizedBox(width: 8),
                 IconButton.filledTonal(
-                    tooltip: 'Add a place',
+                    tooltip: tr('Add a place', 'ஓர் இடத்தைச் சேர்'),
                     onPressed: _openAdd,
                     icon: const Icon(Icons.add_location_alt_outlined)),
               ]),
@@ -4873,7 +4874,7 @@ class _MapScreenState extends State<MapScreen> {
                       child: Row(children: [
                         Icon(Icons.waves, size: 15, color: fore(Color(0xFF32879A))),
                         SizedBox(width: 4),
-                        Text('INDIAN OCEAN',
+                        Text(tr('INDIAN OCEAN', 'இந்தியப் பெருங்கடல்'),
                             style: TextStyle(
                                 fontSize: 10,
                                 color: fore(Color(0xFF32879A)),
@@ -4939,7 +4940,7 @@ class _MapScreenState extends State<MapScreen> {
             if (visible.length > 150)
               Padding(
                 padding: EdgeInsets.all(14),
-                child: Text('Showing the first 150. Search or pick a category to narrow down.',
+                child: Text(tr('Showing the first 150. Search or pick a category to narrow down.', 'முதல் 150 காட்டப்படுகின்றன. தேடவும் அல்லது வகையைத் தேர்வு செய்யவும்.'),
                     style: TextStyle(fontSize: 12, color: fore(Colors.black54))),
               ),
             const SizedBox(height: 18),
@@ -5105,7 +5106,7 @@ class _LiveMapCanvasState extends State<_LiveMapCanvas> {
                     width: 24,
                     height: 24,
                     child: Semantics(
-                      label: 'You are here',
+                      label: tr('You are here', 'நீங்கள் இங்கே'),
                       child: Container(
                           decoration: BoxDecoration(
                               color: const Color(0xFF2563EB),
@@ -5151,10 +5152,10 @@ class _LiveMapCanvasState extends State<_LiveMapCanvas> {
             decoration: BoxDecoration(
                 color: const Color(0xE6171A1C),
                 borderRadius: BorderRadius.circular(10)),
-            child: const Row(children: [
+            child: Row(children: [
               Icon(Iconsax.map_1, color: aqua, size: 15),
               SizedBox(width: 6),
-              Text('LIVE KUMARI MAP',
+              Text(tr('LIVE KUMARI MAP', 'குமரி வரைபடம்'),
                   style: TextStyle(
                       color: Colors.white,
                       fontSize: 10,
@@ -5322,10 +5323,10 @@ class _DesktopMapCanvas extends StatelessWidget {
                 ),
               );
             }),
-            const Positioned(
+            Positioned(
                 left: 18,
                 top: 18,
-                child: Text('KANYAKUMARI DISTRICT',
+                child: Text(tr('KANYAKUMARI DISTRICT', 'கன்னியாகுமரி மாவட்டம்'),
                     style: TextStyle(
                         color: Colors.white38,
                         fontSize: 11,
@@ -5371,10 +5372,10 @@ class _DesktopMapCanvas extends StatelessWidget {
                 decoration: BoxDecoration(
                     color: const Color(0xDD171A1C),
                     borderRadius: BorderRadius.circular(10)),
-                child: const Row(children: [
+                child: Row(children: [
                   Icon(Iconsax.map_1, color: aqua, size: 15),
                   SizedBox(width: 6),
-                  Text('Explore map',
+                  Text(tr('Explore map', 'வரைபடத்தைப் பார்'),
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: 11,
@@ -5543,7 +5544,7 @@ class PlaceDetailScreen extends StatelessWidget {
                                 'https://www.google.com/maps/dir/?api=1&destination=${place.mapPoint.latitude},${place.mapPoint.longitude}'),
                             mode: LaunchMode.externalApplication),
                         icon: const Icon(Icons.directions_outlined),
-                        label: const Text('Directions'))),
+                        label: Text(tr('Directions', 'வழி')))),
                 const SizedBox(width: 8),
                 Expanded(
                     child: SavePlaceButton(place.id)),
@@ -5568,14 +5569,14 @@ class PlaceDetailScreen extends StatelessWidget {
                       onPressed: () => launchUrl(Uri.parse(place.website!),
                           mode: LaunchMode.externalApplication),
                       icon: const Icon(Icons.language, size: 18),
-                      label: const Text('Website')),
+                      label: Text(tr('Website', 'இணையதளம்'))),
                 if (place.videoUrl != null &&
                     place.videoUrl!.startsWith('https://'))
                   TextButton.icon(
                       onPressed: () => launchUrl(Uri.parse(place.videoUrl!),
                           mode: LaunchMode.externalApplication),
                       icon: const Icon(Icons.play_circle_outline, size: 18),
-                      label: const Text('Watch video')),
+                      label: Text(tr('Watch video', 'காணொளி பார்'))),
               ]),
               const SizedBox(height: 20),
               _PlaceReviews(placeId: place.id),
@@ -5659,15 +5660,15 @@ class _PlaceReviewsState extends State<_PlaceReviews> {
     final items = reviews;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        const Expanded(
-          child: Text('Visitor reviews',
+        Expanded(
+          child: Text(tr('Visitor reviews', 'பார்வையாளர் கருத்துகள்'),
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         ),
         if (canReview)
           TextButton.icon(
               onPressed: _write,
               icon: const Icon(Icons.rate_review_outlined, size: 18),
-              label: const Text('Write a review')),
+              label: Text(tr('Write a review', 'கருத்து எழுது'))),
       ]),
       const SizedBox(height: 6),
       if (error != null)
@@ -5737,7 +5738,7 @@ class _ReviewSheetState extends State<_ReviewSheet> {
         padding: EdgeInsets.fromLTRB(
             18, 4, 18, 18 + MediaQuery.viewInsetsOf(context).bottom),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Rate this place',
+          Text(tr('Rate this place', 'இந்த இடத்தை மதிப்பிடு'),
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -5754,7 +5755,7 @@ class _ReviewSheetState extends State<_ReviewSheet> {
             maxLines: 3,
             maxLength: 1000,
             decoration:
-                const InputDecoration(hintText: 'What was it like?'),
+                InputDecoration(hintText: tr('What was it like?', 'எப்படி இருந்தது?')),
           ),
           if (error != null)
             Padding(
@@ -5947,20 +5948,20 @@ class _ReelsScreenState extends State<ReelsScreen> {
             Row(children: [
               if (!widget.embedded)
                 IconButton(
-                    tooltip: 'Back',
+                    tooltip: tr('Back', 'பின்செல்'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.arrow_back,
                         color: Colors.white, size: 28))
               else
                 const SizedBox(width: 12),
-              const Expanded(
-                  child: Text('Kumari in photos',
+              Expanded(
+                  child: Text(tr('Kumari in photos', 'படங்களில் குமரி'),
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: 20,
                           fontWeight: FontWeight.w900))),
               IconButton(
-                  tooltip: 'Share a photo',
+                  tooltip: tr('Share a photo', 'படம் பகிர்'),
                   onPressed: () => openSharePhoto(context),
                   icon: const Icon(Icons.camera_alt_outlined,
                       color: Colors.white, size: 27)),
@@ -6033,7 +6034,7 @@ class ReelItem extends StatelessWidget {
                         MaterialPageRoute(
                             builder: (_) => SpotDetailScreen(spot))),
                     icon: const Icon(Icons.location_on_rounded, size: 18),
-                    label: const Text('See this place')),
+                    label: Text(tr('See this place', 'இந்த இடத்தைப் பார்'))),
                 const SizedBox(height: 10),
                 Text('Photo: ${photo.credit}',
                     style:

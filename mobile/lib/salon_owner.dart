@@ -1132,29 +1132,29 @@ class _ReviewSalonsScreenState extends State<ReviewSalonsScreen> {
   Widget _buttons(String kind, String id) =>
       Wrap(spacing: 8, runSpacing: 8, children: [
         FilledButton(
-            onPressed: () => _decide(kind, id, true), child: const Text('Approve')),
+            onPressed: () => _decide(kind, id, true), child: Text(tr('Approve', 'ஒப்புதல்'))),
         OutlinedButton(
-            onPressed: () => _decide(kind, id, false), child: const Text('Reject')),
+            onPressed: () => _decide(kind, id, false), child: Text(tr('Reject', 'நிராகரி'))),
       ]);
 
   @override
   Widget build(BuildContext context) {
     final salons = _salons;
-    return SalonPage(title: 'Review shops', onRefresh: _load, children: [
+    return SalonPage(title: tr('Review shops', 'கடைகளைச் சரிபார்'), onRefresh: _load, children: [
       if (_error.isNotEmpty)
         EmptyNote(
             icon: Icons.wifi_off_rounded,
-            title: 'This did not load',
+            title: tr('This did not load', 'இது ஏற்றப்படவில்லை'),
             body: _error,
             actions: [('Try again', _load)])
       else if (salons == null)
         const Center(child: CircularProgressIndicator())
       else ...[
         if (salons.isEmpty && _claims.isEmpty)
-          const EmptyNote(
+          EmptyNote(
               icon: Icons.fact_check_rounded,
-              title: 'Nothing is waiting',
-              body: 'New shops, salons and owner requests will show here.'),
+              title: tr('Nothing is waiting', 'காத்திருப்பவை எதுவும் இல்லை'),
+              body: tr('New shops, salons and owner requests will show here.', 'புதிய கடைகள், முடிதிருத்தகங்கள், உரிமையாளர் கோரிக்கைகள் இங்கே தெரியும்.')),
         for (final c in _claims)
           SalonBox(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1177,7 +1177,7 @@ class _ReviewSalonsScreenState extends State<ReviewSalonsScreen> {
                 TextButton.icon(
                     onPressed: () => dial('${c['salon_phone']}'),
                     icon: const Icon(Icons.call_rounded, size: 18),
-                    label: const Text('Call the listed number')),
+                    label: Text(tr('Call the listed number', 'பட்டியலில் உள்ள எண்ணை அழை'))),
               _buttons('salon-claims', '${c['id']}'),
             ]),
           ),
@@ -1195,16 +1195,16 @@ class _ReviewSalonsScreenState extends State<ReviewSalonsScreen> {
                         color: fore(Color(0xFF8A3208)))),
                 TextButton(
                     onPressed: () => openLink(foodSafetySite),
-                    child: const Text('Open the official site (FoSCoS)')),
+                    child: Text(tr('Open the official site (FoSCoS)', 'அதிகாரப்பூர்வ தளத்தைத் திற (FoSCoS)'))),
               ],
               Text(
                   '${kindName(s.kind)}\n${s.address}, ${s.area}\n${s.phone}${s.about.isEmpty ? '' : '\n\n${s.about}'}\n\n${s.services.map((v) => '${v.name} ₹${v.price}').join(', ')}',
                   style: const TextStyle(fontSize: 14.5, height: 1.5)),
               Wrap(children: [
                 TextButton(
-                    onPressed: () => salonRoute(s), child: const Text('See on map')),
+                    onPressed: () => salonRoute(s), child: Text(tr('See on map', 'வரைபடத்தில் பார்'))),
                 TextButton(
-                    onPressed: () => dial(s.phone), child: const Text('Call')),
+                    onPressed: () => dial(s.phone), child: Text(tr('Call', 'அழை'))),
               ]),
               _buttons('salons', s.id),
             ]),

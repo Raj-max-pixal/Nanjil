@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'core/api_client.dart';
 import 'ui/gen_z.dart';
 import 'theme.dart';
+import 'city_prefs.dart';
 
 /// A place the planner can route through.
 class PlannerStop {
@@ -185,11 +186,11 @@ class _DayPlannerScreenState extends State<DayPlannerScreen> {
     final totalKm = steps.fold<double>(0, (a, s) => a + s.legKm);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: const Text('Plan my day')),
+      appBar: AppBar(title: Text(tr('Plan my day', 'என் நாளைத் திட்டமிடு'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(14, 4, 14, 30),
         children: [
-          const Text('Start from',
+          Text(tr('Start from', 'தொடங்கும் இடம்'),
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
           const SizedBox(height: 6),
           Wrap(spacing: 7, runSpacing: 4, children: [
@@ -201,7 +202,7 @@ class _DayPlannerScreenState extends State<DayPlannerScreen> {
               ),
           ]),
           const SizedBox(height: 12),
-          const Text('Your vibe',
+          Text(tr('Your vibe', 'உங்கள் விருப்பம்'),
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
           const SizedBox(height: 6),
           Wrap(spacing: 7, children: [
@@ -242,7 +243,7 @@ class _DayPlannerScreenState extends State<DayPlannerScreen> {
                       backgroundColor: paint(Colors.white),
                       foregroundColor: genZViolet),
                   onPressed: () => _openRoute(steps),
-                  child: const Text('Open in Maps'),
+                  child: Text(tr('Open in Maps', 'வரைபடத்தில் திற')),
                 ),
             ]),
           ),
@@ -293,7 +294,7 @@ class _DayPlannerScreenState extends State<DayPlannerScreen> {
                                     style: TextStyle(
                                         fontSize: 12, color: fore(Colors.black54))),
                               ] else
-                                Text('Nothing nearby in the directory yet',
+                                Text(tr('Nothing nearby in the directory yet', 'அருகில் இன்னும் பட்டியலில் எதுவும் இல்லை'),
                                     style: TextStyle(
                                         fontSize: 12, color: fore(Colors.black54))),
                             ]),

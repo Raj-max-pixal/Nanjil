@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'ui/gen_z.dart';
 import 'share_location.dart';
 import 'theme.dart';
+import 'city_prefs.dart';
 
 class _Helpline {
   final String number;
@@ -63,7 +64,7 @@ class HelplinesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: const Text('Emergency helplines')),
+        appBar: AppBar(title: Text(tr('Emergency helplines', 'அவசர உதவி எண்கள்'))),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(14, 6, 14, 30),
           children: [
@@ -84,9 +85,9 @@ class HelplinesScreen extends StatelessWidget {
                 child: Row(children: [
                   const Icon(Icons.sos_rounded, color: Colors.white, size: 38),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                        'In danger? Call 112 first. It reaches police, fire and ambulance.',
+                        tr('In danger? Call 112 first. It reaches police, fire and ambulance.', 'ஆபத்தில் உள்ளீர்களா? முதலில் 112 அழைக்கவும். காவல், தீயணைப்பு, ஆம்புலன்ஸ் அனைத்தையும் அடையும்.'),
                         style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w800,
@@ -97,7 +98,7 @@ class HelplinesScreen extends StatelessWidget {
                         backgroundColor: paint(Colors.white),
                         foregroundColor: fore(Color(0xFFDC2626))),
                     onPressed: () => _call(context, '112'),
-                    child: const Text('Call 112'),
+                    child: Text(tr('Call 112', '112 அழை')),
                   ),
                 ]),
               ),
@@ -165,7 +166,7 @@ class HelplinesScreen extends StatelessWidget {
             Padding(
               padding: EdgeInsets.only(top: 6),
               child: Text(
-                  'National, state and Kanniyakumari district numbers. Calls are placed by your phone, not by this app.',
+                  tr('National, state and Kanniyakumari district numbers. Calls are placed by your phone, not by this app.', 'தேசிய, மாநில, கன்னியாகுமரி மாவட்ட எண்கள். அழைப்பு உங்கள் தொலைபேசி மூலமே செல்கிறது, செயலி மூலம் அல்ல.'),
                   style: TextStyle(fontSize: 12, color: fore(Colors.black54))),
             ),
           ],
