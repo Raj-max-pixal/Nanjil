@@ -34,6 +34,7 @@ import 'home_food.dart';
 import 'join_city_screen.dart';
 import 'forgot.dart';
 import 'listings.dart';
+import 'assistant.dart';
 import 'resume.dart';
 import 'livelihoods.dart';
 import 'listings_data.dart';
@@ -2326,6 +2327,8 @@ class KumariHubScreen extends StatelessWidget {
         Icons.park_rounded, Color(0xFF15803D), false),
     _HubFeature('Sea & rain', 'Waves, wind and rain for the harbours',
         Icons.waves_rounded, Color(0xFF0E7490), false),
+    _HubFeature('Ask Kumari', 'Ask a question, get an answer from the app',
+        Icons.question_answer_rounded, Color(0xFF7C3AED), false),
     _HubFeature('Farm, sea and volunteering', 'Helplines and sites for farmers and fishermen',
         Icons.agriculture_rounded, Color(0xFF3F6212), false),
     _HubFeature('Resume and careers', 'Make a resume, find training and internships',
@@ -2370,6 +2373,7 @@ class KumariHubScreen extends StatelessWidget {
       'City problems' => const ProblemsScreen(),
       'Charity' => const CharityScreen(),
       'Resume and careers' => const ResumeScreen(),
+      'Ask Kumari' => AssistantScreen(items: searchIndex),
       'Farm, sea and volunteering' => const LivelihoodsScreen(),
       'Sea & rain' => const SeaScreen(),
       'Hospitals' => const ShopsScreen(kind: 'hospital'),
@@ -2729,6 +2733,9 @@ const _placeWords = {
 };
 
 final _appPages = <SearchItem>[
+  SearchItem('Ask Kumari', 'Ask a question, get an answer from the app', Icons.question_answer_rounded,
+      (c) => _go(c, AssistantScreen(items: searchIndex)),
+      words: 'assistant ask question help guide உதவியாளர் கேள்வி', weight: 11),
   SearchItem('Thiruvalluvar Statue in 3D', 'The statue, glass bridge and beach, in 4K', Icons.view_in_ar_rounded,
       (c) => launchUrl(Uri.parse(statueUrl)),
       words: '3d 4k valluvar statue beach kanyakumari திருவள்ளுவர் சிலை കടൽത്തീരം', weight: 12),
