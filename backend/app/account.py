@@ -14,6 +14,10 @@ from .food_share import release as release_food
 from .media_service import MEDIA_ROOT
 from .models import (
     AlertRecord,
+    BlockRecord,
+    JobRecord,
+    PollVoteRecord,
+    RentalRecord,
     PhoneRecord,
     BoardPostRecord,
     CharityRecord,
@@ -91,6 +95,10 @@ def erase(session: Session, user_id: str) -> None:
     session.execute(delete(UserProfileRecord).where(UserProfileRecord.user_id == user_id))
     session.execute(delete(ChatMessageRecord).where(or_(ChatMessageRecord.sender_id == user_id, ChatMessageRecord.recipient_id == user_id)))
     session.execute(delete(PresenceRecord).where(PresenceRecord.user_id == user_id))
+    session.execute(delete(BlockRecord).where(or_(BlockRecord.blocker_id == user_id, BlockRecord.blocked_id == user_id)))
+    session.execute(delete(PollVoteRecord).where(PollVoteRecord.user_id == user_id))
+    session.execute(delete(JobRecord).where(JobRecord.posted_by == user_id))
+    session.execute(delete(RentalRecord).where(RentalRecord.posted_by == user_id))
     session.execute(delete(PhoneRecord).where(PhoneRecord.user_id == user_id))
     # Their name also stands in alerts other people got.
     session.execute(delete(AlertRecord).where(AlertRecord.code.in_(("message", "follow")), cast(AlertRecord.data, String).contains(user_id)))

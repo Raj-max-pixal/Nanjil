@@ -255,6 +255,7 @@ class JobListing(BaseModel):
     pay: str
     description: str
     is_verified: bool
+    phone: str = ""
 
 
 class RentalListing(BaseModel):
@@ -267,6 +268,7 @@ class RentalListing(BaseModel):
     contact_name: str
     is_verified: bool
     is_available: bool
+    phone: str = ""
 
 
 class LocalEvent(BaseModel):

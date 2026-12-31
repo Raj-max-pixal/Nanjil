@@ -27,6 +27,12 @@ String _clock(Object? iso) {
 
 void _open(BuildContext context, Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
 
+/// The list of chats, after sign-in.
+Future<void> openMessages(BuildContext context) async {
+  if (!await ensureSignedIn(context) || !context.mounted) return;
+  await Navigator.push(context, MaterialPageRoute(builder: (_) => const FriendsScreen()));
+}
+
 class FriendsScreen extends StatefulWidget {
   const FriendsScreen({super.key});
   @override
@@ -100,6 +106,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
           if (_error != null) SalonBox(child: Text(_error!)),
           if (_friends == null && _error == null) const Center(child: CircularProgressIndicator()),
           if (_friends != null && _friends!.isEmpty) Text(tr('No friends yet.', 'இன்னும் நண்பர்கள் இல்லை.'), style: _small),
+          TextButton(onPressed: () => _open(context, const BlockedScreen()), child: Text(tr('People you blocked', 'நீங்கள் தடுத்தவர்கள்'))),
           for (final f in _friends ?? const <Map<String, dynamic>>[])
             ListTile(
               leading: Avatar('${(f['user'] as Map)['name']}', null),
@@ -110,6 +117,86 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 await Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen('${(f['user'] as Map)['id']}', '${(f['user'] as Map)['name']}')));
                 if (mounted) await _load();
               },
+            ),
+        ],
+      );
+}
+
+/// Asks first, then blocks. True when the person is now blocked.
+Future<bool> blockPerson(BuildContext context, String userId, String name) async {
+  final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+            title: Text(tr('Block $name?', '$name-ஐத் தடுக்கவா?')),
+            content: Text(tr('They will not be able to follow or message you.', 'அவர் உங்களைப் பின்தொடரவோ செய்தி அனுப்பவோ முடியாது.')),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Cancel', 'ரத்து'))),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Block', 'தடு'))),
+            ],
+          ));
+  if (yes != true) return false;
+  try {
+    await ApiClient.instance.setBlocked(userId, true);
+    if (context.mounted) saySalon(context, tr('Blocked.', 'தடுக்கப்பட்டார்.'));
+    return true;
+  } catch (e) {
+    if (context.mounted) saySalon(context, salonError(e));
+    return false;
+  }
+}
+
+class BlockedScreen extends StatefulWidget {
+  const BlockedScreen({super.key});
+  @override
+  State<BlockedScreen> createState() => _BlockedScreenState();
+}
+
+class _BlockedScreenState extends State<BlockedScreen> {
+  List<Map<String, dynamic>>? _people;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final people = await ApiClient.instance.getBlocked();
+      if (mounted) {
+        setState(() {
+          _people = people;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = salonError(e));
+    }
+  }
+
+  Future<void> _unblock(String id) async {
+    try {
+      await ApiClient.instance.setBlocked(id, false);
+      await _load();
+    } catch (e) {
+      if (mounted) saySalon(context, salonError(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SalonPage(
+        title: tr('People you blocked', 'நீங்கள் தடுத்தவர்கள்'),
+        children: [
+          if (_error != null) SalonBox(child: Text(_error!)),
+          if (_people == null && _error == null) const Center(child: CircularProgressIndicator()),
+          if (_people != null && _people!.isEmpty) Text(tr('You have not blocked anyone.', 'நீங்கள் யாரையும் தடுக்கவில்லை.'), style: _small),
+          for (final p in _people ?? const <Map<String, dynamic>>[])
+            ListTile(
+              leading: Avatar('${p['name']}', null),
+              title: Text('${p['name']}'),
+              subtitle: Text('@${p['username']}'),
+              trailing: TextButton(onPressed: () => _unblock('${p['id']}'), child: Text(tr('Unblock', 'தடை நீக்கு'))),
             ),
         ],
       );
@@ -201,7 +288,14 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(widget.name)),
+        appBar: AppBar(title: Text(widget.name), actions: [
+          IconButton(
+              tooltip: tr('Block', 'தடு'),
+              icon: const Icon(Icons.block_rounded),
+              onPressed: () async {
+                if (await blockPerson(context, widget.userId, widget.name) && context.mounted) Navigator.pop(context);
+              }),
+        ]),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),

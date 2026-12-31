@@ -247,6 +247,9 @@ class JobRecord(Base):
     description: Mapped[str] = mapped_column(Text)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    posted_by: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    phone: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    status: Mapped[str] = mapped_column(String(12), default="approved", server_default="approved", index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now
     )
@@ -264,6 +267,9 @@ class RentalRecord(Base):
     contact_name: Mapped[str] = mapped_column(String(100))
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     is_available: Mapped[bool] = mapped_column(Boolean, default=True)
+    posted_by: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    phone: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    status: Mapped[str] = mapped_column(String(12), default="approved", server_default="approved", index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now
     )
@@ -964,3 +970,31 @@ class PresenceRecord(Base):
     lat: Mapped[float] = mapped_column(Float)
     lng: Mapped[float] = mapped_column(Float)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class BlockRecord(Base):
+    """One person has blocked another: no follows or messages between them."""
+
+    __tablename__ = "blocks_app"
+
+    blocker_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True)
+    blocked_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class PollRecord(Base):
+    __tablename__ = "polls_app"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    question: Mapped[str] = mapped_column(String(200))
+    options: Mapped[list] = mapped_column(JSON)
+    closes_on: Mapped[date] = mapped_column(Date, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class PollVoteRecord(Base):
+    __tablename__ = "poll_votes_app"
+
+    poll_id: Mapped[str] = mapped_column(ForeignKey("polls_app.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True, index=True)
+    choice: Mapped[int] = mapped_column(Integer)

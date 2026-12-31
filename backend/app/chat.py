@@ -15,6 +15,7 @@ from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from .alerts import message_alert
+from .blocks import blocked_between
 from .db import get_session
 from .models import ChatMessageRecord, FollowRecord, PresenceRecord, ServiceBookingRecord, ServiceProviderRecord, UserRecord
 from .problems import _error
@@ -86,6 +87,8 @@ def _friend_ids(session: Session, me: str) -> list[str]:
 
 def _friend(session: Session, me: str, other: str) -> None:
     person = session.get(UserRecord, other)
+    if blocked_between(session, me, other):
+        raise _error(status.HTTP_403_FORBIDDEN, "blocked", "You can't message this person.")
     friends = session.get(FollowRecord, (me, other)) and session.get(FollowRecord, (other, me))
     if person is None or not person.is_active or not (friends or _working_together(session, me, other)):
         raise _error(status.HTTP_403_FORBIDDEN, "not_friends", "You can message someone once you both follow each other.")

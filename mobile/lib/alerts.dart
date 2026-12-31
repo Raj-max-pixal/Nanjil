@@ -17,6 +17,7 @@ import 'profiles.dart';
 import 'salon_booking.dart';
 import 'salon_owner.dart';
 import 'salons.dart';
+import 'listings.dart';
 import 'ui/auth_prompt.dart';
 
 /// Opens the page an alert is about.
@@ -87,6 +88,7 @@ Future<void> openAlertPage(BuildContext context, String go) async {
     'desk' => const SalonDeskScreen(),
     'review' => const ReviewSalonsScreen(),
     'event-mine' => const EventsScreen(mine: true),
+    'listing-mine' => const MyListingsScreen(),
     'event-review' => const ReviewEventsScreen(),
     'problem-mine' => const ProblemsScreen(mine: true),
     'problem-review' => const ReviewProblemsScreen(),

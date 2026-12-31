@@ -334,8 +334,10 @@ class ThreadSummary {
 class JobSummary {
   final String id, title, company, category, locality, pay, description;
   final bool verified;
+  final String phone;
   const JobSummary(this.id, this.title, this.company, this.category,
-      this.locality, this.pay, this.description, this.verified);
+      this.locality, this.pay, this.description, this.verified,
+      [this.phone = '']);
   factory JobSummary.fromJson(Map<String, dynamic> json) => JobSummary(
       json['id'] as String,
       json['title'] as String,
@@ -344,14 +346,17 @@ class JobSummary {
       json['locality'] as String,
       json['pay'] as String,
       json['description'] as String,
-      json['is_verified'] as bool? ?? false);
+      json['is_verified'] as bool? ?? false,
+      json['phone'] as String? ?? '');
 }
 
 class RentalSummary {
   final String id, title, type, locality, price, details, contactName;
   final bool verified, available;
+  final String phone;
   const RentalSummary(this.id, this.title, this.type, this.locality, this.price,
-      this.details, this.contactName, this.verified, this.available);
+      this.details, this.contactName, this.verified, this.available,
+      [this.phone = '']);
   factory RentalSummary.fromJson(Map<String, dynamic> json) => RentalSummary(
       json['id'] as String,
       json['title'] as String,
@@ -361,7 +366,8 @@ class RentalSummary {
       json['details'] as String,
       json['contact_name'] as String,
       json['is_verified'] as bool? ?? false,
-      json['is_available'] as bool? ?? false);
+      json['is_available'] as bool? ?? false,
+      json['phone'] as String? ?? '');
 }
 
 class NewsSummary {
@@ -622,6 +628,22 @@ class ApiClient {
       _authorized('GET', '/people/${Uri.encodeComponent(username.replaceAll('@', ''))}');
 
   Future<Map<String, dynamic>> getFriends() => _authorized('GET', '/friends');
+
+  Future<List<Map<String, dynamic>>> getBlocked() => _authorizedList('/blocks');
+
+  Future<void> setBlocked(String userId, bool on) => _authorized(on ? 'PUT' : 'DELETE', '/users/$userId/block');
+
+  Future<void> postListing({required bool job, required Map<String, dynamic> fields}) =>
+      _authorized('POST', job ? '/work' : '/rentals', body: fields);
+
+  Future<List<Map<String, dynamic>>> myListings() => _authorizedList('/listings/mine');
+
+  Future<void> removeListing(String kind, String id) => _authorized('DELETE', '/listings/$kind/$id');
+
+  Future<List<Map<String, dynamic>>> getPolls() async =>
+      await hasSessionSafe() ? _authorizedList('/polls') : _getList('/polls');
+
+  Future<void> votePoll(String id, int choice) => _authorized('POST', '/polls/$id/vote', body: {'choice': choice});
 
   Future<List<Map<String, dynamic>>> getChat(String userId) => _authorizedList('/chat/$userId');
 

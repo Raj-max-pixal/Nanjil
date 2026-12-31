@@ -28,6 +28,7 @@ import 'package:namma_kumari/green.dart';
 import 'package:namma_kumari/helplines_screen.dart';
 import 'package:namma_kumari/main.dart';
 import 'package:namma_kumari/notices.dart';
+import 'package:namma_kumari/polls.dart';
 import 'package:namma_kumari/prices.dart';
 import 'package:namma_kumari/problems.dart';
 import 'package:namma_kumari/profiles.dart';
@@ -56,7 +57,7 @@ final pages = <String, Widget Function()>{
     '@fm': () => const FmScreen(),
     '@charity': () => const CharityScreen(),
     '@green': () => const GreenScreen(),
-    '@messages': () => const MessagesScreen(),
+    '@messages': () => const FriendsScreen(),
     '@chat': () => ChatScreen(friend, 'Bala Test'),
     '@friends-map': () => const FriendsMapScreen(),
     '@friends': () => const FriendsScreen(),
