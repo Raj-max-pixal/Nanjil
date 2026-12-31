@@ -34,6 +34,7 @@ import 'home_food.dart';
 import 'join_city_screen.dart';
 import 'forgot.dart';
 import 'listings.dart';
+import 'resume.dart';
 import 'livelihoods.dart';
 import 'listings_data.dart';
 import 'local_economy.dart';
@@ -2318,6 +2319,8 @@ class KumariHubScreen extends StatelessWidget {
         Icons.waves_rounded, Color(0xFF0E7490), false),
     _HubFeature('Farm, sea and volunteering', 'Helplines and sites for farmers and fishermen',
         Icons.agriculture_rounded, Color(0xFF3F6212), false),
+    _HubFeature('Resume and careers', 'Make a resume, find training and internships',
+        Icons.description_rounded, Color(0xFF1D4ED8), false),
     _HubFeature('Charity', 'Give function food to those who need it',
         Icons.volunteer_activism_rounded, Color(0xFF14532D), false),
     _HubFeature('Home food', 'Buy from neighbours, or cook and earn',
@@ -2357,6 +2360,7 @@ class KumariHubScreen extends StatelessWidget {
       'Home food' => const HomeFoodScreen(),
       'City problems' => const ProblemsScreen(),
       'Charity' => const CharityScreen(),
+      'Resume and careers' => const ResumeScreen(),
       'Farm, sea and volunteering' => const LivelihoodsScreen(),
       'Sea & rain' => const SeaScreen(),
       'Hospitals' => const ShopsScreen(kind: 'hospital'),
