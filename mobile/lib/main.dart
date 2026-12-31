@@ -450,6 +450,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool hidePassword = true;
   final username = TextEditingController();
   final password = TextEditingController();
+  final code = TextEditingController();
+  bool needsCode = false;
   final fullName = TextEditingController();
   final locality = TextEditingController(text: 'Nagercoil');
 
@@ -464,13 +466,14 @@ class _LoginScreenState extends State<LoginScreen> {
           locality: locality.text,
         );
       } else {
-        await ApiClient.instance.login(username.text, password.text);
+        await ApiClient.instance.login(username.text, password.text, code.text);
       }
       if (!mounted) return;
       Navigator.pushReplacement(
           context, MaterialPageRoute(builder: (_) => const AppShell()));
     } on ApiException catch (error) {
       if (!mounted) return;
+      if (error.message.contains('authenticator')) setState(() => needsCode = true);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(error.message)));
     } finally {
@@ -567,6 +570,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                       icon: Icon(hidePassword
                                           ? Icons.visibility_outlined
                                           : Icons.visibility_off_outlined)))),
+                          if (needsCode && !registerMode) ...[
+                            const SizedBox(height: 10),
+                            TextField(
+                                controller: code,
+                                decoration: const InputDecoration(prefixIcon: Icon(Icons.shield_outlined), hintText: 'Authenticator code')),
+                          ],
                           if (registerMode) ...[
                             const SizedBox(height: 10),
                             TextField(

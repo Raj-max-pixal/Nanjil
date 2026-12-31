@@ -126,6 +126,8 @@ class _AuthSheetState extends State<AuthSheet> {
   }
 
   final username = TextEditingController();
+  final code = TextEditingController();
+  bool needsCode = false;
   final password = TextEditingController();
   final fullName = TextEditingController();
   final locality = TextEditingController(text: 'Nagercoil');
@@ -179,11 +181,14 @@ class _AuthSheetState extends State<AuthSheet> {
           locality: locality.text.trim(),
         );
       } else {
-        await ApiClient.instance.login(username.text.trim(), password.text);
+        await ApiClient.instance.login(username.text.trim(), password.text, code.text);
       }
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (e) {
-      _toast(e.statusCode == 401
+      // Staff who turned on the second step are asked for their code.
+      final second = e.message.contains('authenticator');
+      if (second && mounted) setState(() => needsCode = true);
+      _toast(e.statusCode == 401 && !second
           ? 'Username or password is incorrect. New here? Tap Join first.'
           : e.message);
     } catch (_) {
@@ -419,6 +424,14 @@ class _AuthSheetState extends State<AuthSheet> {
                                 size: 19,
                                 color: const Color(0xB3FFFFFF)))),
                   ),
+                  if (needsCode && !join) ...[
+                    const SizedBox(height: 10),
+                    TextField(
+                        controller: code,
+                        style: const TextStyle(color: Colors.white),
+                        onSubmitted: (_) => _submit(),
+                        decoration: _field('Authenticator code', Icons.shield_outlined)),
+                  ],
                   if (join) ...[
                     const SizedBox(height: 10),
                     TextField(

@@ -1127,11 +1127,11 @@ class ApiClient {
     }
   }
 
-  Future<SessionUser> login(String username, String password) async {
+  Future<SessionUser> login(String username, String password, [String code = '']) async {
     final data = await _request(
       'POST',
       '/auth/login',
-      body: {'username': username.trim(), 'password': password},
+      body: {'username': username.trim(), 'password': password, if (code.trim().isNotEmpty) 'code': code.trim()},
     );
     await _saveTokens(data);
     currentUser = SessionUser.fromJson(data['user'] as Map<String, dynamic>);

@@ -30,6 +30,8 @@ from .blocks import blocked_between, router as blocks_router
 from .listings import router as listings_router
 from .polls import router as polls_router
 from .reset import router as reset_router
+from .twofactor import check_second_step, switch_off_for_admin
+from .twofactor import router as twofactor_router
 from .problems import no_phone_number, router as problems_router
 from .vault import router as vault_router
 from .city import CityPerson, CityPersonSubmit, CityRepository
@@ -43,6 +45,7 @@ async def lifespan(_: FastAPI):
     initialize_database()
     with session_factory() as session:
         secure_accounts(session)
+        switch_off_for_admin(session)
         seed_salons(session)
         seed_events(session)
         purge_board(session)
@@ -78,6 +81,7 @@ app.include_router(blocks_router)
 app.include_router(listings_router)
 app.include_router(polls_router)
 app.include_router(reset_router)
+app.include_router(twofactor_router)
 app.include_router(board_router)
 app.include_router(food_router)
 app.include_router(green_router)
@@ -105,6 +109,7 @@ def login(payload: LoginRequest, session: Annotated[Session, Depends(get_session
     user = authenticate(session, payload.username, payload.password)
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "invalid_credentials", "message": "Username or password is incorrect."})
+    check_second_step(session, user["id"], payload.code)
     access, refresh, expires_in = issue_tokens(session, user)
     return TokenPair(access_token=access, refresh_token=refresh, expires_in=expires_in, user=public_user(user))
 

@@ -1021,3 +1021,15 @@ class PasswordResetRecord(Base):
     code_hash: Mapped[str] = mapped_column(String(64))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     tries: Mapped[int] = mapped_column(default=0)
+
+
+class TwoFactorRecord(Base):
+    """A staff member's authenticator app secret."""
+
+    __tablename__ = "two_factor_app"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users_app.id", ondelete="CASCADE"), primary_key=True)
+    secret: Mapped[str] = mapped_column(String(64))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    recovery: Mapped[list[str]] = mapped_column(JSON, default=list)
+    last_step: Mapped[int] = mapped_column(Integer, default=0)

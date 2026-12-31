@@ -329,6 +329,7 @@ class ProfileUpdate(BaseModel):
 class LoginRequest(BaseModel):
     username: str
     password: str
+    code: str = Field(default="", max_length=20)
 
 
 class RefreshRequest(BaseModel):

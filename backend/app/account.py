@@ -18,6 +18,7 @@ from .models import (
     JobApplicationRecord,
     JobRecord,
     PasswordResetRecord,
+    TwoFactorRecord,
     PollVoteRecord,
     RentalRecord,
     PhoneRecord,
@@ -99,6 +100,7 @@ def erase(session: Session, user_id: str) -> None:
     session.execute(delete(PresenceRecord).where(PresenceRecord.user_id == user_id))
     session.execute(delete(BlockRecord).where(or_(BlockRecord.blocker_id == user_id, BlockRecord.blocked_id == user_id)))
     session.execute(delete(PollVoteRecord).where(PollVoteRecord.user_id == user_id))
+    session.execute(delete(TwoFactorRecord).where(TwoFactorRecord.user_id == user_id))
     session.execute(delete(PasswordResetRecord).where(PasswordResetRecord.user_id == user_id))
     session.execute(delete(JobApplicationRecord).where(or_(JobApplicationRecord.user_id == user_id,
         JobApplicationRecord.job_id.in_(select(JobRecord.id).where(JobRecord.posted_by == user_id)))))

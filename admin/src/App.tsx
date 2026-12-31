@@ -10,17 +10,19 @@ type Metrics = {active_users: number; open_complaints: number; resolution_rate: 
 function SignIn({onSignedIn}: {onSignedIn: (s: Session) => void}) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [second, setSecond] = useState(false);
   return <div className="signin">
     <form className="panel" onSubmit={async (e) => {
       e.preventDefault(); setBusy(true); setError('');
       const data = new FormData(e.currentTarget);
-      try { onSignedIn(await signIn(String(data.get('username')), String(data.get('password')))); }
-      catch (err) { setError(err instanceof TypeError ? 'Cannot reach the server. Wait a minute and try again.' : (err as Error).message); }
+      try { onSignedIn(await signIn(String(data.get('username')), String(data.get('password')), String(data.get('code') ?? ''))); }
+      catch (err) { if ((err as Error).message.includes('authenticator')) setSecond(true); setError(err instanceof TypeError ? 'Cannot reach the server. Wait a minute and try again.' : (err as Error).message); }
       finally { setBusy(false); }
     }}>
       <div className="brand"><img className="brandmark" src="/logo.png" alt=""/><div><strong>Naanjil</strong><span>Operations sign-in</span></div></div>
       <label className="field">Username<input name="username" autoComplete="username" required/></label>
       <label className="field">Password<input name="password" type="password" autoComplete="current-password" required/></label>
+      {second && <label className="field">Authenticator or recovery code<input name="code" autoComplete="one-time-code" autoFocus required/></label>}
       {error && <p role="alert" className="error">{error}</p>}
       <button className="primary full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
@@ -169,6 +171,37 @@ function PasswordCodes() {
   </section>;
 }
 
+function Security() {
+  const {data, error, reload} = useLoad<{enabled: boolean}>('/auth/2fa');
+  const [value, setValue] = useState('');
+  const [secret, setSecret] = useState<{secret: string; link: string} | null>(null);
+  const [recovery, setRecovery] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState('');
+  async function run(work: () => Promise<void>) {
+    setBusy(true); setFailed('');
+    try { await work(); setValue(''); await reload(); } catch (e) { setFailed((e as Error).message); }
+    setBusy(false);
+  }
+  const start = () => run(async () => setSecret(await ask('/auth/2fa/setup', {password: value})));
+  const on = () => run(async () => { setRecovery((await ask<{recovery_codes: string[]}>('/auth/2fa/enable', {code: value})).recovery_codes); setSecret(null); });
+  const off = () => run(async () => { await ask('/auth/2fa/disable', {code: value}); setRecovery([]); });
+  const step = data?.enabled ? 'on' : secret ? 'confirm' : 'password';
+  return <section className="panel queue">
+    <div className="panel-head"><h3>Second step at sign-in</h3></div>
+    <article className="card">
+      {error && <p className="error">{error}</p>}
+      {recovery.length > 0 && <div role="status"><h4>Save these recovery codes now</h4><p className="muted">Each works once if you lose your phone. They are not shown again.</p>{recovery.map((c) => <p key={c}><code>{c}</code></p>)}</div>}
+      {step === 'password' && <p>Ask for a code from an authenticator app each time you sign in. Enter your password to begin.</p>}
+      {step === 'confirm' && secret && <><p>In your authenticator app choose "Enter a setup key" and type this key, then enter the 6-digit code it shows.</p><p><code>{secret.secret}</code></p><p><a href={secret.link}>Or open it in the app on this device</a></p></>}
+      {step === 'on' && <p>It is on. To turn it off, enter a code from your app or a recovery code.</p>}
+      <input aria-label={step === 'password' ? 'Password' : 'Code'} placeholder={step === 'password' ? 'Password' : 'Code'} type={step === 'password' ? 'password' : 'text'} value={value} onChange={(e) => setValue(e.target.value)}/>
+      <div className="choices"><button className="primary" disabled={busy || !value} onClick={step === 'password' ? start : step === 'confirm' ? on : off}>{step === 'password' ? 'Set up' : step === 'confirm' ? 'Turn on' : 'Turn off'}</button></div>
+      {failed && <p className="error" role="alert">{failed}</p>}
+    </article>
+  </section>;
+}
+
 function ActivityLog() {
   const {data, error} = useLoad<{id: number; actor_username: string | null; action: string; target_type: string; target_id: string; created_at: string}[]>('/admin/audit-log');
   return <section className="panel queue">
@@ -185,7 +218,7 @@ function Dashboard({session, onSignOut}: {session: Session; onSignOut: () => voi
   const pages = [
     {name: 'Overview', icon: LayoutDashboard}, {name: 'Complaints', icon: ClipboardCheck},
     ...(admin ? [{name: 'Verifications', icon: FileBadge}, {name: 'Moderation', icon: ShieldCheck}, {name: 'Polls', icon: ClipboardCheck}, {name: 'Passwords', icon: ShieldCheck}] : []),
-    {name: 'Announcements', icon: Megaphone},
+    {name: 'Announcements', icon: Megaphone}, {name: 'Security', icon: ShieldCheck},
     ...(admin ? [{name: 'Activity log', icon: History}] : []),
   ];
   const [active, setActive] = useState('Overview');
@@ -208,6 +241,7 @@ function Dashboard({session, onSignOut}: {session: Session; onSignOut: () => voi
         {active === 'Moderation' && <Moderation/>}
         {active === 'Polls' && <Polls/>}
         {active === 'Passwords' && <PasswordCodes/>}
+        {active === 'Security' && <Security/>}
         {active === 'Announcements' && <Announcements/>}
         {active === 'Activity log' && <ActivityLog/>}
       </section>
