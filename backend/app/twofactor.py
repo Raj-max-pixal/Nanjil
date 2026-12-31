@@ -13,7 +13,7 @@ import struct
 import time
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -60,7 +60,8 @@ def _accept(record: TwoFactorRecord, code: str) -> bool:
 
 def check_second_step(session: Session, user_id: str, code: str) -> None:
     """Called after the password was right."""
-    record = session.get(TwoFactorRecord, user_id)
+    # Locked so that one code cannot be used by two sign-ins at once.
+    record = session.get(TwoFactorRecord, user_id, with_for_update=True)
     if record is None or not record.enabled:
         return
     if not code.strip():
@@ -124,7 +125,8 @@ def state(user: Staff, session: Db) -> State:
 
 
 @router.post("/setup", response_model=Setup)
-def setup(payload: Password, user: Staff, session: Db) -> Setup:
+def setup(payload: Password, user: Staff, session: Db, response: Response) -> Setup:
+    response.headers["Cache-Control"] = "no-store"
     _check_password(user, payload.password)
     record = session.get(TwoFactorRecord, user["id"])
     if record is not None and record.enabled:
@@ -138,12 +140,14 @@ def setup(payload: Password, user: Staff, session: Db) -> Setup:
 
 
 @router.post("/enable", response_model=Recovery)
-def enable(payload: Code, user: Staff, session: Db) -> Recovery:
+def enable(payload: Code, user: Staff, session: Db, response: Response) -> Recovery:
+    response.headers["Cache-Control"] = "no-store"
     twofactor_limiter.check(user["id"])
     record = session.get(TwoFactorRecord, user["id"])
     if record is None or record.enabled or not _accept(record, payload.code):
         raise _error(400, "two_factor_wrong", "That code is not right. Check the time on your phone and try again.")
-    codes = [f"{secrets.token_hex(3)}-{secrets.token_hex(3)}" for _ in range(8)]
+    # 64 random bits each: too many to guess back from the stored hashes.
+    codes = [f"{secrets.token_hex(4)}-{secrets.token_hex(4)}" for _ in range(8)]
     record.enabled, record.recovery = True, [_digest(c) for c in codes]
     add_audit(session, user["id"], "two_factor.on", "user", user["id"])
     session.commit()
