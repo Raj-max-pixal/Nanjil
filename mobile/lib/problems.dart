@@ -14,6 +14,7 @@ import 'salons.dart'
 import 'spot_detail_screen.dart' show openLink;
 import 'transit_data.dart';
 import 'ui/auth_prompt.dart';
+import 'problems_map.dart';
 import 'theme.dart';
 
 const _site = 'https://namma-kumari-web-2kf8.onrender.com';
@@ -350,6 +351,11 @@ class _ProblemsScreenState extends State<ProblemsScreen> {
                   ]),
                 ]),
               ),
+              if (_mine && (_all ?? const []).isNotEmpty)
+                SalonBox(
+                    child: Text(
+                        tr('Your posts: ${_all!.where((p) => p.open).length} open, ${_all!.where((p) => p.fixed).length} fixed', 'உங்கள் பதிவுகள்: ${_all!.where((p) => p.open).length} நிலுவை, ${_all!.where((p) => p.fixed).length} சரியானவை'),
+                        style: const TextStyle(fontWeight: FontWeight.w800))),
               if ((_all ?? const []).isNotEmpty) ...[
                 TextField(
                     onChanged: (v) => setState(() => _q = v.trim()),
@@ -373,6 +379,10 @@ class _ProblemsScreenState extends State<ProblemsScreen> {
                       NearMeChip(
                           here: _here,
                           onChanged: (v) => setState(() => _here = v)),
+                      ActionChip(
+                          avatar: const Icon(Icons.map_rounded, size: 17),
+                          label: Text(tr('Map', 'வரைபடம்')),
+                          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProblemsMapScreen(shown)))),
                     ]),
                 const SizedBox(height: 7),
                 Wrap(spacing: 7, runSpacing: 7, children: [
