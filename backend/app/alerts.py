@@ -90,6 +90,9 @@ WORDS: dict[str, tuple[str, str, str, str, str]] = {
     "job_cancelled": ("jobs", "Job cancelled", "{what}, {place}", "வேலை ரத்தானது", "{what}, {place}"),
     "worker_approved": ("jobs", "You are listed", "People can book you now.", "நீங்கள் பட்டியலில் உள்ளீர்கள்", "மக்கள் இப்போது உங்களை முன்பதிவு செய்யலாம்."),
     "worker_rejected": ("jobs", "Listing not approved", "Change the details and send it again.", "பதிவு ஏற்கப்படவில்லை", "விவரங்களை மாற்றி மீண்டும் அனுப்பவும்."),
+    "listing_waiting": ("listing-review", "Something to check", "{title} is waiting to be approved.", "சரிபார்க்க வேண்டும்", "{title} ஒப்புதலுக்குக் காத்திருக்கிறது."),
+    "listing_approved": ("listing-mine", "Your post is live", "{title}", "உங்கள் பதிவு வெளியானது", "{title}"),
+    "listing_rejected": ("listing-mine", "Post not approved", "{title}: {reason}", "பதிவு ஏற்கப்படவில்லை", "{title}: {reason}"),
     "test": ("alerts", "Alerts are on", "You will hear about your bookings and orders here.", "அறிவிப்புகள் இயங்குகின்றன", "உங்கள் முன்பதிவு, ஆர்டர் செய்திகள் இங்கே வரும்."),
 }
 

@@ -18,7 +18,7 @@ import 'core/api_client.dart';
 import 'charity.dart';
 import 'city_guide.dart';
 import 'city_prefs.dart';
-import 'friends.dart' show ChatScreen;
+import 'friends.dart' show ChatScreen, openMessages;
 import 'workers.dart';
 import 'community_photos.dart';
 import 'compose.dart';
@@ -32,12 +32,14 @@ import 'green.dart';
 import 'helplines_screen.dart';
 import 'home_food.dart';
 import 'join_city_screen.dart';
+import 'listings.dart';
 import 'listings_data.dart';
 import 'local_economy.dart';
 import 'near_me.dart';
 import 'notices.dart';
 import 'photo_data.dart';
 import 'platform/web_tools.dart' show cleanAddressBar, onAlertTap;
+import 'polls.dart';
 import 'board.dart';
 import 'education.dart';
 import 'everyday.dart';
@@ -1024,10 +1026,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
             ),
           IconButton(
             tooltip: 'Messages',
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const MessagesScreen()),
-            ),
+            onPressed: () => openMessages(context),
             icon: const Icon(Icons.send_outlined, size: 26),
           ),
           const SizedBox(width: 4),
@@ -2911,25 +2910,6 @@ class _HubFeatureDetailScreen extends StatelessWidget {
       );
 }
 
-class CitizenPollsScreen extends StatelessWidget {
-  const CitizenPollsScreen({super.key});
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Citizen Polls')),
-        body: ListView(children: [
-          EmptyNote(
-              icon: Icons.how_to_vote_rounded,
-              title: 'No poll is open',
-              body: 'Community polls will show here. If something needs fixing now, report it.',
-              actions: [
-                ('Report a problem', () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const ReportScreen()))),
-              ]),
-        ]),
-      );
-}
-
-
 class Story extends StatelessWidget {
   final String name;
   final Photo? photo;
@@ -3211,7 +3191,17 @@ class RentalsScreen extends StatelessWidget {
   const RentalsScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Rent in Nagercoil')),
+        appBar: AppBar(title: const Text('Rent in Nagercoil'), actions: [
+          IconButton(tooltip: 'My posts', icon: const Icon(Icons.list_alt_rounded), onPressed: () async {
+            if (await ensureSignedIn(context) && context.mounted) {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => const MyListingsScreen()));
+            }
+          }),
+        ]),
+        floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => postListing(context, job: false),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('List a place')),
         body: FutureBuilder<List<RentalSummary>>(
           future: ApiClient.instance.getRentals(),
           builder: (context, snapshot) {
@@ -3227,10 +3217,11 @@ class RentalsScreen extends StatelessWidget {
                               : item.type == 'Shops'
                                   ? Iconsax.shop
                                   : Iconsax.home_2,
+                          item.phone,
                         ))
                     .toList()
-                : const <(String, String, String, String, IconData)>[];
-            return ListView(children: [
+                : const <(String, String, String, String, IconData, String)>[];
+            return ListView(padding: const EdgeInsets.only(bottom: 90), children: [
               if (items.isEmpty)
                 EmptyNote(
                     icon: Icons.home_work_rounded,
@@ -3267,6 +3258,13 @@ class RentalsScreen extends StatelessWidget {
                             const SizedBox(height: 14),
                             const Text(
                                 'See the place and check the owner before you pay anything.'),
+                            if (item.$6.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              FilledButton.icon(
+                                  onPressed: () => openLink('tel:${item.$6}'),
+                                  icon: const Icon(Icons.call_rounded),
+                                  label: Text('Call ${item.$6}')),
+                            ],
                           ]),
                         ),
                       ),
@@ -4348,7 +4346,8 @@ class _WorkScreenState extends State<WorkScreen> {
                     ? Iconsax.setting_2
                     : Iconsax.briefcase,
                 item.description,
-                item.verified))
+                item.verified,
+                item.phone))
             .toList();
       });
     } on ApiException {
@@ -4373,8 +4372,19 @@ class _WorkScreenState extends State<WorkScreen> {
               Text('Local jobs, services and flexible work',
                   style: TextStyle(fontSize: 11.5, color: fore(Colors.black54))),
             ]),
+        actions: [
+          IconButton(tooltip: 'My posts', icon: const Icon(Icons.list_alt_rounded), onPressed: () async {
+            if (await ensureSignedIn(context) && context.mounted) {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => const MyListingsScreen()));
+            }
+          }),
+        ],
       ),
-      body: ListView(children: [
+      floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => postListing(context, job: true),
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Post a job')),
+      body: ListView(padding: const EdgeInsets.only(bottom: 90), children: [
         SizedBox(
           height: 46,
           child: ListView.separated(
@@ -4445,9 +4455,10 @@ class _WorkItem {
   final IconData icon;
   final String description;
   final bool verified;
+  final String phone;
   const _WorkItem(
       this.title, this.company, this.type, this.locality, this.pay, this.icon,
-      [this.description = '', this.verified = false]);
+      [this.description = '', this.verified = false, this.phone = '']);
 }
 
 class _WorkCard extends StatelessWidget {
@@ -4486,6 +4497,13 @@ class _WorkCard extends StatelessWidget {
                   Text(item.description,
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 12)),
+                ],
+                if (item.phone.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                      onPressed: () => openLink('tel:${item.phone}'),
+                      icon: const Icon(Icons.call_rounded),
+                      label: Text('Call ${item.phone}')),
                 ],
               ]),
             ),
@@ -5988,20 +6006,6 @@ class ReelItem extends StatelessWidget {
 
 
 
-
-class MessagesScreen extends StatelessWidget {
-  const MessagesScreen({super.key});
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: const AppHeader(title: 'Messages'),
-        body: ListView(children: const [
-          EmptyNote(
-              icon: Icons.chat_bubble_rounded,
-              title: 'No messages yet',
-              body: 'Your conversations will show here.'),
-        ]),
-      );
-}
 
 class MessageTile extends StatelessWidget {
   final String name, message, time;

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import math
@@ -102,6 +102,14 @@ def complaint_schema(record: ComplaintRecord) -> Complaint:
         created_at=record.created_at,
         updated_at=record.updated_at,
     )
+
+
+# A post by a person drops off the list after this long, so old jobs and rooms do not linger.
+LISTING_DAYS = 60
+
+
+def _current(record):
+    return or_(record.posted_by.is_(None), record.created_at >= datetime.now(UTC) - timedelta(days=LISTING_DAYS))
 
 
 class ComplaintRepository:
@@ -843,7 +851,7 @@ class ContentRepository:
         )
 
     def list_jobs(self, locality: str | None = None) -> list[JobListing]:
-        query = select(JobRecord).where(JobRecord.is_active.is_(True))
+        query = select(JobRecord).where(JobRecord.is_active.is_(True), JobRecord.status == "approved", _current(JobRecord))
         if locality:
             query = query.where(JobRecord.locality.ilike(f"%{locality}%"))
         return [
@@ -856,12 +864,13 @@ class ContentRepository:
                 pay=item.pay,
                 description=item.description,
                 is_verified=item.is_verified,
+                phone=item.phone,
             )
             for item in self.session.scalars(query.order_by(JobRecord.created_at.desc()))
         ]
 
     def list_rentals(self, rental_type: str | None = None) -> list[RentalListing]:
-        query = select(RentalRecord).where(RentalRecord.is_available.is_(True))
+        query = select(RentalRecord).where(RentalRecord.is_available.is_(True), RentalRecord.status == "approved", _current(RentalRecord))
         if rental_type:
             query = query.where(func.lower(RentalRecord.rental_type) == rental_type.lower())
         return [
@@ -875,6 +884,7 @@ class ContentRepository:
                 contact_name=item.contact_name,
                 is_verified=item.is_verified,
                 is_available=item.is_available,
+                phone=item.phone,
             )
             for item in self.session.scalars(query.order_by(RentalRecord.created_at.desc()))
         ]

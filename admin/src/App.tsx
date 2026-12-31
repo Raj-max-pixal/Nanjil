@@ -111,6 +111,42 @@ function Announcements() {
   </>;
 }
 
+function Polls() {
+  const {data, error, reload} = useLoad<{id: string; question: string; options: string[]; votes: number[]; closes_on: string; open: boolean}[]>('/polls');
+  const [question, setQuestion] = useState('');
+  const [answers, setAnswers] = useState('');
+  const [closes, setCloses] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState('');
+  async function run(work: () => Promise<void>) {
+    setBusy(true); setFailed('');
+    try { await work(); await reload(); } catch (e) { setFailed((e as Error).message); }
+    setBusy(false);
+  }
+  const add = () => run(async () => {
+    await act('/admin/polls', {question: question.trim(), options: answers.split('\n').map((a) => a.trim()).filter(Boolean), closes_on: closes});
+    setQuestion(''); setAnswers(''); setCloses('');
+  });
+  return <>
+    <section className="panel queue">
+      <div className="panel-head"><h3>New poll</h3></div>
+      <article className="card">
+        <input aria-label="Question" placeholder="Question" value={question} maxLength={200} onChange={(e) => setQuestion(e.target.value)}/>
+        <textarea aria-label="Answers" placeholder="Answers, one on each line (2 to 5)" rows={5} value={answers} onChange={(e) => setAnswers(e.target.value)}/>
+        <label>Last day to vote <input type="date" value={closes} onChange={(e) => setCloses(e.target.value)}/></label>
+        <div className="choices"><button className="primary" disabled={busy || !question.trim() || !closes} onClick={add}>Publish poll</button></div>
+        {failed && <p className="error" role="alert">{failed}</p>}
+      </article>
+    </section>
+    <section className="panel queue">
+      <div className="panel-head"><h3>Polls</h3></div>
+      {error && <p className="error pad">{error}</p>}
+      {data && !data.length && <p className="muted pad">No polls yet.</p>}
+      {data?.map((p) => <article className="card" key={p.id}><h4>{p.question}</h4>{p.options.map((o, i) => <p key={o}>{o}: {p.votes[i]}</p>)}<p className="muted">{p.open ? 'Open until' : 'Closed on'} {p.closes_on}</p><button className="outline" disabled={busy} onClick={() => { if (window.confirm(`Remove "${p.question}" and its votes?`)) run(() => act(`/admin/polls/${p.id}`, undefined, 'DELETE')); }}>Remove</button></article>)}
+    </section>
+  </>;
+}
+
 function ActivityLog() {
   const {data, error} = useLoad<{id: number; actor_username: string | null; action: string; target_type: string; target_id: string; created_at: string}[]>('/admin/audit-log');
   return <section className="panel queue">
@@ -126,7 +162,7 @@ function Dashboard({session, onSignOut}: {session: Session; onSignOut: () => voi
   // Officials handle complaints and announcements; only the administrator reviews people and content.
   const pages = [
     {name: 'Overview', icon: LayoutDashboard}, {name: 'Complaints', icon: ClipboardCheck},
-    ...(admin ? [{name: 'Verifications', icon: FileBadge}, {name: 'Moderation', icon: ShieldCheck}] : []),
+    ...(admin ? [{name: 'Verifications', icon: FileBadge}, {name: 'Moderation', icon: ShieldCheck}, {name: 'Polls', icon: ClipboardCheck}] : []),
     {name: 'Announcements', icon: Megaphone},
     ...(admin ? [{name: 'Activity log', icon: History}] : []),
   ];
@@ -148,6 +184,7 @@ function Dashboard({session, onSignOut}: {session: Session; onSignOut: () => voi
         {active === 'Complaints' && <Complaints filterable/>}
         {active === 'Verifications' && <Verifications key={decided} onChange={() => setDecided((n) => n + 1)}/>}
         {active === 'Moderation' && <Moderation/>}
+        {active === 'Polls' && <Polls/>}
         {active === 'Announcements' && <Announcements/>}
         {active === 'Activity log' && <ActivityLog/>}
       </section>

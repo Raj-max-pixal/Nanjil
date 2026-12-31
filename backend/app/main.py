@@ -26,6 +26,9 @@ from .workers import router as workers_router
 from .food_share import purge as purge_food, router as food_router
 from .dams import router as dams_router
 from .events import router as events_router, seed_events
+from .blocks import blocked_between, router as blocks_router
+from .listings import router as listings_router
+from .polls import router as polls_router
 from .problems import no_phone_number, router as problems_router
 from .vault import router as vault_router
 from .city import CityPerson, CityPersonSubmit, CityRepository
@@ -70,6 +73,9 @@ app.include_router(salons_router)
 app.include_router(alerts_router)
 app.include_router(problems_router)
 app.include_router(events_router)
+app.include_router(blocks_router)
+app.include_router(listings_router)
+app.include_router(polls_router)
 app.include_router(board_router)
 app.include_router(food_router)
 app.include_router(green_router)
@@ -218,6 +224,8 @@ def toggle_post_save(post_id: str, user: Annotated[dict, Depends(get_current_use
 
 @app.post("/api/v1/users/{user_id}/follow", response_model=FollowResponse)
 def toggle_user_follow(user_id: str, user: Annotated[dict, Depends(get_current_user)], session: Annotated[Session, Depends(get_session)]) -> FollowResponse:
+    if blocked_between(session, user["id"], user_id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"code": "blocked", "message": "You can't follow this person."})
     try:
         result = CommunityRepository(session).toggle_follow(user["id"], user_id)
         if result.following:

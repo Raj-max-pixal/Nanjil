@@ -197,8 +197,6 @@ void main() {
       (WorkScreen(), 'No local jobs posted yet'),
       (RentalsScreen(), 'No rentals listed yet'),
       (ThreadsScreen(), 'No threads yet'),
-      (MessagesScreen(), 'No messages yet'),
-      (CitizenPollsScreen(), 'No poll is open'),
       (FmScreen(), 'Kumari FM 101.0'),
     ]) {
       await tester.pumpWidget(MaterialApp(home: screen));

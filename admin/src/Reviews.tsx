@@ -50,6 +50,13 @@ export function Moderation() {
       id: e.id, title: e.title, lines: [`${e.day}${e.end_day !== e.day ? ` to ${e.end_day}` : ''} ${e.time}`, `${e.place}, ${e.town}`, e.summary, e.link],
       choices: approve(`/admin/city-events/${e.id}/decision`),
     }))}/>
+    <Queue<any[]> title="Jobs and rentals" path="/admin/listings/pending" items={(list) => list.map((l) => ({
+      id: l.kind + l.id, title: `${words(l.kind)}: ${l.title}`, lines: l.lines,
+      choices: [
+        {label: 'Approve', path: `/admin/listings/${l.kind}/${l.id}/decision`, body: {approve: true}, primary: true},
+        {label: 'Reject', path: `/admin/listings/${l.kind}/${l.id}/decision`, body: {approve: false}},
+      ],
+    }))}/>
     <Queue<any[]> title="Places" path="/admin/places/pending" items={(list) => list.map((p) => ({
       id: p.id, title: p.name, lines: [`${words(p.category)} · ${p.locality}`, p.address, p.summary],
       choices: approve(`/admin/places/${p.id}/decision`),

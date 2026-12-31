@@ -3,7 +3,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'city_prefs.dart';
 import 'core/api_client.dart';
-import 'friends.dart' show ChatScreen;
+import 'friends.dart' show ChatScreen, blockPerson;
 import 'salons.dart' show SalonBox, SalonPage, salonError, salonMuted, saySalon;
 import 'ui/auth_prompt.dart';
 import 'theme.dart';
@@ -246,6 +246,14 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(widget.userId, '${(_profile!['user'] as Map)['name']}'))),
                   icon: const Icon(Icons.chat_bubble_outline_rounded),
                   label: Text(tr('Message', 'செய்தி அனுப்பு'))),
+            if (_profile!['mine'] != true)
+              TextButton.icon(
+                  onPressed: () async {
+                    if (!await ensureSignedIn(context) || !context.mounted) return;
+                    if (await blockPerson(context, widget.userId, '${(_profile!['user'] as Map)['name']}') && mounted) await _load();
+                  },
+                  icon: const Icon(Icons.block_rounded),
+                  label: Text(tr('Block', 'தடு'))),
             const SizedBox(height: 12),
             if (_posts.isEmpty) Text(tr('No posts yet.', 'இன்னும் பதிவுகள் இல்லை.'), style: _small) else PostGrid(_posts),
           ],
