@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'city_prefs.dart';
 import 'core/api_client.dart';
+import 'spot_detail_screen.dart' show openLink;
 import 'salons.dart' show SalonBox, SalonPage, salonError, salonMuted, saySalon;
 import 'theme.dart';
 import 'ui/auth_prompt.dart';
@@ -14,6 +15,115 @@ TextStyle get _small => TextStyle(fontSize: 12.5, color: fore(salonMuted), heigh
 Future<void> postListing(BuildContext context, {required bool job}) async {
   if (!await ensureSignedIn(context) || !context.mounted) return;
   await Navigator.push(context, MaterialPageRoute(builder: (_) => PostListingScreen(job: job)));
+}
+
+/// Sends a phone number and a short note to the person who posted the job.
+Future<void> applyForJob(BuildContext context, String jobId, String title) async {
+  if (!await ensureSignedIn(context) || !context.mounted) return;
+  final phone = TextEditingController();
+  final note = TextEditingController();
+  final send = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+            title: Text(title),
+            content: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(controller: phone, keyboardType: TextInputType.phone, maxLength: 20, decoration: InputDecoration(labelText: tr('Your phone number', 'உங்கள் எண்'))),
+              TextField(controller: note, maxLength: 500, maxLines: 3, decoration: InputDecoration(labelText: tr('About you (optional)', 'உங்களைப் பற்றி'))),
+              Text(tr('Only the person who posted this job sees these.', 'பதிவிட்டவர் மட்டுமே இதைப் பார்ப்பார்.'), style: _small),
+            ]),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Cancel', 'ரத்து'))),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Apply', 'விண்ணப்பி'))),
+            ],
+          ));
+  if (send != true || !context.mounted) return;
+  try {
+    await ApiClient.instance.applyToJob(jobId, phone.text.trim(), note.text.trim());
+    if (context.mounted) saySalon(context, tr('Applied. See the answer under My posts.', 'விண்ணப்பிக்கப்பட்டது.'));
+  } catch (e) {
+    if (context.mounted) saySalon(context, salonError(e));
+  }
+}
+
+/// Who applied to my jobs, and where my own applications stand.
+class ApplicationsScreen extends StatefulWidget {
+  const ApplicationsScreen({super.key});
+  @override
+  State<ApplicationsScreen> createState() => _ApplicationsScreenState();
+}
+
+class _ApplicationsScreenState extends State<ApplicationsScreen> {
+  List<Map<String, dynamic>>? _received, _mine;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final received = await ApiClient.instance.applications(received: true);
+      final mine = await ApiClient.instance.applications(received: false);
+      if (mounted) {
+        setState(() {
+          _received = received;
+          _mine = mine;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = salonError(e));
+    }
+  }
+
+  Future<void> _answer(Map<String, dynamic> a, String status) async {
+    try {
+      await ApiClient.instance.answerApplication('${a['job_id']}', '${a['user_id']}', status);
+      await _load();
+    } catch (e) {
+      if (mounted) saySalon(context, salonError(e));
+    }
+  }
+
+  String _state(Object? status) => switch (status) {
+        'selected' => tr('Selected', 'தேர்வு'),
+        'declined' => tr('Not selected', 'தேர்வாகவில்லை'),
+        _ => tr('Sent', 'அனுப்பப்பட்டது'),
+      };
+
+  Widget _title(String text) => Padding(padding: const EdgeInsets.only(top: 8, bottom: 4), child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)));
+
+  @override
+  Widget build(BuildContext context) => SalonPage(
+        title: tr('Job applications', 'விண்ணப்பங்கள்'),
+        onRefresh: _load,
+        children: [
+          if (_error != null) SalonBox(child: Text(_error!)),
+          if (_received == null && _error == null) const Center(child: CircularProgressIndicator()),
+          if (_received != null) ...[
+            _title(tr('People who applied to your jobs', 'உங்கள் வேலைக்கு விண்ணப்பித்தவர்கள்')),
+            if (_received!.isEmpty) Text(tr('Nobody yet.', 'இன்னும் யாரும் இல்லை.'), style: _small),
+            for (final a in _received!)
+              SalonBox(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${a['name']} · ${a['job_title']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  if ('${a['note']}'.isNotEmpty) Text('${a['note']}'),
+                  Text(_state(a['status']), style: _small),
+                  Wrap(spacing: 8, children: [
+                    TextButton.icon(onPressed: () => openLink('tel:${a['phone']}'), icon: const Icon(Icons.call_rounded), label: Text('${a['phone']}')),
+                    TextButton(onPressed: () => _answer(a, 'selected'), child: Text(tr('Select', 'தேர்வு செய்'))),
+                    TextButton(onPressed: () => _answer(a, 'declined'), child: Text(tr('Decline', 'நிராகரி'))),
+                  ]),
+                ]),
+              ),
+            _title(tr('Your applications', 'உங்கள் விண்ணப்பங்கள்')),
+            if (_mine!.isEmpty) Text(tr('You have not applied to any job.', 'நீங்கள் விண்ணப்பிக்கவில்லை.'), style: _small),
+            for (final a in _mine!) ListTile(title: Text('${a['job_title']}'), subtitle: Text(_state(a['status']))),
+          ],
+        ],
+      );
 }
 
 class PostListingScreen extends StatefulWidget {
@@ -162,6 +272,10 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
         title: tr('My posts', 'என் பதிவுகள்'),
         onRefresh: _load,
         children: [
+          TextButton.icon(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ApplicationsScreen())),
+              icon: const Icon(Icons.how_to_reg_rounded),
+              label: Text(tr('Job applications', 'விண்ணப்பங்கள்'))),
           if (_error != null) SalonBox(child: Text(_error!)),
           if (_items == null && _error == null) const Center(child: CircularProgressIndicator()),
           if (_items != null && _items!.isEmpty) Text(tr('You have not posted any jobs or rentals.', 'நீங்கள் இன்னும் எதுவும் பதிவிடவில்லை.'), style: _small),

@@ -256,6 +256,7 @@ class JobListing(BaseModel):
     description: str
     is_verified: bool
     phone: str = ""
+    takes_applications: bool = False
 
 
 class RentalListing(BaseModel):

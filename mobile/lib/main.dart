@@ -4347,7 +4347,8 @@ class _WorkScreenState extends State<WorkScreen> {
                     : Iconsax.briefcase,
                 item.description,
                 item.verified,
-                item.phone))
+                item.phone,
+                item.takesApplications ? item.id : ''))
             .toList();
       });
     } on ApiException {
@@ -4456,9 +4457,11 @@ class _WorkItem {
   final String description;
   final bool verified;
   final String phone;
+  /// Set only for posts that take applications in the app.
+  final String applyId;
   const _WorkItem(
       this.title, this.company, this.type, this.locality, this.pay, this.icon,
-      [this.description = '', this.verified = false, this.phone = '']);
+      [this.description = '', this.verified = false, this.phone = '', this.applyId = '']);
 }
 
 class _WorkCard extends StatelessWidget {
@@ -4504,6 +4507,13 @@ class _WorkCard extends StatelessWidget {
                       onPressed: () => openLink('tel:${item.phone}'),
                       icon: const Icon(Icons.call_rounded),
                       label: Text('Call ${item.phone}')),
+                ],
+                if (item.applyId.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                      onPressed: () => applyForJob(context, item.applyId, item.title),
+                      icon: const Icon(Icons.send_rounded),
+                      label: const Text('Apply in the app')),
                 ],
               ]),
             ),

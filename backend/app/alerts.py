@@ -93,6 +93,9 @@ WORDS: dict[str, tuple[str, str, str, str, str]] = {
     "listing_waiting": ("listing-review", "Something to check", "{title} is waiting to be approved.", "சரிபார்க்க வேண்டும்", "{title} ஒப்புதலுக்குக் காத்திருக்கிறது."),
     "listing_approved": ("listing-mine", "Your post is live", "{title}", "உங்கள் பதிவு வெளியானது", "{title}"),
     "listing_rejected": ("listing-mine", "Post not approved", "{title}: {reason}", "பதிவு ஏற்கப்படவில்லை", "{title}: {reason}"),
+    "application_new": ("applications", "Someone applied", "For your job: {title}", "ஒருவர் விண்ணப்பித்தார்", "{title}"),
+    "application_selected": ("applications", "You were selected", "{title}. They may call you.", "நீங்கள் தேர்வு செய்யப்பட்டீர்கள்", "{title}"),
+    "application_declined": ("applications", "Not selected this time", "{title}", "இம்முறை தேர்வாகவில்லை", "{title}"),
     "test": ("alerts", "Alerts are on", "You will hear about your bookings and orders here.", "அறிவிப்புகள் இயங்குகின்றன", "உங்கள் முன்பதிவு, ஆர்டர் செய்திகள் இங்கே வரும்."),
 }
 

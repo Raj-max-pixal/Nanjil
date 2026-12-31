@@ -6,12 +6,13 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from .alerts import moderators, notify
+from .blocks import blocked_between
 from .db import get_session
-from .models import JobRecord, RentalRecord, UserRecord
+from .models import JobApplicationRecord, JobRecord, RentalRecord, UserRecord
 from .problems import _error
 from .ratelimit import listing_limiter
 from .security import get_current_user, require_permission
@@ -115,6 +116,8 @@ def remove(kind: str, listing_id: str, user: Me, session: Db) -> None:
     item = _find(session, kind, listing_id)
     if item.posted_by != user["id"]:
         raise _error(status.HTTP_404_NOT_FOUND, "listing_not_found", "That post was not found.")
+    if kind == "job":
+        session.execute(delete(JobApplicationRecord).where(JobApplicationRecord.job_id == listing_id))
     session.delete(item)
     session.commit()
 
@@ -141,3 +144,73 @@ def decide(kind: str, listing_id: str, payload: Decision, actor: Moderator, sess
     add_audit(session, actor["id"], f"listing.{item.status}", kind, listing_id, {"reason": payload.reason})
     session.commit()
     notify(session, [item.posted_by], "listing_approved" if payload.approve else "listing_rejected", title=item.title, reason=payload.reason)
+
+
+class Apply(BaseModel):
+    phone: str = Field(min_length=10, max_length=20, pattern=r"^\+?[0-9 ]+$")
+    note: str = Field(default="", max_length=500)
+
+
+class Application(BaseModel):
+    job_id: str
+    job_title: str
+    user_id: str
+    name: str
+    phone: str
+    note: str
+    status: str
+
+
+class Answer(BaseModel):
+    status: Literal["selected", "declined"]
+
+
+def _application(session: Session, record: JobApplicationRecord, job: JobRecord) -> Application:
+    person = session.get(UserRecord, record.user_id)
+    return Application(job_id=job.id, job_title=job.title, user_id=record.user_id, name=person.full_name,
+                       phone=record.phone, note=record.note, status=record.status)
+
+
+@router.post("/work/{job_id}/apply", response_model=Application, status_code=status.HTTP_201_CREATED)
+def apply(job_id: str, payload: Apply, user: Me, session: Db) -> Application:
+    listing_limiter.check(user["id"])
+    job = session.get(JobRecord, job_id)
+    if job is None or job.status != "approved" or not job.is_active or job.posted_by is None:
+        raise _error(status.HTTP_404_NOT_FOUND, "listing_not_found", "That job is not open for applications.")
+    if job.posted_by == user["id"]:
+        raise _error(status.HTTP_409_CONFLICT, "own_job", "This is your own post.")
+    if blocked_between(session, user["id"], job.posted_by):
+        raise _error(status.HTTP_403_FORBIDDEN, "blocked", "You can't apply to this job.")
+    if session.get(JobApplicationRecord, (job_id, user["id"])) is not None:
+        raise _error(status.HTTP_409_CONFLICT, "already_applied", "You have already applied.")
+    record = JobApplicationRecord(job_id=job_id, user_id=user["id"], phone=payload.phone.strip(), note=payload.note.strip())
+    session.add(record)
+    session.commit()
+    notify(session, [job.posted_by], "application_new", title=job.title)
+    return _application(session, record, job)
+
+
+@router.get("/applications/mine", response_model=list[Application])
+def my_applications(user: Me, session: Db) -> list[Application]:
+    rows = session.execute(select(JobApplicationRecord, JobRecord).join(JobRecord, JobRecord.id == JobApplicationRecord.job_id)
+                           .where(JobApplicationRecord.user_id == user["id"]).order_by(JobApplicationRecord.created_at.desc()))
+    return [_application(session, record, job) for record, job in rows]
+
+
+@router.get("/applications/received", response_model=list[Application])
+def received(user: Me, session: Db) -> list[Application]:
+    rows = session.execute(select(JobApplicationRecord, JobRecord).join(JobRecord, JobRecord.id == JobApplicationRecord.job_id)
+                           .where(JobRecord.posted_by == user["id"]).order_by(JobApplicationRecord.created_at.desc()).limit(100))
+    return [_application(session, record, job) for record, job in rows]
+
+
+@router.post("/applications/{job_id}/{applicant_id}", response_model=Application)
+def answer(job_id: str, applicant_id: str, payload: Answer, user: Me, session: Db) -> Application:
+    job = session.get(JobRecord, job_id)
+    record = session.get(JobApplicationRecord, (job_id, applicant_id))
+    if job is None or record is None or job.posted_by != user["id"]:
+        raise _error(status.HTTP_404_NOT_FOUND, "application_not_found", "That application was not found.")
+    record.status = payload.status
+    session.commit()
+    notify(session, [applicant_id], "application_selected" if payload.status == "selected" else "application_declined", title=job.title)
+    return _application(session, record, job)

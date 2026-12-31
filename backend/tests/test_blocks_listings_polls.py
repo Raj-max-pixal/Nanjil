@@ -77,3 +77,24 @@ def test_one_vote_each(client, people):  # noqa: F811
     assert client.get(f"{API}/polls").json()[0]["votes"] == [0, 1]
     assert client.delete(f"{API}/admin/polls/{pid}", headers=admin).status_code == 204
     assert client.get(f"{API}/polls").json() == []
+
+
+def test_applying_to_a_job(client, people):  # noqa: F811
+    owner, maria, admin = people
+    lid = client.post(f"{API}/work", json=JOB, headers=owner).json()["id"]
+    ask = {"phone": "9876500000", "note": "I can start on Monday."}
+    assert client.post(f"{API}/work/{lid}/apply", json=ask, headers=maria).status_code == 404
+    client.post(f"{API}/admin/listings/job/{lid}/decision", json={"approve": True}, headers=admin)
+    assert next(j for j in client.get(f"{API}/work?locality=").json() if j["id"] == lid)["takes_applications"]
+    assert client.post(f"{API}/work/{lid}/apply", json=ask, headers=owner).status_code == 409
+    assert client.post(f"{API}/work/{lid}/apply", json=ask, headers=maria).status_code == 201
+    assert client.post(f"{API}/work/{lid}/apply", json=ask, headers=maria).status_code == 409
+    got = client.get(f"{API}/applications/received", headers=owner).json()
+    assert [a["phone"] for a in got] == ["9876500000"]
+    assert client.get(f"{API}/applications/received", headers=maria).json() == []
+    url = f"{API}/applications/{lid}/{got[0]['user_id']}"
+    assert client.post(url, json={"status": "selected"}, headers=maria).status_code == 404
+    assert client.post(url, json={"status": "selected"}, headers=owner).status_code == 200
+    assert client.get(f"{API}/applications/mine", headers=maria).json()[0]["status"] == "selected"
+    assert client.delete(f"{API}/listings/job/{lid}", headers=owner).status_code == 204
+    assert client.get(f"{API}/applications/mine", headers=maria).json() == []

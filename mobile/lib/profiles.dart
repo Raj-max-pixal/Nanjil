@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -6,6 +8,7 @@ import 'core/api_client.dart';
 import 'friends.dart' show ChatScreen, blockPerson;
 import 'salons.dart' show SalonBox, SalonPage, salonError, salonMuted, saySalon;
 import 'ui/auth_prompt.dart';
+import 'spot_detail_screen.dart' show openLink;
 import 'theme.dart';
 
 TextStyle get _small => TextStyle(fontSize: 13.5, height: 1.45, color: fore(salonMuted));
@@ -97,8 +100,40 @@ class ProfileTop extends StatelessWidget {
       ]),
       Text('@${user['username']} · ${user['locality']}', style: _small),
       if (bio.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(bio, style: const TextStyle(fontSize: 14.5, height: 1.4))),
+      TextButton.icon(
+          onPressed: () => showProfileCode(context, '${user['id']}', '${user['username']}'),
+          icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+          label: Text(tr('Share profile', 'சுயவிவரத்தைப் பகிர்'))),
     ]);
   }
+}
+
+/// A link and a QR code that open this profile on the website.
+Future<void> showProfileCode(BuildContext context, String userId, String username) {
+  final link = 'https://namma-kumari-web-2kf8.onrender.com/?go=person-$userId';
+  return showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+            title: Text('@$username'),
+            content: SizedBox(
+              width: 240,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Container(color: Colors.white, padding: const EdgeInsets.all(8), child: QrImageView(data: link, size: 200)),
+                const SizedBox(height: 8),
+                Text(tr('Scan to open this profile.', 'ஸ்கேன் செய்து திறக்கவும்.')),
+              ]),
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: link));
+                    if (c.mounted) saySalon(c, tr('Link copied', 'இணைப்பு நகலெடுக்கப்பட்டது'));
+                  },
+                  child: Text(tr('Copy link', 'இணைப்பை நகலெடு'))),
+              TextButton(onPressed: () => openLink('https://wa.me/?text=${Uri.encodeComponent(link)}'), child: const Text('WhatsApp')),
+              TextButton(onPressed: () => Navigator.pop(c), child: Text(tr('Close', 'மூடு'))),
+            ],
+          ));
 }
 
 /// Three squares to a row. Posts without a picture show their words.
