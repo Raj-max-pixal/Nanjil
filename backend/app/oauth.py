@@ -27,7 +27,7 @@ from typing import Annotated
 
 from . import security
 from .db import get_session
-from .models import IdentityRecord, LoginCodeRecord, UserRecord
+from .models import IdentityRecord, LoginCodeRecord, UserRecord, TwoFactorRecord
 from .ratelimit import login_limiter
 from .schemas import Badge, TokenPair
 
@@ -220,6 +220,10 @@ def exchange(payload: Exchange, session: Annotated[Session, Depends(get_session)
     if user is None or not user.is_active:
         raise security.HTTPException(status_code=401, detail={
             "code": "invalid_login_code", "message": "That sign-in has expired. Please try again."})
+    second = session.get(TwoFactorRecord, user.id)
+    if second is not None and second.enabled:  # social sign-in must not skip the code
+        raise security.HTTPException(status_code=401, detail={
+            "code": "two_factor_needed", "message": "Sign in with your password and authenticator code."})
     data = security.user_dict(user)
     access, refresh, expires_in = security.issue_tokens(session, data)
     return TokenPair(access_token=access, refresh_token=refresh, expires_in=expires_in, user=security.public_user(data))

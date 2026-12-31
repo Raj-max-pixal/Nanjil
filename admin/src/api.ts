@@ -58,8 +58,8 @@ export async function ask<T>(path: string, body: unknown): Promise<T> {
 }
 export async function picture(path: string): Promise<string> { return URL.createObjectURL(await (await checked(path)).blob()); }
 
-export async function signIn(username: string, password: string): Promise<Session> {
-  const response = await fetch(`${baseUrl}/auth/login`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({username, password})});
+export async function signIn(username: string, password: string, code = ''): Promise<Session> {
+  const response = await fetch(`${baseUrl}/auth/login`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({username, password, code})});
   const result = await response.json().catch(() => null);
   if (!response.ok) throw new Error(message(result, response.status));
   if (!result.user.roles.some((role: string) => ['platform_admin', 'official'].includes(role))) throw new Error('This account is not authorised for operations access.');
