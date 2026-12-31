@@ -28,6 +28,7 @@ import 'package:namma_kumari/helplines_screen.dart';
 import 'package:namma_kumari/home_food.dart';
 import 'package:namma_kumari/join_city_screen.dart';
 import 'package:namma_kumari/main.dart';
+import 'package:namma_kumari/near_this.dart';
 import 'package:namma_kumari/notices.dart';
 import 'package:namma_kumari/charity.dart';
 import 'package:namma_kumari/green.dart';
@@ -204,6 +205,11 @@ void main() {
       await tester.pump();
       expect(find.text(note), findsOneWidget, reason: note);
     }
+  });
+
+  test('nearby places are the closest ones, nearest first', () {
+    final rows = nearest<int>([9, 2, 30, 1], (x) => x.toDouble(), within: 10, count: 2);
+    expect(rows.map((r) => r.$1), [1, 2]);
   });
 
   test('built-in places carry no invented ratings', () {

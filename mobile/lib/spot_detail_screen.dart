@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'city_prefs.dart';
 import 'community_photos.dart';
 import 'dams.dart';
+import 'near_this.dart';
 import 'photo_data.dart';
 import 'tourism_data.dart';
 import 'ui/photo_ui.dart';
@@ -153,6 +154,7 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
                             icon: const Icon(Icons.directions_boat_rounded, size: 18),
                             label: Text(tr('Official ferry tickets', 'படகு டிக்கெட்'))),
                     ]),
+                    NearThisSpot(s),
                     const SizedBox(height: 16),
                     if (i != null) ...[
                       _card(
