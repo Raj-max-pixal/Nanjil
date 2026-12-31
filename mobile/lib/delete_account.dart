@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'city_prefs.dart';
 import 'core/api_client.dart';
+import 'outbox.dart';
 import 'empty_state.dart';
 import 'main.dart' show AuthGate;
 import 'salons.dart' show SalonBox, SalonHead, SalonPage, salonError, saySalon;
@@ -78,6 +79,11 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       return;
     }
     try {
+      try {
+        await clearOutbox();
+      } catch (_) {
+        // The account is gone either way.
+      }
       await ApiClient.instance.logout();
     } catch (_) {
       // The account is gone already; only this device had something left to clear.

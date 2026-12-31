@@ -275,6 +275,23 @@ class _ReportScreenState extends State<ReportScreen> {
     }
     if (!await ensureSignedIn(context) || !mounted) return;
     setState(() => _busy = true);
+    // Saved on the device first: closing the app during a slow send loses nothing.
+    Map<String, dynamic>? held;
+    try {
+      held = await keepReport({'title': title, 'category': _kind, 'description': what, 'locality': _town,
+        'show_name': _named, 'latitude': _pin?.latitude, 'longitude': _pin?.longitude});
+    } catch (_) {
+      // Sending still goes ahead; the message below says if nothing was saved.
+    }
+    Future<void> forget() async {
+      if (held == null) return;
+      try {
+        await dropReport(held);
+      } catch (_) {
+        // It stays in the list, where the person can remove it.
+      }
+    }
+
     try {
       final r = await ApiClient.instance.createComplaint(
           title: title,
@@ -284,6 +301,7 @@ class _ReportScreenState extends State<ReportScreen> {
           showName: _named,
           latitude: _pin?.latitude,
           longitude: _pin?.longitude);
+      await forget();
       final note = await sendPhoto('report:${r.id}', title, _photo);
       if (!mounted) return;
       await showDialog<void>(
@@ -305,10 +323,14 @@ class _ReportScreenState extends State<ReportScreen> {
       }
     } on ApiException catch (e) {
       if (!neverArrived(e)) {
+        await forget();
         if (mounted) _say(context, e.message);
+      } else if (held == null) {
+        if (mounted) {
+          _say(context, tr('No connection, and this phone could not save it. Keep this screen open and try again.',
+              'இணைப்பு இல்லை, சேமிக்கவும் முடியவில்லை. இந்தத் திரையை மூடாமல் மீண்டும் முயலவும்.'));
+        }
       } else {
-        await keepReport({'title': title, 'category': _kind, 'description': what, 'locality': _town,
-          'show_name': _named, 'latitude': _pin?.latitude, 'longitude': _pin?.longitude});
         if (mounted) {
           _say(context, tr('No connection. Saved here; tap "Send now" on City problems later.${_photo != null ? ' Add the photo after sending.' : ''}',
               'இணைப்பு இல்லை. சேமிக்கப்பட்டது; பின்னர் "இப்போது அனுப்பு" தட்டவும்.'));

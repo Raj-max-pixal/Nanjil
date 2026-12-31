@@ -1680,7 +1680,13 @@ class ApiClient {
       throw const ApiException(
           'Cannot reach Naanjil. Check that the API is running.');
     }
-    final raw = response.body.isEmpty ? null : jsonDecode(response.body);
+    Object? raw;
+    try {
+      raw = response.body.isEmpty ? null : jsonDecode(response.body);
+    } on FormatException {
+      // A waking or failing server answers with a web page instead.
+      throw ApiException('Naanjil did not answer properly. Try again in a minute.', statusCode: response.statusCode);
+    }
     final decoded = raw is Map<String, dynamic> ? raw : <String, dynamic>{};
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final detail = decoded['detail'];
