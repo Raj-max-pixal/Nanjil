@@ -2,12 +2,14 @@
 name: pictures
 on:
   workflow_dispatch:
+    inputs:
+      parts: {description: 'Only these parts, for example new,video. Empty takes everything.', required: false, default: ''}
 permissions: {contents: write}
 jobs:
   pictures:
     runs-on: ubuntu-latest
     timeout-minutes: 50
-    env: {RATE_LIMIT_ENABLED: 'false', SEED_DEMO_DATA: 'false', DATABASE_URL: 'sqlite:////tmp/qa.sqlite3', JWT_SECRET: only-for-this-throwaway-test-server-000, MEDIA_UPLOAD_SECRET: only-for-this-throwaway-test-server-111, ADMIN_PASSWORD: throwaway-test-admin}
+    env: {RATE_LIMIT_ENABLED: 'false', SEED_DEMO_DATA: 'false', DATABASE_URL: 'sqlite:////tmp/qa.sqlite3', JWT_SECRET: only-for-this-throwaway-test-server-000, MEDIA_UPLOAD_SECRET: only-for-this-throwaway-test-server-111, ADMIN_PASSWORD: throwaway-test-admin, PARTS: '${{ inputs.parts }}'}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

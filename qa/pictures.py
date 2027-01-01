@@ -20,6 +20,7 @@ class Reel:
 def jpg(pg, name, **k): pg.screenshot(path=str(OUT / f'{name}.jpg'), type='jpeg', quality=86, timeout=120000, **k); print('JPG', name, flush=True)
 def part(name):
     def deco(f):
+        if os.environ.get('PARTS') and name not in os.environ['PARTS'].split(','): return
         try: t = time.time(); f(); print('PART', name, round(time.time() - t), 's', flush=True)
         except Exception: print('FAILED', name); traceback.print_exc()
     return deco
@@ -112,7 +113,7 @@ with sync_playwright() as p:
         for label, name in (('Ask Kumari', 'ask'), ('Dam water levels', 'dams'), ('Farm, sea and volunteering', 'farm'), ('Resume and careers', 'resume')):
             try:
                 open_home(pg)
-                if find(pg, label, W, H):
+                if pg.tap('Hub', False) and find(pg, label, W, H):
                     pg.wait_for_timeout(5000)
                     if name == 'ask':
                         pg.tap('bus', False); pg.wait_for_timeout(3000)
@@ -123,7 +124,9 @@ with sync_playwright() as p:
             pg.wait_for_timeout(3000)
             if find(pg, 'Tour mode', W, H): pg.wait_for_timeout(5000); jpg(pg, 'tour')
         open_home(pg)
-        if pg.tap('Switch to Tamil'): pg.wait_for_timeout(4000); jpg(pg, 'tamil'); pg.tap('Switch to English')
+        if find(pg, 'Events', W, H) or pg.tap('See all events', False):
+            pg.wait_for_timeout(2000)
+            if pg.tap('Switch to Tamil', False): pg.wait_for_timeout(4000); jpg(pg, 'tamil'); pg.tap('Switch to English', False)
         pg.context.close()
 
     @part('video')
