@@ -21,10 +21,17 @@ class _ListenButtonState extends State<ListenButton> {
     if (mounted) setState(() => _playing = false);
   }
 
+  // Stopping can fail where there is no voice engine; that must never become a crash.
+  Future<void> _stop() async {
+    try {
+      await _voice?.stop();
+    } catch (_) {}
+  }
+
   Future<void> _toggle() async {
     if (_playing) {
       _done();
-      await _voice?.stop();
+      await _stop();
       return;
     }
     try {
@@ -54,13 +61,13 @@ class _ListenButtonState extends State<ListenButton> {
     super.didUpdateWidget(old);
     if (_playing && old.text != widget.text) {
       _playing = false;
-      _voice?.stop();
+      _stop();
     }
   }
 
   @override
   void dispose() {
-    _voice?.stop();
+    _stop();
     super.dispose();
   }
 

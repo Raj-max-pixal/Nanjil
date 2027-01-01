@@ -174,6 +174,7 @@ String above(Element e) {
 
 void main() {
   testWidgets('every button', timeout: Timeout.none, (tester) async {
+    print('START ${env['MODE']} ${env['SHARD']}'); // shows the test really began
     HttpOverrides.global = null;
     UrlLauncherPlatform.instance = _Links();
     FlutterSecureStorage.setMockInitialValues({});
