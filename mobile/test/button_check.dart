@@ -467,6 +467,7 @@ void main() {
               continue;
             }
             trail = [for (final p in path) p.$1, if (filled) '(form filled)', t.label];
+            if (env['TRACE'] == '1') print('PRESS ${trail.join(' > ')} | ${clock.elapsed.inSeconds}s');
             await replay(path);
             if (filled) await fill();
             final before = look(), r0 = requests, e0 = effects;
