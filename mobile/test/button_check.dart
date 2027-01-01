@@ -167,13 +167,14 @@ String above(Element e) {
     final w = a.widget;
     if (w is Tooltip && w.message != null) found = '[${w.message}]';
     if (w is Semantics && (w.properties.label ?? '').isNotEmpty) found = '{${w.properties.label}}';
-    return found == null && a.size == e.size;
+    return found == null && a.findRenderObject() is RenderBox && a.size == e.size; // a sliver has no size, and asking froze the run
   });
   return found ?? '';
 }
 
 void main() {
   testWidgets('every button', timeout: Timeout.none, (tester) async {
+    print('START ${env['MODE']} ${env['SHARD']}'); // shows the test really began
     HttpOverrides.global = null;
     UrlLauncherPlatform.instance = _Links();
     FlutterSecureStorage.setMockInitialValues({});

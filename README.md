@@ -31,9 +31,32 @@
 
 <img src="docs/media/wave.svg" width="100%" height="26" alt="">
 
+## New in the app
+
+<p align="center"><img src="docs/media/new.svg" width="100%" alt="Moving cards: Ask Kumari, tour mode, offline reports, Tamil, resume builder, farm and sea helplines, safer staff sign-in"></p>
+
+## Take the tour
+
+<table>
+<tr>
+<td width="38%" align="center"><a href="docs/media/tour.mp4"><img src="docs/media/tour.gif" width="100%" alt="A short tour sliding through the app's screens"></a></td>
+<td width="62%" valign="middle">
+
+### ▶ [Watch the tour video](docs/media/tour.mp4)
+
+Festivals, shops, the map, services, schools and the newest screens, in a few seconds.
+
+**[Open the app](https://namma-kumari-web-2kf8.onrender.com)** · **[Get it on Android](https://github.com/Raj-max-pixal/Nanjil/releases/latest/download/Naanjil.apk)**
+
+</td>
+</tr>
+</table>
+
+<img src="docs/media/wave.svg" width="100%" height="26" alt="">
+
 ## Contents
 
-[What is inside](#what-is-inside) · [Screens](#screens) · [3D worlds](#3d-worlds) · [Spin a model here](#spin-the-rock-memorial-right-here) · [Map](#places-on-a-live-map) · [How it works](#how-it-works) · [Run it](#run-it-yourself) · [Tests](#how-it-is-tested) · [Privacy](#privacy-and-safety) · [Credits](#where-the-information-comes-from) · [தமிழ்](#தமிழில்)
+[New](#new-in-the-app) · [Tour](#take-the-tour) · [What is inside](#what-is-inside) · [Screens](#screens) · [3D worlds](#3d-worlds) · [Spin a model here](#spin-the-rock-memorial-right-here) · [Map](#places-on-a-live-map) · [How it works](#how-it-works) · [Run it](#run-it-yourself) · [Tests](#how-it-is-tested) · [Privacy](#privacy-and-safety) · [Credits](#where-the-information-comes-from) · [தமிழ்](#தமிழில்)
 
 ## What is inside
 
@@ -60,6 +83,12 @@
 | 💬 | **People** | Posts, threads, clips, messages, and a friends map that is off until you turn it on |
 | ✅ | **Ticks** | Blue for checked officials, yellow for checked creators |
 | 🎨 | **10 themes** | Light and dark, plus text size and contrast |
+| 🔎 | **Ask Kumari** | Type a question and get an answer from what is in the app. It is a search, not a chatbot |
+| 🗺️ | **Tour mode** | Marks places as you reach them, on a map that stays on your phone |
+| 📴 | **Offline reports** | A problem report written without internet is kept on the phone and sent later |
+| 🔊 | **Listen** | Tourist spot descriptions read aloud, where the device has a voice |
+| 📄 | **Resume and careers** | Fill in once, save as a PDF, find training and internships |
+| 🌾 | **Farm, sea and volunteering** | Helplines and official sites for farmers and fishermen |
 
 <img src="docs/media/wave.svg" width="100%" height="26" alt="">
 
@@ -77,6 +106,15 @@
 <td align="center"><img src="docs/media/schools.jpg" width="190" alt="Colleges"><br><b>Colleges</b></td>
 <td align="center"><img src="docs/media/hospitals.jpg" width="190" alt="Hospitals"><br><b>Hospitals</b></td>
 <td align="center"><img src="docs/media/themes.gif" width="190" alt="Changing between the ten themes"><br><b>10 themes</b></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td align="center"><img src="docs/media/ask.jpg" width="190" alt="Ask Kumari"><br><b>Ask Kumari</b></td>
+<td align="center"><img src="docs/media/tour.jpg" width="190" alt="Tour mode map"><br><b>Tour mode</b></td>
+<td align="center"><img src="docs/media/farm.jpg" width="190" alt="Helplines for farmers and fishermen"><br><b>Farm and sea</b></td>
+<td align="center"><img src="docs/media/resume.jpg" width="190" alt="Resume builder"><br><b>Resume</b></td>
 </tr>
 </table>
 
@@ -3277,6 +3315,7 @@ cd mobile && flutter analyze && flutter test
 
 - Documents are locked on your device with AES-256 before they are sent. The server cannot open them.
 - Passwords are stored as Argon2id hashes. Sign-in tokens last 15 minutes.
+- Staff can add an authenticator app code as a second step.
 - Sharing your place on the friends map is off by default, only for people who follow each other, and ends after an hour.
 - Photos, workers, events and shop owners are checked before they show.
 - No invented ratings, prices or reviews. If something is not known, the app says so.

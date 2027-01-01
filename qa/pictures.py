@@ -20,6 +20,7 @@ class Reel:
 def jpg(pg, name, **k): pg.screenshot(path=str(OUT / f'{name}.jpg'), type='jpeg', quality=86, timeout=120000, **k); print('JPG', name, flush=True)
 def part(name):
     def deco(f):
+        if os.environ.get('PARTS') and name not in os.environ['PARTS'].split(','): return
         try: t = time.time(); f(); print('PART', name, round(time.time() - t), 's', flush=True)
         except Exception: print('FAILED', name); traceback.print_exc()
     return deco
@@ -93,6 +94,55 @@ with sync_playwright() as p:
     @part('desktop')
     def _():
         pg = app(1280, 800, 1.5); pg.wait_for_timeout(8000); jpg(pg, 'desktop'); pg.context.close()
+
+    def open_home(pg):
+        pg.goto(WEB + '/?x=code')
+        for _ in range(60):
+            pg.wait_for_timeout(500)
+            if pg.evaluate("!!document.querySelector('flt-semantics-placeholder')"): break
+        pg.evaluate("document.querySelector('flt-semantics-placeholder')?.click()"); pg.wait_for_timeout(4000)
+    def find(pg, label, W, H):
+        for _ in range(45):
+            if any(i['tap'] and label in i['label'] and 90 < i['y'] < H - 210 for i in pg.items()): break
+            scroll(pg, 260, W, H); pg.wait_for_timeout(900)
+        return pg.tap(label, False)
+
+    @part('new')
+    def _():
+        W, H = 390, 844; pg = app(W, H)
+        for label, name in (('Ask Kumari', 'ask'), ('Dam water levels', 'dams'), ('Farm, sea and volunteering', 'farm'), ('Resume and careers', 'resume')):
+            try:
+                open_home(pg)
+                if pg.tap('Hub', False) and find(pg, label, W, H):
+                    pg.wait_for_timeout(5000)
+                    if name == 'ask':
+                        pg.tap('bus', False); pg.wait_for_timeout(3000)
+                    jpg(pg, name)
+            except Exception: print('FAILED', name); traceback.print_exc()
+        open_home(pg)
+        if pg.tap('Profile', False):
+            pg.wait_for_timeout(3000)
+            if find(pg, 'Tour mode', W, H): pg.wait_for_timeout(5000); jpg(pg, 'tour')
+        open_home(pg)
+        if find(pg, 'Events', W, H) or pg.tap('See all events', False):
+            pg.wait_for_timeout(2000)
+            if pg.tap('Switch to Tamil', False): pg.wait_for_timeout(4000); jpg(pg, 'tamil'); pg.tap('Switch to English', False)
+        pg.context.close()
+
+    @part('video')
+    def _():
+        # A short tour made from the screenshots above: each one slides into the next.
+        names = [n for n in ('tamil', 'events', 'shops', 'map', 'ask', 'dams', 'tour', 'gov', 'schools', 'farm', 'resume') if (OUT / f'{n}.jpg').exists()]
+        hold, fade = 2.2, .5
+        cmd = ['ffmpeg', '-y', '-loglevel', 'error']
+        for n in names: cmd += ['-loop', '1', '-t', str(hold + fade), '-i', str(OUT / f'{n}.jpg')]
+        graph = ';'.join(f'[{i}:v]scale=390:844:force_original_aspect_ratio=increase,crop=390:844,fps=25,setsar=1,format=yuv420p[s{i}]' for i in range(len(names)))
+        last = 's0'
+        for i in range(1, len(names)):
+            graph += f';[{last}][s{i}]xfade=transition=slideleft:duration={fade}:offset={round(i * hold, 2)}[x{i}]'; last = f'x{i}'
+        subprocess.run(cmd + ['-filter_complex', graph, '-map', f'[{last}]', '-c:v', 'libx264', '-crf', '24', '-movflags', '+faststart', str(OUT / 'tour.mp4')], check=True)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(OUT / 'tour.mp4'), '-vf', 'fps=10,scale=280:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle', str(OUT / 'tour.gif')], check=True)
+        print('VIDEO', len(names), 'screens', flush=True)
 
     def world(w, h): return b.new_context(viewport={'width': w, 'height': h}, service_workers='block').new_page()
     @part('statue')
